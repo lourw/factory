@@ -57,11 +57,19 @@ EOF
 ```
 - **Header**: `title` (imperative), `kind` feat|fix|chore|refactor|perf|test|docs|build|ci, `scope` (short area), `prio` 1 (urgent)..4. Kind and scope become the conventional commit.
 - **ACs**: each checkable by an automated test. Write `**ACn**:` exactly; the CLI parses it.
-- **Tasks**: one builder session each: ≤150 changed lines on opencode, ≤400 on claude (`factory internal config` → effective budget), one coherent change, repo stays green. Cover every AC, risky work first, `[deps]` only for real dependencies.
+- **Tasks**: as granular as you can make them (see "Granularity" below). The line budget is a ceiling, not a target: ≤80 changed lines on opencode, ≤200 on claude (`factory internal config` → effective budget). Repo stays green after each task. Cover every AC, risky work first, `[deps]` only for real dependencies.
 - **Packets** (`factory internal template task` shows the skeleton): ≤120 lines, self-contained (covered ACs are injected). Refs with line ranges (`path:A-B`) or symbols (`path (fn)`); `factory stale` tracks them. Name the exact test to add, its file, the pattern to copy, and what's out of scope.
   - **opencode**: full detail: line-ranged reads, step-by-step Do.
   - **claude**: may be lighter: goal, the behaviour the ACs need, key file refs, the test to add, constraints.
 - **Quick mode:** task blocks with no body, titles written as strong hints (area, files, pattern). The overseer writes the packets.
+
+### Granularity (default: split)
+Small units build reliably; large ones park. Break work down as far as it goes:
+- **One concern per task**: one function, type or file plus its test. If the title needs "and", or the task could fail for two unrelated reasons, split it.
+- **Small features**: 1–2 tasks per item, 3 at most. Bigger requests become several items, each a shippable slice with its own spec, ACs and commit (e.g. "shared helper", then one item per command that uses it).
+- **Layer it**: foundation items (new package or helper) first; each consumer gets its own item. Items have no cross-item deps, so `--ready` only the items whose prerequisites are on `factory` (or main); import the rest without `--ready` and note "Requires item NNN merged" in Assumptions. Ready them (`factory ready <id>`) once that item merges.
+- **ACs per item**: 1–3. More ACs usually means the item should split.
+- When unsure whether to split, split. Tell the user the waves (which items are ready now, which wait on what).
 
 ## 3. Check
 ```sh

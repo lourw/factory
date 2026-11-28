@@ -11,8 +11,8 @@ func TestBudgetPlanBrief(t *testing.T) {
 	s.putDoc("spec", "## Acceptance criteria\n- **AC1**: one", it.ID, 0)
 	s.exec("INSERT INTO tasks(item_id,n,title,covers) VALUES(?,1,'a','AC1')", it.ID)
 	for _, c := range []struct{ backend, size, reading string }{
-		{"claude", "≤400", "large: "},
-		{"opencode", "≤150", "small: "},
+		{"claude", "≤200", "large: "},
+		{"opencode", "≤80", "small: "},
 	} {
 		t.Setenv("FACTORY_BACKEND", c.backend)
 		got := briefPlan(s, it)
@@ -21,11 +21,11 @@ func TestBudgetPlanBrief(t *testing.T) {
 		}
 	}
 	t.Setenv("FACTORY_BACKEND", "")
-	if b := budgetFor(s); b.Backend != "opencode" || b.TaskLines != 150 {
+	if b := budgetFor(s); b.Backend != "opencode" || b.TaskLines != 80 {
 		t.Fatalf("default: %+v", b)
 	}
 	s.setCfg("backend", "claude")
-	if b := budgetFor(s); b.Backend != "claude" || b.TaskLines != 400 {
+	if b := budgetFor(s); b.Backend != "claude" || b.TaskLines != 200 {
 		t.Fatalf("config: %+v", b)
 	}
 }
