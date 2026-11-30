@@ -69,8 +69,8 @@ type runner struct {
 
 	staleMode string
 	backend   string          // opencode | claude
-	held      map[int]string  // item id → reason (stale packets, --stale=hold)
-	refreshed map[string]bool // "item:task" refreshed once this run
+	held      map[int]string  // item id → reason (stale packets, --stale=hold) (main goroutine only)
+	refreshed map[string]bool // "item:task" refreshed once this run; guarded by mu (refreshJob writes from a job goroutine)
 
 	running  map[int]string    // item id → job label (main goroutine only)
 	started  map[int]time.Time // item id → job start (main goroutine only)
@@ -648,7 +648,7 @@ func (r *runner) staleGate(it Item, t Task, dry bool) *action {
 		return nil
 	}
 	key := fmt.Sprintf("%d:%d", it.ID, t.N)
-	if r.refreshed[key] {
+	if r.wasRefreshed(key) {
 		r.s.park(it, reason+" (still stale after refresh)")
 		r.log("%s parked: %s (still stale after refresh)", tag(it), reason)
 		return nil
@@ -661,13 +661,28 @@ func (r *runner) refreshJob(it Item, t Task, key string) {
 	if !alive {
 		return
 	}
-	r.refreshed[key] = true
+	r.markRefreshed(key)
 	if firstWord(out["DECISION"]) == "park" {
 		r.s.park(r.reload(it), fmt.Sprintf("T%d refresh: %s", t.N, orDash(out["REASON"])))
 		r.log("%s parked by refresh: %s", tag(it), orDash(out["REASON"]))
 		return
 	}
 	r.log("%s T%d packet refreshed", tag(it), t.N)
+}
+
+// markRefreshed records that key ("item:task") got a refresh job this run.
+// Job goroutines call it, so it holds r.mu.
+func (r *runner) markRefreshed(key string) {
+	r.mu.Lock()
+	r.refreshed[key] = true
+	r.mu.Unlock()
+}
+
+// wasRefreshed reports whether key was refreshed this run.
+func (r *runner) wasRefreshed(key string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.refreshed[key]
 }
 
 func (r *runner) dryRun() {

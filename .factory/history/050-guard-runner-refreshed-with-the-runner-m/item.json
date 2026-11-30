@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "id": 50,
+  "slug": "guard-runner-refreshed-with-the-runner-m",
+  "title": "Guard runner.refreshed with the runner mutex",
+  "kind": "fix",
+  "scope": "run",
+  "priority": 2,
+  "status": "merged",
+  "park_reason": "",
+  "base": "c506730b792684f2cc71b291f69a57b120f3b582",
+  "created": 1796015970.7384932,
+  "updated": 1796029900.9286504,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Add locked markRefreshed/wasRefreshed helpers on runner with a concurrency test",
+      "covers": "AC1,AC2",
+      "deps": "",
+      "status": "verified",
+      "sha": "4b6c774134fac8c08cb7fa5fd8aea9fe60a94f06",
+      "note": "runner.refreshed now guarded by r.mu via markRefreshed/wasRefreshed; concurrency test + README race note added; gate PASS.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 4,
+    "cost_usd": 0,
+    "secs": 1093.841751395,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796015970.7398543,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796015970.763486,
+      "kind": "doc",
+      "msg": "imported plan (1 tasks)"
+    },
+    {
+      "ts": 1796015970.7660856,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796028806.6477475,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796028806.6643999,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:88-102` → `internal/factory/run.go:124-138`"
+    },
+    {
+      "ts": 1796028806.672397,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:510-532` → `internal/factory/run.go:649-671`"
+    },
+    {
+      "ts": 1796028806.6816006,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/factory_test.go:422-440` → `internal/factory/factory_test.go:425-443`"
+    },
+    {
+      "ts": 1796028806.688637,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `README.md:178` → `README.md:179`"
+    },
+    {
+      "ts": 1796029146.0392785,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796029384.5150359,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796029391.445914,
+      "task": 1,
+      "kind": "commit",
+      "msg": "4b6c7741 3 files changed, 58 insertions(+), 5 deletions(-)"
+    },
+    {
+      "ts": 1796029789.8461816,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796029797.247214,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796029797.2495532,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796029886.512134,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796029900.9298007,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

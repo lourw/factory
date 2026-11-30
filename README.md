@@ -176,7 +176,7 @@ commands/             /factory-init (embedded)
 skills/               factory-feature skill (embedded)
 ```
 
-Run the tests with `go vet ./... && go test ./...`. The unit tests cover the arg parser, return-block parsing, `nextRunnable`, ready validation and status transitions, the v1 → v2 migration, range remapping, and ref parsing. The end-to-end tests are shell scripts that drive real git repos with a stub agent (`FACTORY_AGENT_CMD`): `bash test/e2e/run.sh` and `bash test/e2e/stale.sh` (each builds the binary into a temp dir; set `FACTORY_E2E_DIR` to keep the artifacts).
+Run the tests with `go vet ./... && go test ./...`. The scheduler runs jobs on goroutines, so also run `go test -race ./internal/factory/` after touching runner state. The unit tests cover the arg parser, return-block parsing, `nextRunnable`, ready validation and status transitions, the v1 → v2 migration, range remapping, and ref parsing. The end-to-end tests are shell scripts that drive real git repos with a stub agent (`FACTORY_AGENT_CMD`): `bash test/e2e/run.sh` and `bash test/e2e/stale.sh` (each builds the binary into a temp dir; set `FACTORY_E2E_DIR` to keep the artifacts).
 
 ## Not yet
 
