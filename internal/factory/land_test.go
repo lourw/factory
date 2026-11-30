@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"factory/internal/tui"
 )
 
 // landRepo creates a throwaway git repo on `main` with one commit. If
@@ -111,5 +113,33 @@ func TestLandFactoryNoFactoryBranch(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "no `factory` branch") {
 		t.Fatalf("error %q does not mention the missing factory branch", err)
+	}
+}
+
+func TestLandLines(t *testing.T) {
+	cases := []struct {
+		got  func() string
+		want string
+	}{
+		{func() string { return landedLine("main", "abcd1234", "2") }, "main → abcd1234 (2 commit(s) landed)"},
+		{func() string { return pushedLine("main", "origin") }, "pushed main to origin"},
+		{func() string { return divergedLine("main") }, "main has diverged; rebasing factory onto it in a temporary worktree"},
+		{func() string { return upToDateLine("main", "abcd1234") }, "main is already at factory (abcd1234)"},
+	}
+	withStyled(t, false)
+	for _, c := range cases {
+		if got := c.got(); got != c.want {
+			t.Errorf("plain line = %q, want %q", got, c.want)
+		}
+	}
+	withStyled(t, true)
+	for _, c := range cases {
+		got := c.got()
+		if !strings.Contains(got, "\x1b[") {
+			t.Errorf("styled line %q has no escape sequence", got)
+		}
+		if tui.Strip(got) != c.want {
+			t.Errorf("stripped styled line differs:\n got %q\nwant %q", got, c.want)
+		}
 	}
 }

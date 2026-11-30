@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "id": 37,
+  "slug": "style-factory-land-output-on-a-terminal",
+  "title": "Style factory land output on a terminal",
+  "kind": "feat",
+  "scope": "land",
+  "priority": 3,
+  "status": "merged",
+  "park_reason": "",
+  "base": "6128b2e23beea12adf73d937921c47526e7079d6",
+  "created": 1796008174.0975966,
+  "updated": 1796073848.101196,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Wrap cmdLand's status lines in st",
+      "covers": "AC1,AC2",
+      "deps": "",
+      "status": "verified",
+      "sha": "2a35798241290f2d2ef45aff0c0f4892e9f08f83",
+      "note": "Added four st-based land line builders in git.go and wired in the four call sites; TestLandLines + full gate pass.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 4,
+    "cost_usd": 0,
+    "secs": 3618.157612014,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796008174.0991466,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796008174.1152086,
+      "kind": "doc",
+      "msg": "imported plan (1 tasks)"
+    },
+    {
+      "ts": 1796071109.4456546,
+      "kind": "doc",
+      "msg": "wrote spec"
+    },
+    {
+      "ts": 1796071142.540079,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796073060.8841696,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796073128.1121304,
+      "kind": "status",
+      "msg": "ready (planned by overseer)"
+    },
+    {
+      "ts": 1796073128.1574142,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796073367.9174023,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796073377.4695065,
+      "task": 1,
+      "kind": "commit",
+      "msg": "2a357982 2 files changed, 54 insertions(+), 4 deletions(-)"
+    },
+    {
+      "ts": 1796073714.588026,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796073720.5257292,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796073720.5280817,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796073839.7845993,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796073848.1023161,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

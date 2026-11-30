@@ -13,6 +13,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"factory/internal/tui"
 )
 
 const integrationBranch = "factory"
@@ -303,6 +305,24 @@ func removeWorktree(root, path string) {
 
 // ---------------------------------------------------------------- land
 
+// landedLine, pushedLine, divergedLine and upToDateLine build the land status
+// lines; they are plain text when output is unstyled.
+func landedLine(mb, sha, n string) string {
+	return st(tui.Green, mb+" → ") + st(tui.Green.Add(tui.Bold), sha) + st(tui.Green, " ("+n+" commit(s) landed)")
+}
+
+func pushedLine(mb, remote string) string {
+	return st(tui.Green, "pushed "+mb+" to "+remote)
+}
+
+func divergedLine(mb string) string {
+	return st(tui.Yellow, mb+" has diverged; rebasing factory onto it in a temporary worktree")
+}
+
+func upToDateLine(mb, sha string) string {
+	return st(tui.Gray, mb+" is already at factory ("+sha+")")
+}
+
 // landFactory fast-forwards (or rebases, then fast-forwards) the main branch
 // to the factory branch, reporting progress through logf. It returns an error
 // instead of exiting, so other callers can land without dying on failure.
@@ -325,14 +345,14 @@ func landFactory(s *Store, logf func(string, ...any)) error {
 	f := git(s.root, "rev-parse", integrationBranch)
 	m := git(s.root, "rev-parse", mb)
 	if f == m {
-		logf("%s is already at factory (%s)", mb, f[:8])
+		logf("%s", upToDateLine(mb, f[:8]))
 		return nil
 	}
 	if !isAncestor(s.root, m, f) {
 		if owner, ok := owners[integrationBranch]; ok {
 			return fmt.Errorf("%s has diverged and factory must be rebased, but factory is checked out in %s; switch away from the factory branch first", mb, owner)
 		}
-		logf("%s has diverged; rebasing factory onto it in a temporary worktree", mb)
+		logf("%s", divergedLine(mb))
 		tmp := integrationWorktree(s) // slot "int": same path as during runs, so caches stay valid
 		removeWorktree(s.root, tmp)
 		gitRun(s.root, "worktree", "prune")
@@ -363,7 +383,7 @@ func landFactory(s *Store, logf func(string, ...any)) error {
 	} else {
 		git(s.root, "update-ref", "refs/heads/"+mb, f, m)
 	}
-	logf("%s → %s (%s commit(s) landed)", mb, f[:8], n)
+	logf("%s", landedLine(mb, f[:8], n))
 	dir := s.root
 	if mainOut {
 		dir = mainWT
@@ -406,7 +426,7 @@ func cmdLand(a Args) {
 		if out, ok := gitRun(s.root, "push", remote, mb); !ok {
 			die("git push %s %s failed: %s", remote, mb, out)
 		}
-		fmt.Printf("pushed %s to %s\n", mb, remote)
+		fmt.Println(pushedLine(mb, remote))
 	}
 }
 
