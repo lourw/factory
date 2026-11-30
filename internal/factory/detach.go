@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"syscall"
 	"time"
+
+	"factory/internal/tui"
 )
 
 // isTerminal reports whether f is attached to a character device (a tty).
@@ -84,17 +86,22 @@ func detachRun(s *Store) {
 		fmt.Printf("the background run (pid %d) did not start within 10s:\n%s\n", pid, lastLines(string(b), 20))
 		os.Exit(1)
 	}
-	fmt.Printf("factory run started in the background (pid %d); log: %s\n", pid, logPath)
-	fmt.Println("Ctrl-C detaches (the run keeps going); factory attach re-attaches; factory stop stops it")
+	fmt.Println(st(tui.Gray, "factory run started in the background (pid ") + st(tui.Bold, fmt.Sprint(pid)) +
+		st(tui.Gray, "); log: "+logPath))
+	fmt.Println(st(tui.Gray, "Ctrl-C detaches (the run keeps going); ") + st(tui.Cyan, "factory attach") +
+		st(tui.Gray, " re-attaches; ") + st(tui.Cyan, "factory stop") + st(tui.Gray, " stops it"))
+	w, flush := attachOut()
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGINT)
 	go func() {
 		<-sig
-		fmt.Printf("detached; run continues (pid %d)\n", pid)
+		fmt.Println(st(tui.Gray, "detached; run continues (pid ") + st(tui.Bold, fmt.Sprint(pid)) + st(tui.Gray, ")"))
+		flush()
 		os.Exit(0)
 	}()
-	check(followLog(logPath, os.Stdout, func() bool {
+	check(followLog(logPath, w, func() bool {
 		p, _ := activeRunLog(s.root)
 		return p == pid
 	}, 250*time.Millisecond))
+	flush()
 }

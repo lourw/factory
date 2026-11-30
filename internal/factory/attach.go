@@ -1,12 +1,15 @@
 package factory
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"sort"
 	"time"
+
+	"factory/internal/tui"
 )
 
 // cmdAttach follows the active run's log, or shows the tail of the last
@@ -14,18 +17,33 @@ import (
 func cmdAttach(a Args) {
 	s := cur()
 	pid, log := activeRunLog(s.root)
+	w, flush := attachOut()
 	switch {
 	case pid == 0:
-		attachIdle(s.root, os.Stdout)
+		attachIdle(s.root, w)
 	case log == "":
-		fmt.Printf("factory run active (pid %d) but its log path is unknown\n", pid)
+		fmt.Println(st(tui.Gray, "factory run active (pid ") + st(tui.Bold, fmt.Sprint(pid)) +
+			st(tui.Gray, ") but its log path is unknown"))
 	default:
-		fmt.Printf("attached to factory run (pid %d); Ctrl-C detaches, factory stop stops it\n", pid)
-		check(followLog(log, os.Stdout, func() bool {
+		fmt.Println(st(tui.Gray, "attached to factory run (pid ") + st(tui.Bold, fmt.Sprint(pid)) +
+			st(tui.Gray, "); Ctrl-C detaches, ") + st(tui.Cyan, "factory stop") + st(tui.Gray, " stops it"))
+		check(followLog(log, w, func() bool {
 			p, _ := activeRunLog(s.root)
 			return p == pid
 		}, 250*time.Millisecond))
 	}
+	flush()
+}
+
+// attachOut returns the writer for the attached view plus a flush func to
+// call when following ends. When styled, log lines pass through
+// styleLogLine; otherwise output goes straight to stdout.
+func attachOut() (io.Writer, func()) {
+	if !styled {
+		return os.Stdout, func() {}
+	}
+	lw := &lineWriter{w: os.Stdout, fn: styleLogLine}
+	return lw, func() { lw.Flush() }
 }
 
 // attachIdle reports that no run is active and prints the last 40 lines of
@@ -33,10 +51,10 @@ func cmdAttach(a Args) {
 func attachIdle(root string, w io.Writer) {
 	p := latestRunLog(root)
 	if p == "" {
-		fmt.Fprintln(w, "no factory run active")
+		fmt.Fprintln(w, st(tui.Gray, "no factory run active"))
 		return
 	}
-	fmt.Fprintf(w, "no factory run active; last log: %s\n", p)
+	fmt.Fprintln(w, st(tui.Gray, "no factory run active; last log: "+p))
 	b, err := os.ReadFile(p)
 	if err == nil && len(b) > 0 {
 		fmt.Fprint(w, lastLines(string(b), 40)+"\n")
@@ -77,4 +95,38 @@ func followLog(path string, w io.Writer, alive func() bool, poll time.Duration) 
 		}
 		time.Sleep(poll)
 	}
+}
+
+// lineWriter wraps an io.Writer and passes each complete line through fn
+// before writing it, holding back a trailing partial line until its newline
+// arrives or Flush is called.
+type lineWriter struct {
+	w   io.Writer
+	fn  func(string) string
+	buf []byte
+}
+
+func (l *lineWriter) Write(p []byte) (int, error) {
+	l.buf = append(l.buf, p...)
+	for {
+		i := bytes.IndexByte(l.buf, '\n')
+		if i < 0 {
+			break
+		}
+		if _, err := io.WriteString(l.w, l.fn(string(l.buf[:i]))+"\n"); err != nil {
+			return len(p), err
+		}
+		l.buf = l.buf[i+1:]
+	}
+	return len(p), nil
+}
+
+// Flush writes any held-back partial line, without a trailing newline.
+func (l *lineWriter) Flush() error {
+	if len(l.buf) == 0 {
+		return nil
+	}
+	_, err := io.WriteString(l.w, l.fn(string(l.buf)))
+	l.buf = l.buf[:0]
+	return err
 }

@@ -3,12 +3,15 @@ package factory
 import (
 	"bytes"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"factory/internal/tui"
 )
 
 func TestFollowLogStreamsUntilDead(t *testing.T) {
@@ -107,5 +110,57 @@ func TestAttachIdle(t *testing.T) {
 	want := "no factory run active; last log: " + p + "\n" + tail.String()
 	if got := buf.String(); got != want {
 		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
+func TestAttachOutPlain(t *testing.T) {
+	withStyled(t, false)
+	w, flush := attachOut()
+	if w != io.Writer(os.Stdout) {
+		t.Fatalf("plain: attachOut() writer = %v, want os.Stdout", w)
+	}
+	flush() // must be a no-op that does not panic
+}
+
+func TestAttachOutStyled(t *testing.T) {
+	withStyled(t, true)
+	out := captureStdout(t, func() {
+		w, flush := attachOut()
+		if _, err := io.WriteString(w, "12:00:01 [001 x] merged\n"); err != nil {
+			t.Error(err)
+		}
+		flush()
+	})
+	if !strings.Contains(out, "\x1b[") {
+		t.Fatalf("styled: output has no escape codes: %q", out)
+	}
+	if got := tui.Strip(out); got != "12:00:01 [001 x] merged\n" {
+		t.Fatalf("styled: Strip(out) = %q, want %q", got, "12:00:01 [001 x] merged\n")
+	}
+}
+
+func TestLineWriter(t *testing.T) {
+	var out bytes.Buffer
+	lw := &lineWriter{w: &out, fn: strings.ToUpper}
+	for _, s := range []string{"ab", "c\nd", "e\n"} {
+		n, err := lw.Write([]byte(s))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n != len(s) {
+			t.Fatalf("Write(%q) = %d, want %d", s, n, len(s))
+		}
+	}
+	if got := out.String(); got != "ABC\nDE\n" {
+		t.Fatalf("after writes: got %q, want %q", got, "ABC\nDE\n")
+	}
+	if n, err := lw.Write([]byte("f")); err != nil || n != 1 {
+		t.Fatalf("Write(\"f\") = %d, %v", n, err)
+	}
+	if err := lw.Flush(); err != nil {
+		t.Fatal(err)
+	}
+	if got := out.String(); got != "ABC\nDE\nF" {
+		t.Fatalf("after Flush: got %q, want %q", got, "ABC\nDE\nF")
 	}
 }
