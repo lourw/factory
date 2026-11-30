@@ -70,3 +70,30 @@ func TestSummaryPlannedAndNeedsYou(t *testing.T) {
 		t.Errorf("nextFor = %q", got)
 	}
 }
+
+func TestGroomCandidateRespectsFeatureLimit(t *testing.T) {
+	s := newTestStore(t)
+	f1 := addItem(s, "Feature one")
+	f2 := addItem(s, "Feature two")
+	b := addItem(s, "Backlog")
+	s.exec("UPDATE items SET status='parked' WHERE id=?", f2.ID)
+	r := newRunner(s, 3, 2)
+	s.exec("UPDATE items SET status='building' WHERE id=?", f1.ID)
+	if it, ok := r.groomCandidate(); !ok || it.ID != b.ID {
+		t.Fatalf("candidate = %v %v, want backlog item with one feature in flight", it.ID, ok)
+	}
+	s.exec("UPDATE items SET status='judging' WHERE id=?", f2.ID)
+	if _, ok := r.groomCandidate(); ok {
+		t.Fatal("want no candidate with --features in flight")
+	}
+	s.exec("UPDATE items SET status='parked' WHERE id=?", f2.ID)
+	r.running[b.ID] = "plan backlog"
+	if got := r.inFlightCount(); got != 2 {
+		t.Fatalf("inFlightCount = %d, want 2 (one feature + planner)", got)
+	}
+	s.exec("UPDATE items SET status='ready' WHERE id=?", f2.ID)
+	r.activate()
+	if st := s.item(strconv.Itoa(f2.ID)).Status; st != "ready" {
+		t.Fatalf("f2 status = %s, want ready while planner holds the second feature slot", st)
+	}
+}

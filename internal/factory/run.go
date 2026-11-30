@@ -263,7 +263,17 @@ func (r *runner) refresh() {
 
 // ---------------------------------------------------------------- scheduling
 
-func (r *runner) inFlightCount() int { return len(r.s.itemsWithStatus(inFlight)) }
+// inFlightCount counts features that hold a --features slot: in-flight items plus a running
+// backlog planning job, so planning never pushes the factory past --features at once.
+func (r *runner) inFlightCount() int {
+	n := len(r.s.itemsWithStatus(inFlight))
+	for _, l := range r.running {
+		if l == "plan backlog" {
+			n++
+		}
+	}
+	return n
+}
 
 // activate moves ready features into building (worktree + setup) while under --features.
 func (r *runner) activate() {
@@ -542,15 +552,15 @@ func (r *runner) dryRun() {
 		free--
 		fmt.Printf("  %s ready     would start (worktree + setup)\n", tag(it))
 	}
-	if it, ok := r.groomCandidate(); ok {
+	if it, ok := r.groomCandidate(); ok && free > 0 {
 		fmt.Printf("  %s backlog   would plan (overseer)\n", tag(it))
 	}
 }
 
-// groomCandidate picks the backlog item a free agent slot would plan: one at a time,
+// groomCandidate picks the backlog item a free --features slot would plan: one at a time,
 // highest priority first, skipping items with a planner note or already tried this run.
 func (r *runner) groomCandidate() (Item, bool) {
-	if r.s.cfg("plan_backlog", "on") == "off" {
+	if r.s.cfg("plan_backlog", "on") == "off" || r.inFlightCount() >= r.features {
 		return Item{}, false
 	}
 	for _, l := range r.running {

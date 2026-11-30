@@ -229,7 +229,7 @@ var configKeys = map[string]string{
 	"claude_effort_verifier": "effort for the verifier on the claude backend (default: claude_effort)",
 	"gate_cache":             "on | off: skip gate checks that already passed on an identical tree + command (default on)",
 	"claude_max_usd":         "per-job spend cap for the claude backend (claude --max-budget-usd; default none)",
-	"plan_backlog":           "on | off: during factory run, plan backlog items with a free agent slot and ready them (default on)",
+	"plan_backlog":           "on | off: during factory run, plan backlog items with a free --features slot and ready them (default on)",
 }
 
 func (s *Store) cfg(key, def string) string {
