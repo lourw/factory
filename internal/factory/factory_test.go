@@ -55,6 +55,49 @@ func TestInitInstructionsSingleSourced(t *testing.T) {
 	}
 }
 
+func TestSkillModeTemplates(t *testing.T) {
+	for name, want := range map[string]string{
+		"bug-flow": "regression test",
+		"queue":    "factory stale",
+		"refresh":  "factory brief refresh",
+		"retro":    "factory internal retro",
+	} {
+		s := tpl(name)
+		if s == "" || !strings.Contains(s, want) {
+			t.Fatalf("templates/%s.md missing %q", name, want)
+		}
+		if !strings.Contains(commands["template"].usage, " "+name) {
+			t.Fatalf("template usage does not list %s", name)
+		}
+	}
+}
+
+func TestSkillDefersModesToTemplates(t *testing.T) {
+	b, err := opencodeFS.ReadFile("skills/factory-feature/SKILL.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(b)
+	if len(b) > 5500 {
+		t.Fatalf("SKILL.md is %d bytes, want <= 5500", len(b))
+	}
+	for _, name := range []string{"bug-flow", "queue", "refresh", "retro", "init"} {
+		if !strings.Contains(s, "factory internal template "+name) {
+			t.Fatalf("SKILL.md does not point to `factory internal template %s`", name)
+		}
+	}
+	for _, gone := range []string{"## Bugs", "## Checking the queue", "## Refresh mode", "## Init mode", "## Retro mode"} {
+		if strings.Contains(s, gone) {
+			t.Fatalf("SKILL.md still contains %q", gone)
+		}
+	}
+	for _, keep := range []string{"## 1. Interview", "## 2. Research", "## 3. Check", "### Granularity"} {
+		if !strings.Contains(s, keep) {
+			t.Fatalf("SKILL.md missing %q", keep)
+		}
+	}
+}
+
 func TestOverseerKnowsGroom(t *testing.T) {
 	b, err := opencodeFS.ReadFile("agents/factory-overseer.md")
 	if err != nil {

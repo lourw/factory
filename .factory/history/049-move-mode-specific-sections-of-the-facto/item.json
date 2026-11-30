@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "id": 49,
+  "slug": "move-mode-specific-sections-of-the-facto",
+  "title": "Move mode-specific sections of the factory-feature skill behind templates",
+  "kind": "docs",
+  "scope": "skill",
+  "priority": 3,
+  "status": "merged",
+  "park_reason": "",
+  "base": "8b366a4d255e61b0652e61a326cf52505cefb9d3",
+  "created": 1796015958.6907632,
+  "updated": 1796067803.6026475,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Add bug-flow, queue, refresh and retro templates",
+      "covers": "AC2",
+      "deps": "",
+      "status": "verified",
+      "sha": "deb31382c12dcb2af86c7861a7ad38763d40f69b",
+      "note": "Added templates/bug-flow|queue|refresh|retro.md verbatim from SKILL.md sections, listed them in the template command usage, and added TestSkillModeTemplates (fail-first, now passing); gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Replace the moved SKILL.md sections with Modes-list pointers",
+      "covers": "AC1,AC3",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "e669b3218a626a2c2f8cb8b2ea8615a5800d2a47",
+      "note": "SKILL.md at 5493 bytes with template pointers; new test red→green; full gate PASS; wording-only trims beyond the packet's list were required to hit 5500 (see report).",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 7,
+    "cost_usd": 0,
+    "secs": 8167.357749981,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796015958.692263,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796015958.741984,
+      "kind": "doc",
+      "msg": "imported plan (2 tasks)"
+    },
+    {
+      "ts": 1796015958.744652,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796059635.4560246,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796059635.4737833,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/main.go:164` → `internal/factory/main.go:167`"
+    },
+    {
+      "ts": 1796060011.6193507,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796060628.576212,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796060639.7603345,
+      "task": 1,
+      "kind": "commit",
+      "msg": "deb31382 6 files changed, 46 insertions(+), 1 deletion(-)"
+    },
+    {
+      "ts": 1796061422.4885643,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796061433.655367,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796063200.344817,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796066762.8032598,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796066780.3973253,
+      "task": 2,
+      "kind": "commit",
+      "msg": "e669b321 2 files changed, 44 insertions(+), 56 deletions(-)"
+    },
+    {
+      "ts": 1796067327.7911353,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796067489.1131406,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796067513.688388,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796067513.6908996,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796067781.3579645,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796067803.6040587,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+Status: done
+Gate: PASS (format, lint, test, build)
+## Changed
+- `skills/factory-feature/SKILL.md`: deleted `## Bugs`, `## Checking the queue`, `## Refresh mode`, `## Init mode`, `## Retro mode` (moved to T1's templates); Modes list now points each mode-specific bullet at `factory internal template bug-flow|queue|refresh|retro|init` (added a Queue bullet saying "needs-you"); §2's research paragraph keeps `run `factory stale` first if the feature builds on recently merged work`; tightened wording (intro, Modes, Decide line, §3 `--ready` sentence, §2 tail bullets, §1/Granularity phrasing) to 8543 → 5493 bytes. Sections 1-3, the import example and Granularity stay inline; item 040's `requires:` header clause and "Layer it" kept verbatim.
+- `internal/factory/factory_test.go`: added `TestSkillDefersModesToTemplates` right after `TestSkillModeTemplates`, before `TestOverseerKnowsGroom`.
+## Tests
+- `TestSkillDefersModesToTemplates` in `internal/factory/factory_test.go`: proves SKILL.md ≤5500 bytes, contains `factory internal template ` + bug-flow/queue/refresh/retro/init, no moved mode headings, and keeps `## 1. Interview`, `## 2. Research`, `## 3. Check`, `### Granularity`. Failed before the change (8543 bytes), passes after.
+- Focused: `factory test internal/factory/factory_test.go` → PASS (whole internal/factory package, incl. TestSkillPlansWithImport, TestInitInstructionsSingleSourced). Full gate PASS.
+## Follow-ups
+- The packet's tightening list (intro paragraphs, Modes bullets, Decide line, §3 sentence) yields at most ~130 of the required ~330 bytes; with AC1 hard at ≤5500 I also did wording-only compression in §1, §2's tail bullets and Granularity (no content or test strings dropped, Layer it / requires: untouched). Final size 5493 — 7 bytes of slack.
+- Modes bullet wording deviates slightly from the packet's literal "Use:" text (Bug: "then follow `...bug-flow`"; Init/Retro compressed; Quick dropped "the overseer writes the packets" — the fact remains in §2's Quick mode bullet; intro's two paragraphs merged into one). Same meaning, needed for the byte budget.
+- The Verify command `factory test ./internal/factory/ -run '...'` cannot work against this repo's `test_focused` template `go test ./$(dirname {})`: a directory arg becomes `./internal` (no Go files) and extra `-run` positionals are swallowed by `dirname`. Pass the test file instead; worth fixing the template or doc.

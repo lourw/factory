@@ -165,7 +165,7 @@ var commands = map[string]command{
 	// internal
 	"task-set": {cmdTaskSet, nil, "internal", "task-set <item> <task> [--status s] [--sha x] [--note n] [--title t] [--covers c] [--deps d]"},
 	"log":      {cmdLog, nil, "internal", "log <item> <msg...> [--task Tn] [--kind k]"},
-	"template": {cmdTemplate, nil, "internal", "template <name>: spec bug task report verify map lessons init"},
+	"template": {cmdTemplate, nil, "internal", "template <name>: spec bug task report verify map lessons init bug-flow queue refresh retro"},
 	"install":  {cmdInstall, []string{"uninstall", "force"}, "internal", "install [--link <repo>] [--uninstall] [--force]: opencode agents/commands + skills"},
 	"retro":    {cmdRetro, nil, "internal", "retro [--since ts|item]: what changed since the map was written (for the skill's retro mode)"},
 	"history":  {cmdHistory, []string{"all"}, "internal", "history export [--all] | import: write item/project history to .factory/history (commit it), or load it into the DB"},
