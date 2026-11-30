@@ -11,7 +11,7 @@ R=$SP/e2ei; rm -rf $R $XDG_DATA_HOME; mkdir -p $R; cd $R
 fail=0; assert() { if eval "$2"; then echo "  ok: $1"; else echo "  FAIL: $1"; fail=1; fi; }
 git init -q -b main && git config user.email t@t && git config user.name t
 echo base > base.txt && git add -A && git commit -qm init
-factory init >/dev/null
+factory init >/dev/null; factory internal config plan_backlog off >/dev/null
 # Once needs-fix.txt exists, fixed.txt must list every feature file.
 factory gate config test 'test ! -f needs-fix.txt || ls feature-*.txt | cmp -s - fixed.txt' >/dev/null
 mk() { # title prio

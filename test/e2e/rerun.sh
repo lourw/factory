@@ -12,7 +12,7 @@ R=$SP/e2er; rm -rf $R $XDG_DATA_HOME; mkdir -p $R; cd $R
 fail=0; assert() { if eval "$2"; then echo "  ok: $1"; else echo "  FAIL: $1"; fail=1; fi; }
 git init -q -b main && git config user.email t@t && git config user.name t
 echo base > base.txt && git add -A && git commit -qm init
-factory init >/dev/null; factory gate config test 'true' >/dev/null
+factory init >/dev/null; factory internal config plan_backlog off >/dev/null; factory gate config test 'true' >/dev/null
 id=$(factory add "REPACK two tasks" --scope core | cut -c1-3); id=$((10#$id))
 printf '## Acceptance criteria\n- **AC1**: works\n' | factory write spec $id >/dev/null
 factory task-add $id "first" --covers AC1 >/dev/null

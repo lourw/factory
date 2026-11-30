@@ -18,7 +18,7 @@ repo() {
   R=$SP/p3-$1; rm -rf "$R"; mkdir -p "$R"; cd "$R" || exit 1
   git init -q -b main && git config user.email t@t && git config user.name t
   echo base > shared.txt && git add -A && git commit -qm init
-  factory init >/dev/null
+  factory init >/dev/null; factory internal config plan_backlog off >/dev/null
   factory gate config test 'test -f shared.txt' >/dev/null
 }
 

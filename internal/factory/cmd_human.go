@@ -266,6 +266,11 @@ func reviewLine(s *Store, it Item, sha string) string {
 
 // ---------------------------------------------------------------- set
 
+// clearPlannerNote drops the overseer's note on a backlog item so the next run grooms it again.
+func clearPlannerNote(s *Store, id int) {
+	s.exec("UPDATE items SET park_reason='' WHERE id=? AND status='backlog'", id)
+}
+
 func cmdSet(a Args) {
 	s := cur()
 	it := s.item(a.need(0, "item"))
@@ -288,6 +293,10 @@ func cmdSet(a Args) {
 			}
 			s.setStatus(it, st, "manual")
 		}
+	}
+	if a.Bools["replan"] {
+		clearPlannerNote(s, it.ID)
+		fmt.Printf("%s will be planned on the next factory run\n", fid(it.ID))
 	}
 	if _, ok := a.flag("prio"); ok {
 		s.exec("UPDATE items SET priority=?, updated=? WHERE id=?", a.intFlag("prio", 2), now(), it.ID)

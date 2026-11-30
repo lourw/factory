@@ -141,7 +141,7 @@ var commands = map[string]command{
 	"run":    {cmdRun, []string{"dry-run"}, "human", "run [--slots 3] [--features 2] [--stale refresh|hold] [--backend opencode|claude] [--main b] [--dry-run]: build ready features until the queue is empty"},
 	"land":   {cmdLand, []string{"push"}, "human", "land [--push]: fast-forward main to factory (rebases + gates first if main diverged), run post_land, then push main to `remote` if --push"},
 	"review": {cmdReview, nil, "human", "review: per unlanded factory commit: subject, item, ACs, tasks/fix rounds, agent runs + cost, shortstat; then a total"},
-	"set":    {cmdSet, nil, "human", "set <item> [-p 1-4] [--title t] [--kind k] [--scope s] [--status s] [--requires 4,6|-]: edit a feature (parked → --status ready resumes it)"},
+	"set":    {cmdSet, []string{"replan"}, "human", "set <item> [-p 1-4] [--title t] [--kind k] [--scope s] [--status s] [--requires 4,6|-] [--replan]: edit a feature (parked → --status ready resumes it)"},
 	"stats":  {cmdStats, []string{"all"}, "human", "stats [-a]: lead time, fix rounds, gate pass rates"},
 	"clean":  {cmdClean, []string{"parked"}, "human", "clean [--parked]: remove merged/dropped/orphan worktrees and branches, remap shifted packets, report stale ones"},
 	// skill

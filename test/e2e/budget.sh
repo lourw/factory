@@ -11,7 +11,7 @@ R=$SP/e2eb; rm -rf $R $XDG_DATA_HOME; mkdir -p $R; cd $R
 fail=0; assert() { if eval "$2"; then echo "  ok: $1"; else echo "  FAIL: $1"; fail=1; fi; }
 git init -q -b main && git config user.email t@t && git config user.name t
 printf 'one\ntwo\nthree\n' > lib.txt && git add -A && git commit -qm init
-factory init >/dev/null; factory gate config test 'true' >/dev/null
+factory init >/dev/null; factory internal config plan_backlog off >/dev/null; factory gate config test 'true' >/dev/null
 id=$(factory add "NOSTATUS partial" -p 1 --scope lib | cut -c1-3); id=$((10#$id))
 printf '## Acceptance criteria\n- **AC1**: works\n' | factory write spec $id >/dev/null
 factory task-add $id "do it" --covers AC1 >/dev/null

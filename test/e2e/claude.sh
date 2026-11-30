@@ -25,7 +25,7 @@ R=$SP/e2ec; rm -rf $R $XDG_DATA_HOME "$SP/claude-args"; mkdir -p $R; cd $R
 fail=0; assert() { if eval "$2"; then echo "  ok: $1"; else echo "  FAIL: $1"; fail=1; fi; }
 git init -q -b main && git config user.email t@t && git config user.name t
 printf 'one\ntwo\nthree\n' > lib.txt && git add -A && git commit -qm init
-factory init >/dev/null; factory gate config test 'true' >/dev/null
+factory init >/dev/null; factory internal config plan_backlog off >/dev/null; factory gate config test 'true' >/dev/null
 factory internal config backend claude >/dev/null
 assert "bad backend rejected" "! factory internal config backend nope >/dev/null 2>&1"
 assert "bad --backend rejected" "! factory run --backend nope >/dev/null 2>&1"

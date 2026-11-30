@@ -11,7 +11,7 @@ R=$SP/e2et; rm -rf $R $XDG_DATA_HOME $SP/e2et-remote.git; mkdir -p $R; cd $R
 fail=0; assert() { if eval "$2"; then echo "  ok: $1"; else echo "  FAIL: $1"; fail=1; fi; }
 git init -q -b main && git config user.email t@t && git config user.name t
 echo base > base.txt && git add -A && git commit -qm init
-factory init >/dev/null; factory gate config test 'true' >/dev/null
+factory init >/dev/null; factory internal config plan_backlog off >/dev/null; factory gate config test 'true' >/dev/null
 factory internal config tagging semver >/dev/null
 mk() { # title kind prio
   id=$(factory add "$1" --kind $2 -p $3 --scope lib | cut -c1-3); id=$((10#$id))

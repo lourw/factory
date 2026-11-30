@@ -50,6 +50,8 @@ type runner struct {
 	procs       map[*exec.Cmd]bool
 	mergePaused string
 	merged      []string
+	planned     []string     // backlog items the overseer readied this run
+	groomed     map[int]bool // backlog items groomed this run
 
 	staleMode string
 	backend   string          // opencode | claude
@@ -63,7 +65,7 @@ type runner struct {
 }
 
 type action struct {
-	prio  int // 0 overseer/merge, 1 verifier, 2 builder
+	prio  int // 0 overseer/merge, 1 verifier, 2 builder, 3 plan backlog
 	it    Item
 	label string
 	fn    func()
@@ -76,7 +78,7 @@ func newRunner(s *Store, slots, features int) *runner {
 	}
 	return &runner{s: s, root: s.root, slots: slots, features: features, exeDir: filepath.Dir(exe),
 		procs: map[*exec.Cmd]bool{}, running: map[int]string{}, done: make(chan int, 16),
-		staleMode: "refresh", held: map[int]string{}, refreshed: map[string]bool{}}
+		staleMode: "refresh", held: map[int]string{}, refreshed: map[string]bool{}, groomed: map[int]bool{}}
 }
 
 func (r *runner) log(format string, a ...any) {
@@ -267,6 +269,9 @@ func (r *runner) launch() {
 			acts = append(acts, *a)
 		}
 	}
+	if it, ok := r.groomCandidate(); ok {
+		acts = append(acts, action{prio: 3, it: it, label: "plan backlog", fn: func() { r.groomJob(it) }})
+	}
 	sort.SliceStable(acts, func(i, j int) bool {
 		if acts[i].prio != acts[j].prio {
 			return acts[i].prio < acts[j].prio
@@ -284,6 +289,9 @@ func (r *runner) launch() {
 			continue
 		}
 		r.running[a.it.ID] = a.label
+		if a.label == "plan backlog" {
+			r.groomed[a.it.ID] = true
+		}
 		id, fn := a.it.ID, a.fn
 		go func() {
 			defer func() { r.done <- id }()
@@ -453,6 +461,29 @@ func (r *runner) dryRun() {
 		free--
 		fmt.Printf("  %s ready     would start (worktree + setup)\n", tag(it))
 	}
+	if it, ok := r.groomCandidate(); ok {
+		fmt.Printf("  %s backlog   would plan (overseer)\n", tag(it))
+	}
+}
+
+// groomCandidate picks the backlog item a free agent slot would plan: one at a time,
+// highest priority first, skipping items with a planner note or already tried this run.
+func (r *runner) groomCandidate() (Item, bool) {
+	if r.s.cfg("plan_backlog", "on") == "off" {
+		return Item{}, false
+	}
+	for _, l := range r.running {
+		if l == "plan backlog" {
+			return Item{}, false
+		}
+	}
+	for _, it := range r.s.itemsWithStatus([]string{"backlog"}) {
+		if _, busy := r.running[it.ID]; busy || it.ParkReason != "" || r.groomed[it.ID] {
+			continue
+		}
+		return it, true
+	}
+	return Item{}, false
 }
 
 // ---------------------------------------------------------------- agents
@@ -645,6 +676,31 @@ func (r *runner) planJob(it Item) {
 		return
 	}
 	r.log("%s planned (%d tasks)", tag(it), len(r.s.tasks(it)))
+}
+
+// groomJob asks the overseer to plan a backlog item. It becomes ready only if the overseer says so
+// and readyProblems agrees; otherwise a planner note keeps later runs from retrying it.
+func (r *runner) groomJob(it Item) {
+	out, alive := r.agent("factory-overseer", it, "plan backlog", fmt.Sprintf("groom %d", it.ID), r.factoryWT)
+	if !alive {
+		return
+	}
+	it = r.reload(it)
+	pr := readyProblems(r.s, it)
+	if firstWord(out["DECISION"]) == "ready" && len(pr) == 0 {
+		r.s.setStatus(it, "ready", "planned by overseer")
+		r.mu.Lock()
+		r.planned = append(r.planned, fid(it.ID)+" "+it.Title)
+		r.mu.Unlock()
+		r.log("%s planned and ready (%d tasks)", tag(it), len(r.s.tasks(it)))
+		return
+	}
+	note := "planner: " + orDash(out["REASON"])
+	if len(pr) > 0 {
+		note += "; " + strings.Join(pr, "; ")
+	}
+	r.s.exec("UPDATE items SET park_reason=? WHERE id=?", note, it.ID)
+	r.log("%s needs you: %s", tag(it), note)
 }
 
 func (r *runner) buildJob(it Item, t Task, fix bool) {
@@ -999,6 +1055,24 @@ func (r *runner) summary() {
 		}
 	} else {
 		r.log("merged: none this run")
+	}
+	if len(r.planned) > 0 {
+		r.log("planned (%d):", len(r.planned))
+		for _, p := range r.planned {
+			r.log("  %s", p)
+		}
+	}
+	var needs []Item
+	for _, it := range r.s.itemsWithStatus([]string{"backlog"}) {
+		if strings.HasPrefix(it.ParkReason, "planner:") {
+			needs = append(needs, it)
+		}
+	}
+	if len(needs) > 0 {
+		r.log("needs you (%d), edit the spec then `factory set <id> --replan`:", len(needs))
+		for _, it := range needs {
+			r.log("  %s %s: %s", fid(it.ID), it.Title, strings.TrimSpace(strings.TrimPrefix(it.ParkReason, "planner:")))
+		}
 	}
 	if parked := r.s.itemsWithStatus([]string{"parked"}); len(parked) > 0 {
 		r.log("parked (%d):", len(parked))

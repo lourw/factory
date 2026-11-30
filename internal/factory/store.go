@@ -228,6 +228,7 @@ var configKeys = map[string]string{
 	"claude_effort_verifier": "effort for the verifier on the claude backend (default: claude_effort)",
 	"gate_cache":             "on | off: skip gate checks that already passed on an identical tree + command (default on)",
 	"claude_max_usd":         "per-job spend cap for the claude backend (claude --max-budget-usd; default none)",
+	"plan_backlog":           "on | off: during factory run, plan backlog items with a free agent slot and ready them (default on)",
 }
 
 func (s *Store) cfg(key, def string) string {
@@ -440,6 +441,15 @@ func next(it Item) string {
 
 // nextFor is next with git context: a merged item is done once main contains it.
 func nextFor(s *Store, it Item) string {
+	if it.Status == "backlog" {
+		if strings.HasPrefix(it.ParkReason, "planner:") {
+			reason := strings.TrimSpace(strings.TrimPrefix(it.ParkReason, "planner:"))
+			return fmt.Sprintf("needs you: %s; edit the spec, then `factory set %d --replan`", reason, it.ID)
+		}
+		if s.cfg("plan_backlog", "on") != "off" && it.Title != "" {
+			return "`factory run` plans it (or finish it with /factory-feature)"
+		}
+	}
 	if it.Status != "merged" {
 		return next(it)
 	}
