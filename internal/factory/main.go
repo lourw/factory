@@ -8,6 +8,7 @@ package factory
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"sort"
 	"strconv"
@@ -201,8 +202,29 @@ func usage(group string) {
 	}
 }
 
+// Test seams for handleDie: tests swap these to observe the message and exit code.
+var (
+	dieOut io.Writer = os.Stderr
+	exitFn           = os.Exit
+)
+
+// handleDie turns a panic(dieError) back into the classic "stderr + exit 1".
+func handleDie() {
+	p := recover()
+	if p == nil {
+		return
+	}
+	if d, ok := p.(dieError); ok {
+		fmt.Fprintln(dieOut, errLine(d.msg))
+		exitFn(1)
+		return // os.Exit never returns, but a test's exitFn does
+	}
+	panic(p)
+}
+
 // Main runs the factory CLI.
 func Main() {
+	defer handleDie()
 	args := os.Args[1:]
 	if len(args) == 0 || args[0] == "-h" || args[0] == "--help" {
 		usage("human")

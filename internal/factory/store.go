@@ -95,9 +95,11 @@ func set(xs ...string) map[string]bool {
 	return m
 }
 
+// dieError is what die panics with; Main and run jobs recover it.
+type dieError struct{ msg string }
+
 func die(format string, a ...any) {
-	fmt.Fprintln(os.Stderr, errLine(fmt.Sprintf(format, a...)))
-	os.Exit(1)
+	panic(dieError{fmt.Sprintf(format, a...)})
 }
 
 func check(err error) {

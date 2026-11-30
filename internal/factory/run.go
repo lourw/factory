@@ -54,6 +54,7 @@ type runner struct {
 	merged      []string
 	planned     []string     // backlog items the overseer readied this run
 	groomed     map[int]bool // backlog items groomed this run
+	crashes     map[int]int  // item id → job crashes this run (guarded by mu)
 
 	staleMode string
 	backend   string          // opencode | claude
@@ -82,7 +83,7 @@ func newRunner(s *Store, slots int) *runner {
 	}
 	return &runner{s: s, root: s.root, slots: slots, exeDir: filepath.Dir(exe),
 		procs: map[*exec.Cmd]bool{}, running: map[int]string{}, started: map[int]time.Time{}, runTag: map[int]string{}, done: make(chan int, 16),
-		staleMode: "refresh", held: map[int]string{}, refreshed: map[string]bool{}, groomed: map[int]bool{}}
+		staleMode: "refresh", held: map[int]string{}, refreshed: map[string]bool{}, groomed: map[int]bool{}, crashes: map[int]int{}}
 }
 
 // tagRe matches "[NNN slug]" job tags in run log lines.
@@ -135,6 +136,7 @@ func cmdRun(a Args) {
 		die("--features was merged into --slots: one slot is one agent and one feature in flight")
 	}
 	r := newRunner(s, a.intFlag("slots", 2))
+	defer r.stopOnDie()
 	if m, ok := a.flag("stale"); ok {
 		if m != "refresh" && m != "hold" {
 			die("--stale must be refresh or hold")
@@ -355,17 +357,51 @@ func (r *runner) mergeRunning() bool {
 	return false
 }
 
+// runJob runs a job function, recovering die panics so one crashing job
+// can't kill the whole run, and always reporting completion on r.done.
+func (r *runner) runJob(it Item, label string, fn func()) {
+	defer func() { r.done <- it.ID }()
+	defer func() {
+		if p := recover(); p != nil {
+			msg := fmt.Sprint(p)
+			if d, ok := p.(dieError); ok {
+				msg = d.msg
+			}
+			r.log("%s %s: job crashed: %s", tag(it), label, msg)
+			r.mu.Lock()
+			r.crashes[it.ID]++
+			n := r.crashes[it.ID]
+			r.mu.Unlock()
+			if n >= 2 {
+				r.log("%s skipped for the rest of this run after %d job crashes", tag(it), n)
+			}
+		}
+	}()
+	fn()
+}
+
+// crashedOut reports whether an item has crashed twice this run and should
+// no longer be launched.
+func (r *runner) crashedOut(id int) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.crashes[id] >= 2
+}
+
 func (r *runner) launch() {
 	var acts []action
 	for _, it := range r.s.itemsWithStatus(inFlight) {
 		if _, busy := r.running[it.ID]; busy {
 			continue
 		}
+		if r.crashedOut(it.ID) {
+			continue
+		}
 		if a := r.nextAction(it, false); a != nil {
 			acts = append(acts, *a)
 		}
 	}
-	if it, ok := r.groomCandidate(); ok {
+	if it, ok := r.groomCandidate(); ok && !r.crashedOut(it.ID) {
 		acts = append(acts, action{prio: 3, it: it, label: "plan backlog", fn: func() { r.groomJob(it) }})
 	}
 	sort.SliceStable(acts, func(i, j int) bool {
@@ -390,11 +426,7 @@ func (r *runner) launch() {
 		if a.label == "plan backlog" {
 			r.groomed[a.it.ID] = true
 		}
-		id, fn := a.it.ID, a.fn
-		go func() {
-			defer func() { r.done <- id }()
-			fn()
-		}()
+		go r.runJob(a.it, a.label, a.fn)
 	}
 }
 
@@ -748,6 +780,15 @@ func (r *runner) killAll() {
 		if c.Process != nil {
 			syscall.Kill(-c.Process.Pid, syscall.SIGKILL)
 		}
+	}
+}
+
+// stopOnDie kills running agents when cmdRun's goroutine panics (die), then re-panics
+// so cmdRun's other defers and Main's handleDie still run.
+func (r *runner) stopOnDie() {
+	if p := recover(); p != nil {
+		r.killAll()
+		panic(p)
 	}
 }
 
