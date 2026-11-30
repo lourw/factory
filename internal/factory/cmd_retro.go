@@ -21,6 +21,26 @@ func cmdRetro(a Args) {
 	fmt.Print(retroDigest(s, since))
 }
 
+// briefRetro is the overseer's retro job: refresh the code map and lessons from what merged
+// since the map was saved.
+func briefRetro(s *Store) string {
+	return joinParts([]string{
+		"# Retro brief: refresh the code map and lessons",
+		"Budget: " + budgetFor(s).Reading,
+		fmt.Sprintf("worktree: %s (branch %s). Read only; change state only with the factory commands below.", integrationWorktree(s), integrationBranch),
+		section("What merged since the map was saved", retroDigest(s, s.docUpdated("map", 0, 0))),
+		section("Current code map", s.getDoc("map", 0, 0)),
+		optSection("Project lessons", stripComments(s.getDoc("lessons", 0, 0))),
+		"## Your job\n" +
+			"- Check the merged items and changed files against the map; read code only where the map may now be wrong.\n" +
+			"- Rewrite only the map sections that changed; keep everything still true, word for word. The map must stay 120 lines or fewer.\n" +
+			"- Add 1-3 lessons only for friction that recurred (the same park reason or finding across items). None is the usual answer.\n" +
+			"- If nothing in the map is out of date and no lesson is warranted, change nothing.\n",
+		"## Commands\n- map: factory write map <<'EOF'\n  <the whole map>\n  EOF\n- lessons: factory write lessons --append <<'EOF'\n  - <lesson>\n  EOF",
+		"## Return (end your reply with exactly)\nDECISION: updated | unchanged\nREASON: <one line: which map sections or lessons changed>",
+	})
+}
+
 // capped renders up to max lines, then "+N more".
 func capped(lines []string, max int) []string {
 	if len(lines) <= max {

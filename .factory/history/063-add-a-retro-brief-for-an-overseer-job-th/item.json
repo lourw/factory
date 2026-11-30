@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "id": 63,
+  "slug": "add-a-retro-brief-for-an-overseer-job-th",
+  "title": "Add a retro brief for an overseer job that refreshes the map and lessons",
+  "kind": "feat",
+  "scope": "retro",
+  "priority": 2,
+  "status": "merged",
+  "park_reason": "",
+  "base": "ce7167caefb80ffe89c65e4b8a5b04a65e6107b2",
+  "created": 1796016097.7630186,
+  "updated": 1796057716.3517416,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Add briefRetro in internal/factory/cmd_retro.go",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "66bd7bd81ca07d9a625e896428f855ed88715092",
+      "note": "briefRetro builds the retro brief (digest + map + lessons + rules + return block); TestBriefRetro passes, gate PASS after fixing gofmt spacing on string concatenation.",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Wire `factory brief retro` and add the retro job to the overseer agent",
+      "covers": "AC2",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "fb0aabc9a81db75d3d776d3f1e5b83b7f67f94b2",
+      "note": "Wired `factory brief retro` (early return in cmdBrief), usage string, and overseer retro job; test added first, gate PASS.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 7,
+    "cost_usd": 0,
+    "secs": 4161.602586394,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796016097.764714,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796016097.7998488,
+      "kind": "doc",
+      "msg": "imported plan (2 tasks)"
+    },
+    {
+      "ts": 1796016097.803032,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796016111.5851245,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796053553.997653,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796053816.679307,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796053820.3412516,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/main.go:129-136` → `internal/factory/main.go:130-137`"
+    },
+    {
+      "ts": 1796053820.3487701,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/main.go:158` → `internal/factory/main.go:160`"
+    },
+    {
+      "ts": 1796055627.9530227,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796055637.089698,
+      "task": 1,
+      "kind": "commit",
+      "msg": "66bd7bd8 2 files changed, 40 insertions(+)"
+    },
+    {
+      "ts": 1796056161.5455887,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796056169.2582226,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796056743.2068193,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796057088.2542276,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796057103.3958967,
+      "task": 2,
+      "kind": "commit",
+      "msg": "fb0aabc9 4 files changed, 23 insertions(+), 4 deletions(-)"
+    },
+    {
+      "ts": 1796057484.4325032,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796057492.192087,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796057492.1944735,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796057700.2702632,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796057716.3528576,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

@@ -158,7 +158,7 @@ var commands = map[string]command{
 	"stale":    {cmdStale, []string{"all"}, "skill", "stale [item] [-a]: packet refs changed by merged work (shifted ones are auto-fixed)"},
 	"edit":     {cmdEdit, nil, "skill", "edit <kind> [item] [task]: edit a doc in $EDITOR (human escape hatch)"},
 	// agent (brief also serves the skill: `brief refresh`)
-	"brief": {cmdBrief, []string{"fix", "tests"}, "agent", "brief build|verify <item> <task> [--fix|--tests] | plan|groom|judge <item> | refresh <item> <task> | resolve <item|-> --phase rebase|merge"},
+	"brief": {cmdBrief, []string{"fix", "tests"}, "agent", "brief build|verify <item> <task> [--fix|--tests] | plan|groom|judge <item> | refresh <item> <task> | resolve <item|-> --phase rebase|merge | retro"},
 	"gate":  {cmdGate, nil, "agent", "gate [name...] [--item i] [--task t]: run the gate in the current worktree (gate config: see internal)"},
 	"test":  {cmdTest, nil, "agent", "test <args...>: run test_focused in the current worktree"},
 	// internal

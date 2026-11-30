@@ -680,7 +680,11 @@ func briefGroom(s *Store, it Item) string {
 
 func cmdBrief(a Args) {
 	s := cur()
-	kind := a.need(0, "build|verify|plan|groom|judge|rescope|resolve")
+	kind := a.need(0, "build|verify|plan|groom|judge|rescope|resolve|retro")
+	if kind == "retro" {
+		fmt.Println(briefRetro(s))
+		return
+	}
 	ref := a.need(1, "item")
 	var it Item
 	if kind == "resolve" && ref == "-" {
@@ -710,6 +714,6 @@ func cmdBrief(a Args) {
 		}
 		fmt.Println(briefResolve(s, it, phase))
 	default:
-		die("brief kind must be build, verify, plan, judge, refresh, rescope or resolve")
+		die("brief kind must be build, verify, plan, judge, refresh, rescope, resolve or retro")
 	}
 }
