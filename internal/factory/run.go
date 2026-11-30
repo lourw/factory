@@ -25,6 +25,10 @@ import (
 
 const defaultAgentCmd = "opencode run --agent {agent} --auto --archived --session {session} --title {title} {message}"
 
+// maxAgentRetries is how many times in a row the same job may die without its
+// return block before the runner gives up on it.
+const maxAgentRetries = 3
+
 // newSessionID returns a fresh opencode session id: "ses_" plus 26 random alphanumerics.
 func newSessionID() string {
 	const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
@@ -52,9 +56,10 @@ type runner struct {
 	procs       map[*exec.Cmd]bool
 	mergePaused string
 	merged      []string
-	planned     []string     // backlog items the overseer readied this run
-	groomed     map[int]bool // backlog items groomed this run
-	crashes     map[int]int  // item id → job crashes this run (guarded by mu)
+	planned     []string       // backlog items the overseer readied this run
+	groomed     map[int]bool   // backlog items groomed this run
+	crashes     map[int]int    // item id → job crashes this run (guarded by mu)
+	deaths      map[string]int // "item:label" → consecutive deaths this run (guarded by mu)
 
 	staleMode string
 	backend   string          // opencode | claude
@@ -83,7 +88,7 @@ func newRunner(s *Store, slots int) *runner {
 	}
 	return &runner{s: s, root: s.root, slots: slots, exeDir: filepath.Dir(exe),
 		procs: map[*exec.Cmd]bool{}, running: map[int]string{}, started: map[int]time.Time{}, runTag: map[int]string{}, done: make(chan int, 16),
-		staleMode: "refresh", held: map[int]string{}, refreshed: map[string]bool{}, groomed: map[int]bool{}, crashes: map[int]int{}}
+		staleMode: "refresh", held: map[int]string{}, refreshed: map[string]bool{}, groomed: map[int]bool{}, crashes: map[int]int{}, deaths: map[string]int{}}
 }
 
 // tagRe matches "[NNN slug]" job tags in run log lines.
@@ -386,6 +391,30 @@ func (r *runner) crashedOut(id int) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.crashes[id] >= 2
+}
+
+// agentDied counts a job that ended without its return block. It returns true
+// while the job should be retried, false once it has died maxAgentRetries times in a row.
+func (r *runner) agentDied(it Item, label string) bool {
+	key := fmt.Sprintf("%d:%s", it.ID, label)
+	r.mu.Lock()
+	n := r.deaths[key] + 1
+	if n < maxAgentRetries {
+		r.deaths[key] = n
+		r.mu.Unlock()
+		r.log("%s %s: agent died without a result; retry %d/%d", tag(it), label, n, maxAgentRetries-1)
+		return true
+	}
+	delete(r.deaths, key)
+	r.mu.Unlock()
+	return false
+}
+
+// agentAnswered clears a job's consecutive-death count once it returns its block.
+func (r *runner) agentAnswered(it Item, label string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	delete(r.deaths, fmt.Sprintf("%d:%s", it.ID, label))
 }
 
 func (r *runner) launch() {
@@ -864,6 +893,9 @@ func (r *runner) buildJob(it Item, t Task, fix bool) {
 		return
 	}
 	t = r.s.task(it, strconv.Itoa(t.N))
+	if firstWord(out["STATUS"]) != "" {
+		r.agentAnswered(it, label)
+	}
 	switch firstWord(out["STATUS"]) {
 	case "done":
 	case "blocked", "failed":
@@ -876,6 +908,9 @@ func (r *runner) buildJob(it Item, t Task, fix bool) {
 			r.failRound(it, t, "previous attempt ran out of budget before finishing (no STATUS block); "+
 				"continue from the uncommitted changes, don't restart.\n\ngit status --short:\n"+st+
 				"\n\ngit diff --stat:\n"+orDash(stat)+"\n\nlast output:\n"+out["_tail"], true)
+			return
+		}
+		if r.agentDied(it, label) {
 			return
 		}
 		r.blockAndPark(it, t, "builder returned no STATUS block (see .factory/logs/jobs)")
@@ -916,10 +951,18 @@ func (r *runner) changedDuring(it Item, n int, start float64, label string) bool
 
 func (r *runner) verifyJob(it Item, t Task) {
 	start := now()
-	out, alive := r.agent("factory-verifier", it, fmt.Sprintf("verify T%d", t.N),
+	label := fmt.Sprintf("verify T%d", t.N)
+	out, alive := r.agent("factory-verifier", it, label,
 		fmt.Sprintf("verify %d T%d --tests", it.ID, t.N), featureWorktree(r.s, it))
-	if !alive || r.changedDuring(it, t.N, start, fmt.Sprintf("verify T%d", t.N)) {
+	if !alive || r.changedDuring(it, t.N, start, label) {
 		return
+	}
+	if out["VERDICT"] == "" {
+		if r.agentDied(it, label) {
+			return // task stays built; nextAction verifies it again
+		}
+	} else {
+		r.agentAnswered(it, label)
 	}
 	t = r.s.task(it, strconv.Itoa(t.N))
 	if strings.ToUpper(firstWord(out["VERDICT"])) == "PASS" {
@@ -969,6 +1012,13 @@ func (r *runner) judgeJob(it Item) {
 		return
 	}
 	reason := orDash(out["REASON"])
+	if out["DECISION"] == "" {
+		if r.agentDied(it, "judge") {
+			return // item stays judging; nextAction schedules the judge again
+		}
+	} else {
+		r.agentAnswered(it, "judge")
+	}
 	switch firstWord(out["DECISION"]) {
 	case "merge":
 		r.s.setStatus(it, "merging", "")
