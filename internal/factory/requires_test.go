@@ -40,7 +40,7 @@ func TestActivateSkipsUnmetRequires(t *testing.T) {
 	a, b := addItem(s, "A"), addItem(s, "B")
 	s.exec("UPDATE items SET status='ready' WHERE id IN (?, ?)", a.ID, b.ID)
 	s.exec("UPDATE items SET requires=? WHERE id=?", strconv.Itoa(a.ID), b.ID)
-	r := newRunner(s, 3, 2)
+	r := newRunner(s, 2)
 	b = s.item(strconv.Itoa(b.ID))
 	if !r.startable(s.item(strconv.Itoa(a.ID))) {
 		t.Fatal("a has no requirements but is not startable")

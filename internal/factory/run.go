@@ -42,8 +42,7 @@ func newSessionID() string {
 type runner struct {
 	s         *Store
 	root      string
-	slots     int
-	features  int
+	slots     int // max concurrent agents, and so max features in flight
 	exeDir    string
 	factoryWT string
 
@@ -76,12 +75,12 @@ type action struct {
 	fn    func()
 }
 
-func newRunner(s *Store, slots, features int) *runner {
+func newRunner(s *Store, slots int) *runner {
 	exe, _ := os.Executable()
 	if r, err := filepath.EvalSymlinks(exe); err == nil {
 		exe = r
 	}
-	return &runner{s: s, root: s.root, slots: slots, features: features, exeDir: filepath.Dir(exe),
+	return &runner{s: s, root: s.root, slots: slots, exeDir: filepath.Dir(exe),
 		procs: map[*exec.Cmd]bool{}, running: map[int]string{}, started: map[int]time.Time{}, runTag: map[int]string{}, done: make(chan int, 16),
 		staleMode: "refresh", held: map[int]string{}, refreshed: map[string]bool{}, groomed: map[int]bool{}}
 }
@@ -132,7 +131,10 @@ func cmdRun(a Args) {
 	if m, ok := a.flag("main"); ok {
 		s.setMeta("main_branch", m)
 	}
-	r := newRunner(s, a.intFlag("slots", 3), a.intFlag("features", 2))
+	if _, ok := a.flag("features"); ok {
+		die("--features was merged into --slots: one slot is one agent and one feature in flight")
+	}
+	r := newRunner(s, a.intFlag("slots", 2))
 	if m, ok := a.flag("stale"); ok {
 		if m != "refresh" && m != "hold" {
 			die("--stale must be refresh or hold")
@@ -146,8 +148,8 @@ func cmdRun(a Args) {
 		}
 		r.backend = b
 	}
-	if r.slots < 1 || r.features < 1 {
-		die("--slots and --features must be ≥ 1")
+	if r.slots < 1 {
+		die("--slots must be ≥ 1")
 	}
 	if a.Bools["dry-run"] {
 		r.dryRun()
@@ -169,7 +171,7 @@ func cmdRun(a Args) {
 	}
 	s.setMeta("run_slots", strconv.Itoa(r.slots))
 	s.setMeta("run_started", strconv.FormatFloat(now(), 'f', 0, 64))
-	r.log("run: slots=%d features=%d main=%s", r.slots, r.features, mainBranch(s))
+	r.log("run: slots=%d main=%s", r.slots, mainBranch(s))
 	if n := gc(s, false, true); n > 0 {
 		r.log("clean: removed %d stale worktree(s)", n)
 	}
@@ -263,8 +265,9 @@ func (r *runner) refresh() {
 
 // ---------------------------------------------------------------- scheduling
 
-// inFlightCount counts features that hold a --features slot: in-flight items plus a running
-// backlog planning job, so planning never pushes the factory past --features at once.
+// inFlightCount counts items that hold a slot: in-flight features plus a running backlog
+// planning job. Every agent job belongs to one of them, so keeping this under --slots
+// caps concurrent agents too.
 func (r *runner) inFlightCount() int {
 	n := len(r.s.itemsWithStatus(inFlight))
 	for _, l := range r.running {
@@ -275,20 +278,20 @@ func (r *runner) inFlightCount() int {
 	return n
 }
 
-// activate moves ready features into building (worktree + setup) while under --features.
+// activate moves ready features into building (worktree + setup) while under --slots.
 func (r *runner) activate() {
 	for _, it := range r.s.itemsWithStatus([]string{"ready"}) {
 		if !r.startable(it) {
 			continue
 		}
-		if r.inFlightCount() >= r.features {
+		if r.inFlightCount() >= r.slots {
 			return
 		}
 		r.startFeature(it)
 	}
 }
 
-// freeSlot returns the lowest slot number 1..--features not held by an in-flight item.
+// freeSlot returns the lowest slot number 1..--slots not held by an in-flight item.
 func (r *runner) freeSlot() int {
 	used := map[int]bool{}
 	for _, it := range r.s.itemsWithStatus(inFlight) {
@@ -529,7 +532,7 @@ func (r *runner) refreshJob(it Item, t Task, key string) {
 }
 
 func (r *runner) dryRun() {
-	fmt.Printf("dry run: slots=%d features=%d\n", r.slots, r.features)
+	fmt.Printf("dry run: slots=%d\n", r.slots)
 	inflight := r.s.itemsWithStatus(inFlight)
 	for _, it := range inflight {
 		a := r.nextAction(it, true)
@@ -539,7 +542,7 @@ func (r *runner) dryRun() {
 		}
 		fmt.Printf("  %s %-9s next: %s\n", tag(it), it.Status, label)
 	}
-	free := r.features - len(inflight)
+	free := r.slots - len(inflight)
 	for _, it := range r.s.itemsWithStatus([]string{"ready"}) {
 		if !r.startable(it) {
 			fmt.Printf("  %s ready     waits on %s\n", tag(it), fids(r.s.unmetRequires(it)))
@@ -557,10 +560,10 @@ func (r *runner) dryRun() {
 	}
 }
 
-// groomCandidate picks the backlog item a free --features slot would plan: one at a time,
+// groomCandidate picks the backlog item a free slot would plan: one at a time,
 // highest priority first, skipping items with a planner note or already tried this run.
 func (r *runner) groomCandidate() (Item, bool) {
-	if r.s.cfg("plan_backlog", "on") == "off" || r.inFlightCount() >= r.features {
+	if r.s.cfg("plan_backlog", "on") == "off" || r.inFlightCount() >= r.slots {
 		return Item{}, false
 	}
 	for _, l := range r.running {

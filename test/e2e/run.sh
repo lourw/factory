@@ -38,7 +38,7 @@ MAIN0=$(git rev-parse main)
 echo "== dry run"; factory run --dry-run
 
 echo "== run 1 (interrupted)"
-STUB_SLEEP=1 factory run --slots 3 --features 2 > $SP/run1.out 2>&1 &
+STUB_SLEEP=1 factory run --slots 2 > $SP/run1.out 2>&1 &
 pid=$!; sleep 2.5; kill -INT $pid; wait $pid; echo "exit=$?"
 tail -6 $SP/run1.out
 assert "interrupt waited for jobs and stopped early" "grep -q 'stopping: waiting' $SP/run1.out && grep -q 'stopped early' $SP/run1.out"
@@ -50,7 +50,7 @@ echo readme > README && git add README && git commit -qm "docs: readme"
 MAIN1=$(git rev-parse main)
 
 echo "== run 2 (resume)"
-factory run --slots 3 --features 2 > $SP/run2.out 2>&1; echo "exit=$?"
+factory run --slots 2 > $SP/run2.out 2>&1; echo "exit=$?"
 grep -E 'conflict|parked|rebas|squashed|merged|remaining' $SP/run2.out | head -20
 assert "A merged" "factory show $A | grep -q 'status: merged'"
 assert "B merged (after conflict resolve)" "factory show $B | grep -q 'status: merged'"

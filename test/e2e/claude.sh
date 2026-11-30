@@ -35,7 +35,7 @@ factory task-add $id "do it" --covers AC1 >/dev/null
 printf '## Goal\nx\n\n## Read first (only these)\n- `lib.txt:1-2`: context\n\n## Do\n- it\n' | factory write task $id T1 >/dev/null
 factory ready $id >/dev/null
 echo "== run (backend claude)"
-factory run --features 1 > $SP/claude.out 2>&1
+factory run --slots 1 > $SP/claude.out 2>&1
 grep -E 'merged|squashed|parked|can.t' $SP/claude.out
 assert "feature merged" "factory show $id | grep -q 'status: merged'"
 assert "stats shows agent cost" "factory internal stats | grep -q '^agent .*cost=\$[0-9.]*[1-9]'"

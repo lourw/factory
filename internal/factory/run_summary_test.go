@@ -10,7 +10,7 @@ import (
 )
 
 func TestSummaryStyled(t *testing.T) {
-	r := newRunner(newTestStore(t), 1, 1)
+	r := newRunner(newTestStore(t), 1)
 	r.merged = []string{"001 feat: demo"}
 	f, err := os.CreateTemp(t.TempDir(), "run.log")
 	if err != nil {

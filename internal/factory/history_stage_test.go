@@ -24,7 +24,7 @@ func TestStageHistory(t *testing.T) {
 	}
 
 	s := newTestStore(t)
-	r := newRunner(s, 1, 1)
+	r := newRunner(s, 1)
 	it := addItem(s, "Stage me")
 	s.putDoc("spec", "the spec", it.ID, 0)
 	r.stageHistory(it, dir)

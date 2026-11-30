@@ -18,7 +18,7 @@ factory task-add $id "do it" --covers AC1 >/dev/null
 printf '## Goal\nx\n\n## Read first (only these)\n- `lib.txt:1-2`: context\n\n## Do\n- it\n' | factory write task $id T1 >/dev/null
 factory ready $id >/dev/null
 echo "== run"
-factory run --features 1 > $SP/budget.out 2>&1
+factory run --slots 1 > $SP/budget.out 2>&1
 grep -E 'no STATUS|continue|fix T1|merged|parked' $SP/budget.out
 assert "continued, not parked" "grep -q 'no STATUS, work left in worktree → continue' $SP/budget.out && ! grep -q 'parked' $SP/budget.out"
 assert "merged" "factory show $id | grep -q 'status: merged'"

@@ -43,7 +43,7 @@ scenario_slots() {
   local a b
   a=$(feat "First thing"); b=$(feat "Second thing")
   factory ready $a >/dev/null; factory ready $b >/dev/null
-  STUB_ENV_OUT=$SP/p3-agent-env.txt factory run --features 1 > $SP/p3-slots.out 2>&1
+  STUB_ENV_OUT=$SP/p3-agent-env.txt factory run --slots 1 > $SP/p3-slots.out 2>&1
   grep -E 'started in slot|squashed' $SP/p3-slots.out
   local wt=$SP/p3-slots-wt/slot-1
   assert "both features merged" "factory show $a | grep -q 'status: merged' && factory show $b | grep -q 'status: merged'"

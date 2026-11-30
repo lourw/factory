@@ -25,7 +25,7 @@ func TestGroomCandidate(t *testing.T) {
 	s.exec("UPDATE items SET priority=2 WHERE id=?", a.ID)
 	s.exec("UPDATE items SET priority=1, park_reason='planner: unclear' WHERE id=?", b.ID)
 	s.exec("UPDATE items SET priority=3 WHERE id=?", c.ID)
-	r := newRunner(s, 3, 2)
+	r := newRunner(s, 2)
 	if it, ok := r.groomCandidate(); !ok || it.ID != a.ID {
 		t.Fatalf("candidate = %v %v, want a", it.ID, ok)
 	}
@@ -48,7 +48,7 @@ func TestSummaryPlannedAndNeedsYou(t *testing.T) {
 	s := newTestStore(t)
 	it := addItem(s, "Needs input")
 	s.exec("UPDATE items SET park_reason='planner: which API?' WHERE id=?", it.ID)
-	r := newRunner(s, 3, 2)
+	r := newRunner(s, 2)
 	f, err := os.CreateTemp(t.TempDir(), "log")
 	if err != nil {
 		t.Fatal(err)
@@ -77,14 +77,14 @@ func TestGroomCandidateRespectsFeatureLimit(t *testing.T) {
 	f2 := addItem(s, "Feature two")
 	b := addItem(s, "Backlog")
 	s.exec("UPDATE items SET status='parked' WHERE id=?", f2.ID)
-	r := newRunner(s, 3, 2)
+	r := newRunner(s, 2)
 	s.exec("UPDATE items SET status='building' WHERE id=?", f1.ID)
 	if it, ok := r.groomCandidate(); !ok || it.ID != b.ID {
 		t.Fatalf("candidate = %v %v, want backlog item with one feature in flight", it.ID, ok)
 	}
 	s.exec("UPDATE items SET status='judging' WHERE id=?", f2.ID)
 	if _, ok := r.groomCandidate(); ok {
-		t.Fatal("want no candidate with --features in flight")
+		t.Fatal("want no candidate with every slot in flight")
 	}
 	s.exec("UPDATE items SET status='parked' WHERE id=?", f2.ID)
 	r.running[b.ID] = "plan backlog"

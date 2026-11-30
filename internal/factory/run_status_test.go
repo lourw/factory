@@ -22,7 +22,7 @@ func TestFmtElapsed(t *testing.T) {
 }
 
 func TestStatusLines(t *testing.T) {
-	r := newRunner(newTestStore(t), 3, 2)
+	r := newRunner(newTestStore(t), 2)
 	now := time.Now()
 	r.running[1] = "build T1"
 	r.runTag[1] = "[001 demo]"
@@ -34,7 +34,7 @@ func TestStatusLines(t *testing.T) {
 	if got := tui.Strip(lines[1]); got != "  [001 demo] build T1  1m05s" {
 		t.Errorf("job line = %q", got)
 	}
-	if got := tui.Strip(lines[0]); !strings.HasPrefix(got, "1/3 slots") {
+	if got := tui.Strip(lines[0]); !strings.HasPrefix(got, "1/2 slots") {
 		t.Errorf("head = %q", got)
 	}
 	r.stopping.Store(true)

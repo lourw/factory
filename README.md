@@ -5,7 +5,7 @@ An autonomous feature pipeline for one developer.
 - **Claude Code** writes the work: features, bug reports, and per-task packets.
 - **opencode** running a local model builds, verifies and merges it, through three short-lived agents (overseer, builder, verifier) that a Go scheduler launches.
 - **State** lives per project in a SQLite database at `.factory/factory.db`, excluded from git. Only code gets committed.
-- **Context budget:** everything is sized for 3 concurrent agents with about 130k tokens each. Agents start from a compact, assembled brief instead of exploring the repo.
+- **Context budget:** everything is sized for 2 concurrent agents (`--slots`) with about 130k tokens each. Agents start from a compact, assembled brief instead of exploring the repo.
 
 ## Install (once)
 
@@ -43,7 +43,7 @@ Because they're symlinks, edits in this repo take effect immediately. Without `-
 | `init` | Set up `.factory/` in this repo. |
 | `board [-a] [--flat] [--done] [--kind k]` | Health header: integration commit and how far `factory` is ahead of main, install status, gate checks and last result, worktree count, stale-packet count, registered projects. Below it, features grouped by status, each with its next step. `-a` covers every registered project; `--flat` gives one list. |
 | `show <item> [--md] [-n N]` | One feature: status, park reason, worktree, tasks, docs, recent events. `--md` prints a markdown summary for a PR. |
-| `run [--slots 3] [--features 2] [--stale refresh\|hold] [--main b] [--dry-run]` | The scheduler (see "How a run works"). |
+| `run [--slots 2] [--stale refresh\|hold] [--main b] [--dry-run]` | The scheduler (see "How a run works"). |
 | `review` | Per unlanded `factory` commit: subject, item, ACs, tasks and fix rounds, agent runs and cost, shortstat; then a total. |
 | `land` | Fast-forward main to `factory`. If main diverged, it first rebases `factory` onto main in a temporary worktree and runs the gate there. Refuses while a run is active or when the main checkout is dirty. |
 | `set <item> [-p 1-4] [--title t] [--kind k] [--scope s] [--status s]` | Edit a feature. On a parked item, `--status ready` resumes it: blocked and failed tasks reset, and the existing worktree and branch are kept. |
@@ -73,12 +73,13 @@ factory run
   ├─ lock .factory/run.lock, clean merged/dropped/orphan worktrees, recover interrupted state
   ├─ create the transient integration worktree for `factory`; rebase it onto main if main moved
   └─ loop until nothing is running and nothing is launchable:
-       activate ready features (priority, then id) while in-flight < --features
+       activate ready features (priority, then id) while in-flight < --slots
            → worktree from the factory tip + `setup`
        for each in-flight feature without a running job, pick its next action:
            building: plan (missing packets) | fix T(n) | verify T(n) | stale refresh | build T(n)
            judging:  judge          merging: merge (one at a time)
-       launch by priority until --slots agents run:  overseer/merge  >  verifier  >  builder
+       launch by priority:  overseer/merge  >  verifier  >  builder  >  plan backlog
+       (one slot = one agent = one in-flight feature or the backlog planner; default 2)
        wait for a job to finish (or Ctrl-C)
   └─ summary: merged, parked (with reasons), held, remaining; remove the integration worktree
 ```

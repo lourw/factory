@@ -20,7 +20,7 @@ mk() { # title prio packet-ref
 }
 X=$(mk "LIBEDIT top" 1 lib.txt:1-2); Y=$(mk "Shifted reader" 2 lib.txt:7-9); Z=$(mk "Changed reader" 3 lib.txt:4-6)
 echo "== run --stale hold"
-factory run --features 1 --stale hold > $SP/stale1.out 2>&1
+factory run --slots 1 --stale hold > $SP/stale1.out 2>&1
 grep -E 'auto-fixed|held|merged|squashed|summary' $SP/stale1.out
 assert "X and Y merged" "factory show $X | grep -q 'status: merged' && factory show $Y | grep -q 'status: merged'"
 assert "Y ref auto-remapped 7-9 → 9-11" "grep -q 'auto-fixed: fixed → \`lib.txt:9-11\`' $SP/stale1.out"
@@ -31,7 +31,7 @@ assert "stale lists Z changed by X's commit" "grep -q '00$Z T1 changed .*lib.txt
 assert "board shows stale count" "factory board | grep -q 'stale:1'"
 assert "refresh brief has the relevant hunk" "factory brief refresh $Z T1 | grep -q '^+FIVE'"
 echo "== run (refresh)"
-factory run --features 1 > $SP/stale2.out 2>&1
+factory run --slots 1 > $SP/stale2.out 2>&1
 grep -E 'refresh|merged|squashed|parked' $SP/stale2.out
 assert "refresh job ran and Z merged" "grep -q 'packet refreshed' $SP/stale2.out && factory show $Z | grep -q 'status: merged'"
 [ $fail = 0 ] && echo "E2E-STALE: ALL PASS" || echo "E2E-STALE: FAILURES"

@@ -23,7 +23,7 @@ mk() { # title kind prio
 item_of() { git log -1 --format=%B "$1^{commit}" | sed -n 's/^Factory-Item: //p'; }
 F=$(mk "Add thing" feat 1); X=$(mk "Fix thing" fix 2)
 echo "== run (feat then fix)"
-factory run --features 1 > $SP/tags1.out 2>&1
+factory run --slots 1 > $SP/tags1.out 2>&1
 grep -E 'squashed|tagged' $SP/tags1.out
 assert "both merged" "factory show $F | grep -q 'status: merged' && factory show $X | grep -q 'status: merged'"
 assert "run log prints tags in merge order" "grep -o 'tagged v[0-9.]*' $SP/tags1.out | tr '\n' ' ' | grep -qx 'tagged v0.1.0 tagged v0.1.1 '"
@@ -32,7 +32,7 @@ assert "tags are annotated with the subject" '[ "$(git cat-file -t v0.1.0)" = ta
 echo "== main diverges; next run rebases factory (syncTags) and tags a fix"
 echo a > a.txt && git add a.txt && git commit -qm "docs: a"
 Y=$(mk "Fix other" fix 1)
-factory run --features 1 > $SP/tags2.out 2>&1
+factory run --slots 1 > $SP/tags2.out 2>&1
 grep -E 'rebas|squashed|tagged|tag v' $SP/tags2.out
 assert "next fix tagged v0.1.2" "grep -q 'tagged v0.1.2' $SP/tags2.out && [ \"\$(item_of v0.1.2)\" = 00$Y ]"
 assert "old tags follow the rebase" "git merge-base --is-ancestor v0.1.0 factory && git merge-base --is-ancestor v0.1.1 factory"

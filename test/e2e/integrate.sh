@@ -23,7 +23,7 @@ mk() { # title prio
 }
 A=$(mk "NEEDSFIX adds a requirement" 1); B=$(mk "Unaware feature" 2)
 echo "== run (A and B in parallel)"
-factory run --features 2 > $SP/int.out 2>&1
+factory run --slots 2 > $SP/int.out 2>&1
 grep -E 'integration|merged|parked|gate' $SP/int.out
 # Whichever of A/B merges second sees the other's commit and needs the integration task.
 assert "integration task added after the post-merge gate failure" "grep -q 'gate failed after merging factory: integration task T2 added' $SP/int.out"

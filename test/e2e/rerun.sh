@@ -21,7 +21,7 @@ for t in 1 2; do printf '## Goal\npacket\n' | factory write task $id T$t >/dev/n
 factory ready $id >/dev/null
 
 echo "== run"
-factory run --features 1 > $SP/rerun.out 2>&1; echo "exit=$?"
+factory run --slots 1 > $SP/rerun.out 2>&1; echo "exit=$?"
 grep -E 'rerun|build T|judge|merged|discarded' $SP/rerun.out
 assert "rerun event recorded" "factory show $id --events 100 | grep -q 'rerun: packet changed (T1, T2)'"
 assert "worktree reset to rerun_from" "grep -q 'rerun: worktree reset to' $SP/rerun.out"
