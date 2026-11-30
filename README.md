@@ -43,7 +43,7 @@ Because they're symlinks, edits in this repo take effect immediately. Without `-
 | `init` | Set up `.factory/` in this repo. |
 | `board [-a] [--flat] [--done] [--kind k]` | Health header: integration commit and how far `factory` is ahead of main, install status, gate checks and last result, worktree count, stale-packet count, registered projects. Below it, features grouped by status, each with its next step. `-a` covers every registered project; `--flat` gives one list. |
 | `show <item> [--md] [-n N]` | One feature: status, park reason, worktree, tasks, docs, recent events. `--md` prints a markdown summary for a PR. |
-| `run [--slots 2] [--stale refresh\|hold] [--main b] [--dry-run]` | The scheduler (see "How a run works"). |
+| `run [--slots 2] [--stale refresh\|hold] [--main b] [--dry-run] [--foreground]` | The scheduler (see "How a run works"). On a terminal it runs in the background and attaches; `--foreground` blocks. |
 | `review` | Per unlanded `factory` commit: subject, item, ACs, tasks and fix rounds, agent runs and cost, shortstat; then a total. |
 | `land` | Fast-forward main to `factory`. If main diverged, it first rebases `factory` onto main in a temporary worktree and runs the gate there. Refuses while a run is active or when the main checkout is dirty. |
 | `set <item> [-p 1-4] [--title t] [--kind k] [--scope s] [--status s]` | Edit a feature. On a parked item, `--status ready` resumes it: blocked and failed tasks reset, and the existing worktree and branch are kept. |
@@ -100,7 +100,8 @@ factory run
   - shifted ranges are auto-remapped in the packet text;
   - changed, missing or symbol-gone refs trigger an overseer refresh job with `--stale=refresh` (the default);
   - with `--stale=hold`, the feature is skipped (it stays `building`) and listed as held in the summary.
-- **Ctrl-C** stops launching new jobs and waits for running ones; a second Ctrl-C kills them. Closing the terminal (SIGHUP) or sending SIGTERM acts like Ctrl-C. The next `factory run` resumes from the database and worktree state.
+- **Background by default.** On a terminal, `factory run` starts itself in the background (own session, stderr to `.factory/logs/run-detached.err`), waits for the child to take the run lock, prints its pid and log path, then follows the log. With stdout not a terminal (pipes, scripts) or with `--foreground` it blocks in the foreground as before. `factory attach` re-follows the log; `factory stop` stops the run.
+- **Ctrl-C** on the background run (the default) only detaches the follower — the run keeps going; re-attach with `factory attach` or stop it with `factory stop`. On a `--foreground` run Ctrl-C stops launching new jobs and waits for running ones; a second Ctrl-C kills them. Closing the terminal (SIGHUP) or sending SIGTERM acts like Ctrl-C. The next `factory run` resumes from the database and worktree state.
 
 ## Git model
 
@@ -119,7 +120,7 @@ factory run
 - **Parked feature:** `factory show <id>` gives the reason and the worktree path. Inspect the worktree; the job logs are in `.factory/logs/jobs/`. Fix the cause (often a packet: `/factory-feature refresh`, or edit with `factory edit task <id> T<n>`), then `factory set <id> --status ready`.
 - **Agent ran out of budget:** a builder that stops without a STATUS block but left changes gets one continue round (counts as a fix round) with its diff stat and the tail of its output. With no changes, or after 2 fix rounds, the feature parks; the worktree is kept, so resume with `factory set <id> --status ready`. On the Claude backend, `factory internal config claude_max_usd <usd>` caps each job's spend (`claude --max-budget-usd`; unset by default).
 - **Gate failing at init:** fix the project until the gate passes, or, for a pre-existing failure you accept, `factory gate config <name> '<cmd>' --known-failing`. It's reported as KNOWN-FAIL and doesn't block.
-- **Stuck run:** Ctrl-C (it waits for running jobs), Ctrl-C again to kill them, then `factory run` to resume. If a run died hard, the next run removes the stale lock and integration worktree on its own.
+- **Stuck run:** `factory stop` stops the background run (it waits for running jobs; `--kill` kills them). On a `--foreground` run, Ctrl-C does the same, a second Ctrl-C kills the jobs. Then `factory run` to resume. If a run died hard, the next run removes the stale lock and integration worktree on its own.
 - **Logs:** `.factory/logs/run-<ts>.log` (run progress), `.factory/logs/jobs/` (one file per agent job), `.factory/logs/<ts>-<pid>/` (full gate and test output; agents only see excerpts).
 
 ## Configuration

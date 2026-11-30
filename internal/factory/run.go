@@ -155,6 +155,10 @@ func cmdRun(a Args) {
 		r.dryRun()
 		return
 	}
+	if shouldDetach(a.Bools["foreground"], false, isTerminal(os.Stdout)) {
+		detachRun(s)
+		return
+	}
 	check(os.MkdirAll(filepath.Join(s.root, ".factory", "logs", "jobs"), 0o755))
 	lf, err := os.Create(filepath.Join(s.root, ".factory", "logs", "run-"+time.Now().Format("20060102-150405")+".log"))
 	check(err)

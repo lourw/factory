@@ -138,7 +138,7 @@ var commands = map[string]command{
 	"init":   {cmdInit, nil, "human", "init: set up .factory/ in this repo (then the factory-feature skill's init mode, or /factory-init in opencode)"},
 	"board":  {cmdBoard, []string{"all", "done", "flat"}, "human", "board [-a] [--flat] [--done] [--kind k]: health summary + features by status with their next step"},
 	"show":   {cmdShow, []string{"md"}, "human", "show <item> [--md] [-n events]: one feature: tasks, worktree, events (--md: summary for a PR)"},
-	"run":    {cmdRun, []string{"dry-run"}, "human", "run [--slots 2] [--stale refresh|hold] [--backend opencode|claude] [--main b] [--dry-run]: build ready features until the queue is empty"},
+	"run":    {cmdRun, []string{"dry-run", "foreground"}, "human", "run [--slots 2] [--stale refresh|hold] [--backend opencode|claude] [--main b] [--dry-run] [--foreground]: build ready features until the queue is empty (on a terminal it runs in the background and attaches; --foreground blocks)"},
 	"stop":   {cmdStop, []string{"kill"}, "human", "stop [--kill]: stop the active run (it finishes running jobs; --kill kills them)"},
 	"attach": {cmdAttach, nil, "human", "attach: follow the active run's log (Ctrl-C detaches; the run keeps going)"},
 	"land":   {cmdLand, []string{"push"}, "human", "land [--push]: fast-forward main to factory (rebases + gates first if main diverged), run post_land, then push main to `remote` if --push"},
