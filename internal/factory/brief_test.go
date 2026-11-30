@@ -87,6 +87,18 @@ func TestBriefGroom(t *testing.T) {
 	}
 }
 
+func TestBriefGroomDecides(t *testing.T) {
+	s := newTestStore(t)
+	it := addItem(s, "Thing")
+	s.putDoc("spec", "## Acceptance criteria\n- **AC1**: x", it.ID, 0)
+	got := briefGroom(s, it)
+	for _, w := range []string{"DECIDED:", "least surprising", "costly to reverse", "DECISION: ready | needs-human"} {
+		if !strings.Contains(got, w) {
+			t.Errorf("groom brief missing %q:\n%s", w, got)
+		}
+	}
+}
+
 func TestBriefsOfferNeedsHuman(t *testing.T) {
 	s := newTestStore(t)
 	it := addItem(s, "NeedsHuman")

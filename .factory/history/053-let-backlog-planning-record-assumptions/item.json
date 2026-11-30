@@ -1,0 +1,228 @@
+{
+  "version": 1,
+  "id": 53,
+  "slug": "let-backlog-planning-record-assumptions",
+  "title": "Let backlog planning record assumptions instead of asking a human",
+  "kind": "feat",
+  "scope": "plan",
+  "priority": 2,
+  "status": "merged",
+  "park_reason": "",
+  "base": "af3a38fe2e53b2c43d6e621efdb1a5b49cf36757",
+  "created": 1796015996.8425198,
+  "updated": 1796037767.6635442,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Teach the groom brief to decide open questions and record DECIDED assumptions",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "3341b6669a4af2bd01e32dd81248c6aace9ba328",
+      "note": "Groom brief + overseer groom bullet now decide open questions as DECIDED assumptions; TestBriefGroomDecides added; gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Retry an incomplete groom plan once in a later run instead of setting a planner note",
+      "covers": "AC2",
+      "deps": "",
+      "status": "verified",
+      "sha": "f75b329d7b6497ede4d9ac9f47504d4c400e444a",
+      "note": "groomJob retries an incomplete plan once via groom-rejected event + brief section; second failure sets planner note; tests and gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 3,
+      "title": "List DECIDED assumptions of items planned this run in the run summary",
+      "covers": "AC3",
+      "deps": "T2",
+      "status": "verified",
+      "sha": "f782373082c69bf744ab943f4354db714ad2397d",
+      "note": "Run summary now lists DECIDED assumptions from items readied by backlog planning; gate PASS.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 10,
+    "cost_usd": 0,
+    "secs": 3799.54286397,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796015996.8440456,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796015996.8985612,
+      "kind": "doc",
+      "msg": "imported plan (3 tasks)"
+    },
+    {
+      "ts": 1796015996.9011936,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796033967.0130904,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796033967.025245,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/cmd_doc.go:573-611` → `internal/factory/cmd_doc.go:622-660`"
+    },
+    {
+      "ts": 1796034117.1762583,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796034287.5818248,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796034299.4077811,
+      "task": 1,
+      "kind": "commit",
+      "msg": "3341b666 3 files changed, 15 insertions(+), 2 deletions(-)"
+    },
+    {
+      "ts": 1796034459.466898,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796034468.3218122,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796034468.3345213,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:777-800` → `internal/factory/run.go:950-973`"
+    },
+    {
+      "ts": 1796034468.3434849,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:381-383` → `internal/factory/store.go:385-387`"
+    },
+    {
+      "ts": 1796034468.3523552,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/cmd_doc.go:573-611` → `internal/factory/cmd_doc.go:622-660`"
+    },
+    {
+      "ts": 1796034943.8200142,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796035577.4766262,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796035586.668723,
+      "task": 2,
+      "kind": "commit",
+      "msg": "f75b329d 4 files changed, 51 insertions(+), 1 deletion(-)"
+    },
+    {
+      "ts": 1796036171.8357708,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796036194.5649498,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796036222.567538,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796036222.583718,
+      "task": 3,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:777-800` → `internal/factory/run.go:950-973`"
+    },
+    {
+      "ts": 1796036222.593098,
+      "task": 3,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:1166-1193` → `internal/factory/run.go:1400-1427`"
+    },
+    {
+      "ts": 1796036222.601599,
+      "task": 3,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/groom_test.go:47-72` → `internal/factory/groom_test.go:70-95`"
+    },
+    {
+      "ts": 1796036677.0384455,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796037380.381973,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796037399.1480675,
+      "task": 3,
+      "kind": "commit",
+      "msg": "f7823730 2 files changed, 49 insertions(+)"
+    },
+    {
+      "ts": 1796037604.7031307,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796037612.8368077,
+      "task": 3,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796037612.839137,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796037757.224357,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796037767.664941,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

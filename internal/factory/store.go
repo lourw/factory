@@ -386,6 +386,13 @@ func (s *Store) event(itemID int, kind, msg string, n int) {
 	s.exec("INSERT INTO events(ts,item_id,task_n,kind,msg) VALUES(?,?,?,?,?)", now(), itemID, n, kind, msg)
 }
 
+// lastEvent returns the newest message of kind for an item and how many such events exist.
+func (s *Store) lastEvent(itemID int, kind string) (msg string, n int) {
+	s.db.QueryRow(`SELECT COUNT(*), COALESCE((SELECT msg FROM events WHERE item_id=? AND kind=? ORDER BY id DESC LIMIT 1),'')
+		FROM events WHERE item_id=? AND kind=?`, itemID, kind, itemID, kind).Scan(&n, &msg)
+	return msg, n
+}
+
 // recordAgentRun stores the duration, cost and token usage of one agent job.
 // tools is a count summary like "Bash:9 Read:5".
 func (s *Store) recordAgentRun(itemID int, label, agent, model string, secs float64, u agentUsage, tools string) {

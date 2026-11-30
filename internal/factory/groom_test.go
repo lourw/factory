@@ -2,6 +2,7 @@ package factory
 
 import (
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -94,6 +95,32 @@ func TestSummaryPlannedAndNeedsYou(t *testing.T) {
 	}
 }
 
+func TestSummaryDecided(t *testing.T) {
+	got := decidedLines("## Assumptions\n- DECIDED: use JSON (simplest)\n- other")
+	if len(got) != 1 || got[0] != "DECIDED: use JSON (simplest)" {
+		t.Fatalf("decidedLines = %#v, want one line without the list marker", got)
+	}
+	s := newTestStore(t)
+	r := newRunner(s, 2)
+	f, err := os.CreateTemp(t.TempDir(), "log")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.logFile = f
+	r.decided = []string{"007: DECIDED: use JSON"}
+	r.summary()
+	f.Close()
+	b, err := os.ReadFile(f.Name())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"decided for you (1)", "use JSON"} {
+		if !strings.Contains(string(b), want) {
+			t.Errorf("summary missing %q:\n%s", want, b)
+		}
+	}
+}
+
 func TestGroomCandidateRespectsFeatureLimit(t *testing.T) {
 	s := newTestStore(t)
 	f1 := addItem(s, "Feature one")
@@ -118,5 +145,33 @@ func TestGroomCandidateRespectsFeatureLimit(t *testing.T) {
 	r.activate()
 	if st := s.item(strconv.Itoa(f2.ID)).Status; st != "ready" {
 		t.Fatalf("f2 status = %s, want ready while planner holds the second feature slot", st)
+	}
+}
+
+func TestGroomJobRetriesIncompletePlanOnce(t *testing.T) {
+	s := newTestStore(t)
+	os.MkdirAll(filepath.Join(s.root, ".factory", "logs", "jobs"), 0o755)
+	t.Setenv("FACTORY_AGENT_CMD", "printf 'DECISION: ready\\nREASON: ok\\n'")
+	it := addItem(s, "Plan me") // no spec, so readyProblems fails
+	r := newRunner(s, 1)
+	r.factoryWT = t.TempDir()
+	r.groomJob(it)
+	got := s.item(strconv.Itoa(it.ID))
+	if got.Status != "backlog" || got.ParkReason != "" {
+		t.Fatalf("after first groom: status=%q park_reason=%q, want backlog / empty", got.Status, got.ParkReason)
+	}
+	msg, n := s.lastEvent(it.ID, "groom-rejected")
+	if n != 1 {
+		t.Fatalf("groom-rejected events = %d, want 1", n)
+	}
+	if !strings.Contains(msg, "no spec") {
+		t.Fatalf("groom-rejected msg = %q, want the readyProblems", msg)
+	}
+	if b := briefGroom(s, got); !strings.Contains(b, "Previous attempt") || !strings.Contains(b, "no spec") {
+		t.Fatalf("groom brief missing retry context:\n%s", b)
+	}
+	r.groomJob(got)
+	if pr := s.item(strconv.Itoa(it.ID)).ParkReason; !strings.HasPrefix(pr, "planner:") {
+		t.Fatalf("after second groom: park_reason=%q, want a planner: note", pr)
 	}
 }

@@ -63,6 +63,7 @@ type runner struct {
 	mergePaused string
 	merged      []string
 	planned     []string       // backlog items the overseer readied this run
+	decided     []string       // "NNN: DECIDED ..." lines from items readied by backlog planning this run
 	groomed     map[int]bool   // backlog items groomed this run
 	crashes     map[int]int    // item id → job crashes this run (guarded by mu)
 	deaths      map[string]int // "item:label" → consecutive deaths this run (guarded by mu)
@@ -947,8 +948,23 @@ func (r *runner) planJob(it Item) {
 	r.log("%s planned (%d tasks)", tag(it), len(r.s.tasks(it)))
 }
 
+// decidedLines returns every DECIDED: line of a spec body, trimmed and without its leading "- ".
+func decidedLines(spec string) []string {
+	var out []string
+	for _, l := range strings.Split(spec, "\n") {
+		l = strings.TrimSpace(l)
+		if !strings.Contains(l, "DECIDED:") {
+			continue
+		}
+		out = append(out, strings.TrimSpace(strings.TrimPrefix(l, "- ")))
+	}
+	return out
+}
+
 // groomJob asks the overseer to plan a backlog item. It becomes ready only if the overseer says so
-// and readyProblems agrees; otherwise a planner note keeps later runs from retrying it.
+// and readyProblems agrees. If the overseer says ready but readyProblems fails, the first such
+// failure records a groom-rejected event and leaves the item groomable so the next run retries it
+// with the problems in its brief; a second failure sets a planner note so later runs stop retrying.
 func (r *runner) groomJob(it Item) {
 	out, alive := r.agent("factory-overseer", it, "plan backlog", fmt.Sprintf("groom %d", it.ID), r.factoryWT)
 	if !alive {
@@ -960,9 +976,19 @@ func (r *runner) groomJob(it Item) {
 		r.s.setStatus(it, "ready", "planned by overseer")
 		r.mu.Lock()
 		r.planned = append(r.planned, fid(it.ID)+" "+it.Title)
+		for _, l := range decidedLines(r.s.getDoc("spec", it.ID, 0)) {
+			r.decided = append(r.decided, fid(it.ID)+": "+l)
+		}
 		r.mu.Unlock()
 		r.log("%s planned and ready (%d tasks)", tag(it), len(r.s.tasks(it)))
 		return
+	}
+	if firstWord(out["DECISION"]) == "ready" && len(pr) > 0 {
+		if _, n := r.s.lastEvent(it.ID, "groom-rejected"); n == 0 {
+			r.s.event(it.ID, "groom-rejected", strings.Join(pr, "; "), 0)
+			r.log("%s plan incomplete, retrying next run: %s", tag(it), strings.Join(pr, "; "))
+			return
+		}
 	}
 	note := "planner: " + orDash(out["REASON"])
 	if len(pr) > 0 {
@@ -1411,6 +1437,12 @@ func (r *runner) summary() {
 		r.log("planned (%d):", len(r.planned))
 		for _, p := range r.planned {
 			r.log("  %s", p)
+		}
+	}
+	if len(r.decided) > 0 {
+		r.log("decided for you (%d), check them in the spec:", len(r.decided))
+		for _, d := range r.decided {
+			r.log("  %s", d)
 		}
 	}
 	var needs []Item

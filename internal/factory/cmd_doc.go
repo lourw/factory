@@ -633,12 +633,17 @@ func briefGroom(s *Store, it Item) string {
 		spec = fmt.Sprintf("(none yet: write one with `factory write spec %d`; see `factory internal template spec`, or `template bug` for a fix)", it.ID)
 	}
 	b, id := budgetFor(s), it.ID
+	retry := ""
+	if msg, n := s.lastEvent(id, "groom-rejected"); n > 0 {
+		retry = section("Previous attempt", "A previous planning run returned ready but `factory ready` failed with: "+msg+"\nFix these first.")
+	}
 	return joinParts([]string{
 		fmt.Sprintf("# Backlog planning brief: %s %s: %s", fid(id), kindScope(it), it.Title),
 		"Budget: " + b.Reading,
 		fmt.Sprintf("worktree: %s (branch %s). Research only; don't edit or commit there.", integrationWorktree(s), integrationBranch),
 		section("Spec", spec),
 		section("Tasks", strings.Join(lines, "\n")),
+		retry,
 		optSection("Code map", stripComments(s.getDoc("map", 0, 0))),
 		optSection("Project lessons", stripComments(s.getDoc("lessons", 0, 0))),
 		fmt.Sprintf("## Your job\nFinish the plan so `factory ready %d` passes. Don't build anything.\n", id) +
@@ -655,7 +660,8 @@ func briefGroom(s *Store, it Item) string {
 			"- packet: factory write task %d T<n> <<'EOF'   (sections: `factory internal template task`)\n"+
 			"- check: factory cat plan %d (want \"AC coverage: complete\"; `factory ready --force` is not for you)", id, id, id, id),
 		"## Return (end your reply with exactly)\nDECISION: ready | needs-human\nREASON: <one line>\n" +
-			"Choose needs-human only when the intended behaviour can't be decided from the spec, code and lessons; then state the open question in REASON.",
+			"When the spec leaves a choice open, pick the least surprising option, add it to the spec's Assumptions as `- DECIDED: <choice> (<why>)` (factory write spec), and return ready.\n" +
+			"Choose needs-human only when every option would be costly to reverse (stored data format, public CLI interface, deleting user data); then state the open question in REASON.",
 	})
 }
 
