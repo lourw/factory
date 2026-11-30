@@ -425,3 +425,20 @@ func cmdConfig(a Args) {
 	s.setCfg(key, val)
 	fmt.Printf("%s = %s\n", key, orDash(s.cfg(key, "")))
 }
+
+func cmdStop(a Args) {
+	s := cur()
+	kill := a.Bools["kill"]
+	pid, err := stopRun(s.root, kill)
+	if err != nil {
+		die("stop: %v", err)
+	}
+	switch {
+	case pid == 0:
+		fmt.Println("no factory run active")
+	case kill:
+		fmt.Printf("killing factory run (pid %d) and its running jobs\n", pid)
+	default:
+		fmt.Printf("stopping factory run (pid %d): waiting for running jobs\n", pid)
+	}
+}

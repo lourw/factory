@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"time"
 )
 
 const integrationBranch = "factory"
@@ -259,6 +260,23 @@ func acquireRunLock(root, logPath string) {
 }
 
 func releaseRunLock(root string) { os.Remove(lockPath(root)) }
+
+// stopRun sends SIGTERM to the active run and returns its pid, or 0 if none
+// is live. With kill it sends a second SIGTERM, which the runner treats as kill.
+func stopRun(root string, kill bool) (int, error) {
+	pid := activeRun(root)
+	if pid == 0 {
+		return 0, nil
+	}
+	err := syscall.Kill(pid, syscall.SIGTERM)
+	if kill {
+		time.Sleep(200 * time.Millisecond)
+		if err2 := syscall.Kill(pid, syscall.SIGTERM); err == nil {
+			err = err2
+		}
+	}
+	return pid, err
+}
 
 // worktreeOwners maps branch name → worktree path for every checked-out worktree.
 func worktreeOwners(root string) map[string]string {
