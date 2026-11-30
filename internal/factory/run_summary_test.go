@@ -65,3 +65,19 @@ func TestSummaryNeedsYou(t *testing.T) {
 		t.Errorf("plain output still has a parked section:\n%s", out)
 	}
 }
+
+func TestSummaryShowsFactoryConflict(t *testing.T) {
+	r := newRunner(newTestStore(t), 1)
+	r.s.setFactoryConflict("factory conflicts with main: a.go")
+	f, err := os.CreateTemp(t.TempDir(), "run.log")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	r.logFile = f
+
+	out := captureStdout(t, r.summary)
+	if !strings.Contains(out, "needs you: factory conflicts with main: a.go") {
+		t.Errorf("plain output missing factory conflict note:\n%s", out)
+	}
+}

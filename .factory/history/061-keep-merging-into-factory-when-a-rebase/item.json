@@ -1,0 +1,198 @@
+{
+  "version": 1,
+  "id": 61,
+  "slug": "keep-merging-into-factory-when-a-rebase",
+  "title": "Keep merging into factory when a rebase onto main can't be resolved",
+  "kind": "feat",
+  "scope": "run",
+  "priority": 2,
+  "status": "merged",
+  "park_reason": "",
+  "base": "c57e870ce1aedf1fd7b3a0d628c1cf31e64c8557",
+  "created": 1796016058.0780344,
+  "updated": 1796053553.8944352,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Record a factory conflict note instead of pausing merges in syncFactory",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "7ac89cf6d1906fd5bf613545fb356fdc59d9a4f0",
+      "note": "Unresolved rebase now records factory_conflict note, skips later rebases, keeps merging; gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Show the factory conflict note in the run summary and board header",
+      "covers": "AC2",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "16cca88a39b35e53941a8186b4f1a095ba1d01de",
+      "note": "Summary and board header now surface the factory conflict note (yellow line / header segment); 2 new tests pass, gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 3,
+      "title": "Make landFactory refuse while factory conflicts with main",
+      "covers": "AC3",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "7e8021876b4509ccaeedfccde58f6dcd00f791be",
+      "note": "landFactory refuses with the conflict note while main isn't an ancestor of factory and clears stale notes; 2 new tests, gate PASS.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 9,
+    "cost_usd": 0,
+    "secs": 4223.826381391,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796016058.0796661,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796016058.140855,
+      "kind": "doc",
+      "msg": "imported plan (3 tasks)"
+    },
+    {
+      "ts": 1796016058.1443806,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796049329.0844536,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796049329.0955133,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:943-995` → `internal/factory/run.go:1280-1332`"
+    },
+    {
+      "ts": 1796049329.1060102,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/git.go:163-175` → `internal/factory/git.go:164-176`"
+    },
+    {
+      "ts": 1796049329.1128647,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:258-266` → `internal/factory/store.go:264-272`"
+    },
+    {
+      "ts": 1796049874.6338184,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796050564.6852386,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796050574.9313421,
+      "task": 1,
+      "kind": "commit",
+      "msg": "7ac89cf6 2 files changed, 107 insertions(+), 5 deletions(-)"
+    },
+    {
+      "ts": 1796050998.0420365,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796051007.4022286,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796051277.109804,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796052317.6986706,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796052327.150994,
+      "task": 2,
+      "kind": "commit",
+      "msg": "16cca88a 4 files changed, 52 insertions(+), 2 deletions(-)"
+    },
+    {
+      "ts": 1796052814.145911,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796052822.5933597,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796052822.608568,
+      "task": 3,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/git.go:109-115` → `internal/factory/git.go:110-116`"
+    },
+    {
+      "ts": 1796053060.0138578,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796053065.7721574,
+      "task": 3,
+      "kind": "commit",
+      "msg": "7e802187 2 files changed, 39 insertions(+)"
+    },
+    {
+      "ts": 1796053314.5837193,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796053318.3583965,
+      "task": 3,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796053318.3613982,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796053468.80272,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796053553.8958356,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

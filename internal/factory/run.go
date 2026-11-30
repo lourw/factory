@@ -80,6 +80,8 @@ type runner struct {
 	done     chan int
 	stopping atomic.Bool
 	killed   atomic.Bool
+
+	rebaseGaveUp atomic.Bool // an unresolved rebase onto main this run; don't retry
 }
 
 type action struct {
@@ -1278,11 +1280,16 @@ func (r *runner) judgeJob(it Item) {
 }
 
 // syncFactory rebases the integration branch onto main if main moved. On an unresolved
-// conflict it aborts and pauses merging. it may be the zero Item (start of run).
+// conflict it aborts, records a needs-you note, and merging into factory continues.
+// it may be the zero Item (start of run).
 func (r *runner) syncFactory(it Item) bool {
 	mb := mainBranch(r.s)
 	fw := r.factoryWT
 	if isAncestor(fw, mb, integrationBranch) {
+		r.s.setFactoryConflict("")
+		return true
+	}
+	if r.rebaseGaveUp.Load() {
 		return true
 	}
 	if !isClean(fw) {
@@ -1292,6 +1299,7 @@ func (r *runner) syncFactory(it Item) bool {
 	out, ok := gitRun(fw, "rebase", "-q", mb)
 	if ok {
 		r.log("factory: rebased onto %s", mb)
+		r.s.setFactoryConflict("")
 		r.syncTags(fw)
 		return true
 	}
@@ -1299,22 +1307,45 @@ func (r *runner) syncFactory(it Item) bool {
 		r.pauseMerges("rebase onto " + mb + " failed: " + firstLine(out))
 		return false
 	}
+	files := conflictedFiles(fw)
 	ref := "-"
 	if it.ID != 0 {
 		ref = strconv.Itoa(it.ID)
 	}
-	res, alive := r.agent("factory-overseer", it, "resolve rebase", "resolve "+ref+" --phase rebase", fw)
+	_, alive := r.agent("factory-overseer", it, "resolve rebase", "resolve "+ref+" --phase rebase", fw)
 	if !alive {
 		return false
 	}
 	if rebaseInProgress(fw) || len(conflictedFiles(fw)) > 0 {
-		gitRun(fw, "rebase", "--abort")
-		r.pauseMerges("rebase of factory onto " + mb + " has conflicts the overseer couldn't resolve: " + orDash(res["REASON"]))
-		return false
+		r.giveUpRebase(fw, files)
+		return true
 	}
 	r.log("factory: rebase conflicts resolved")
+	r.s.setFactoryConflict("")
 	r.syncTags(fw)
 	return true
+}
+
+const factoryConflictKey = "factory_conflict"
+
+func (s *Store) factoryConflict() string { return s.meta(factoryConflictKey) }
+
+func (s *Store) setFactoryConflict(note string) {
+	if note == "" {
+		s.exec("DELETE FROM meta WHERE key=?", factoryConflictKey)
+		return
+	}
+	s.setMeta(factoryConflictKey, note)
+}
+
+// giveUpRebase aborts an in-progress rebase, records a needs-you note in meta and
+// stops further rebase attempts this run; merging into factory continues.
+func (r *runner) giveUpRebase(fw string, files []string) {
+	gitRun(fw, "rebase", "--abort")
+	note := "factory conflicts with " + mainBranch(r.s) + ": " + orDash(strings.Join(files, ", "))
+	r.s.setFactoryConflict(note)
+	r.rebaseGaveUp.Store(true)
+	r.log("needs you: %s; merging into factory continues, land waits", note)
 }
 
 // syncTags re-points semver tags after factory's history was rewritten.
@@ -1573,6 +1604,9 @@ func (r *runner) summary() {
 	}
 	if r.mergePaused != "" {
 		r.log("%s", st(tui.Yellow, "merging is paused: "+r.mergePaused))
+	}
+	if n := r.s.factoryConflict(); n != "" {
+		r.log("%s", st(tui.Yellow, "needs you: "+n+"; rebase factory onto main (or let the next run retry) before `factory land`"))
 	}
 	if r.stopping.Load() {
 		r.log("%s", st(tui.Bold, "stopped early; run `factory run` again to resume"))

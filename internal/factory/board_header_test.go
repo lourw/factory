@@ -80,3 +80,27 @@ func TestStyledHeader(t *testing.T) {
 		t.Errorf("styledHeader colored zero stale yellow: %q", out)
 	}
 }
+
+func TestHeaderShowsFactoryConflict(t *testing.T) {
+	h := boardHealth{
+		integration: "factory: abc | +0 ahead of main",
+		conflict:    "factory conflicts with main: a.go",
+		install:     "ok",
+		agents:      "opencode",
+		gate:        "4 checks, last PASS 2m ago",
+		worktrees:   1,
+		stale:       2,
+		projects:    3,
+	}
+	out := plainHeader(h)
+	first := strings.SplitN(out, "\n", 2)[0]
+	if !strings.HasSuffix(first, " | factory conflicts with main: a.go") {
+		t.Errorf("plainHeader first line = %q, want suffix %q", first, " | factory conflicts with main: a.go")
+	}
+
+	withStyled(t, true)
+	out = styledHeader(h)
+	if !strings.Contains(out, tui.Yellow.S(h.conflict)) {
+		t.Errorf("styledHeader missing yellow conflict in %q", out)
+	}
+}

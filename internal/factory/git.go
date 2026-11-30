@@ -311,6 +311,12 @@ func landFactory(s *Store, logf func(string, ...any)) error {
 	if !branchExists(s.root, integrationBranch) {
 		return fmt.Errorf("no `factory` branch yet (nothing has been merged)")
 	}
+	if note := s.factoryConflict(); note != "" {
+		if !isAncestor(s.root, mb, integrationBranch) {
+			return fmt.Errorf("%s; run `factory run` to retry the resolve or rebase factory onto %s manually, then land", note, mb)
+		}
+		s.setFactoryConflict("")
+	}
 	owners := worktreeOwners(s.root)
 	mainWT, mainOut := owners[mb]
 	if mainOut && !isClean(mainWT) {

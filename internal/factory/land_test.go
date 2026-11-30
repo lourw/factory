@@ -66,6 +66,39 @@ func TestLandFactoryFastForwards(t *testing.T) {
 	}
 }
 
+func TestLandFactoryRefusesOnConflictNote(t *testing.T) {
+	dir := landRepo(t, true)
+	// Move main ahead so it is no longer an ancestor of factory.
+	if out, err := exec.Command("git", "-C", dir, "commit", "--allow-empty", "-qm", "m").CombinedOutput(); err != nil {
+		t.Fatalf("commit on main: %s", out)
+	}
+	s := openStore(dir, true)
+	s.setFactoryConflict("factory conflicts with main: a.txt")
+	before := git(dir, "rev-parse", "main")
+	err := landFactory(s, func(string, ...any) {})
+	if err == nil {
+		t.Fatal("expected an error while the conflict note applies")
+	}
+	if !strings.Contains(err.Error(), "factory conflicts with main: a.txt") {
+		t.Fatalf("error %q does not contain the conflict note", err)
+	}
+	if after := git(dir, "rev-parse", "main"); after != before {
+		t.Fatalf("main moved from %s to %s despite the refusal", before, after)
+	}
+}
+
+func TestLandFactoryClearsStaleConflictNote(t *testing.T) {
+	dir := landRepo(t, true) // main is an ancestor of factory: the note no longer applies
+	s := openStore(dir, true)
+	s.setFactoryConflict("factory conflicts with main: a.txt")
+	if err := landFactory(s, func(string, ...any) {}); err != nil {
+		t.Fatalf("landFactory: %v", err)
+	}
+	if got := s.factoryConflict(); got != "" {
+		t.Fatalf("conflict note %q not cleared", got)
+	}
+}
+
 func TestLandFactoryNoFactoryBranch(t *testing.T) {
 	dir := landRepo(t, false)
 	s := openStore(dir, true)

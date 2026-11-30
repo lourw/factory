@@ -97,8 +97,8 @@ func integrationLine(s *Store) string {
 
 // boardHealth holds the computed fields of the board header.
 type boardHealth struct {
-	integration, run, install, agents, gate, mapStale string
-	worktrees, stale, projects                        int
+	integration, run, install, agents, gate, mapStale, conflict string
+	worktrees, stale, projects                                  int
 }
 
 func boardHeader(s *Store, items []Item) {
@@ -118,6 +118,7 @@ func boardHeader(s *Store, items []Item) {
 	h.install = installOK()
 	h.agents = agentsLabel(s)
 	h.gate = lastGate(s)
+	h.conflict = s.factoryConflict()
 	h.worktrees = worktreeCount(s)
 	h.projects = len(registry())
 	if styled {
@@ -133,6 +134,9 @@ func plainHeader(h boardHealth) string {
 	b.WriteString(h.integration)
 	if h.run != "" {
 		b.WriteString(" | " + h.run)
+	}
+	if h.conflict != "" {
+		b.WriteString(" | " + h.conflict)
 	}
 	b.WriteString("\n")
 	fmt.Fprintf(&b, "install %s | agents %s | gate %s | worktrees %d | stale %d | projects %d",
@@ -150,6 +154,9 @@ func styledHeader(h boardHealth) string {
 	b.WriteString(st(tui.Bold, "factory:") + strings.TrimPrefix(h.integration, "factory:"))
 	if h.run != "" {
 		b.WriteString("  " + st(tui.Green, h.run))
+	}
+	if h.conflict != "" {
+		b.WriteString("  " + st(tui.Yellow, h.conflict))
 	}
 	b.WriteString("\n")
 	pair := func(label, value string) string { return st(tui.Gray, label) + " " + value }
