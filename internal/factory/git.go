@@ -227,22 +227,35 @@ func lockPath(root string) string { return filepath.Join(root, ".factory", "run.
 
 // activeRun returns the pid of a live `factory run`, or 0.
 func activeRun(root string) int {
-	b, err := os.ReadFile(lockPath(root))
-	if err != nil {
-		return 0
-	}
-	pid, _ := strconv.Atoi(strings.TrimSpace(string(b)))
-	if pid <= 0 || syscall.Kill(pid, 0) != nil {
-		return 0
-	}
+	pid, _ := activeRunLog(root)
 	return pid
 }
 
-func acquireRunLock(root string) {
+// activeRunLog returns the pid of a live `factory run` and the path of its
+// log file, or 0, "". Lock files from older factories hold only a pid, so
+// the log path may be empty while the pid is live.
+func activeRunLog(root string) (int, string) {
+	b, err := os.ReadFile(lockPath(root))
+	if err != nil {
+		return 0, ""
+	}
+	lines := strings.SplitN(string(b), "\n", 3)
+	pid, _ := strconv.Atoi(strings.TrimSpace(lines[0]))
+	if pid <= 0 || syscall.Kill(pid, 0) != nil {
+		return 0, ""
+	}
+	logPath := ""
+	if len(lines) > 1 {
+		logPath = strings.TrimSpace(lines[1])
+	}
+	return pid, logPath
+}
+
+func acquireRunLock(root, logPath string) {
 	if pid := activeRun(root); pid != 0 {
 		die("a factory run is already active (pid %d)", pid)
 	}
-	check(os.WriteFile(lockPath(root), []byte(strconv.Itoa(os.Getpid())), 0o644))
+	check(os.WriteFile(lockPath(root), []byte(strconv.Itoa(os.Getpid())+"\n"+logPath+"\n"), 0o644))
 }
 
 func releaseRunLock(root string) { os.Remove(lockPath(root)) }

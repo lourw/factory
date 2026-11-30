@@ -146,7 +146,9 @@ func cmdRun(a Args) {
 	r.logFile = lf
 	defer lf.Close()
 
-	acquireRunLock(s.root)
+	logPath, err := filepath.Abs(lf.Name())
+	check(err)
+	acquireRunLock(s.root, logPath)
 	defer releaseRunLock(s.root)
 	r.log("run: slots=%d features=%d main=%s", r.slots, r.features, mainBranch(s))
 	if n := gc(s, false, true); n > 0 {
