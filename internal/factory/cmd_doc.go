@@ -321,6 +321,19 @@ var commentRe = regexp.MustCompile(`(?s)<!--.*?-->\n?`)
 
 func stripComments(s string) string { return strings.TrimSpace(commentRe.ReplaceAllString(s, "")) }
 
+// dropSection removes a "## <name>" section (heading through the line before the next "## ") from doc.
+func dropSection(doc, name string) string {
+	i := strings.Index("\n"+doc, "\n## "+name)
+	if i < 0 {
+		return doc
+	}
+	rest := doc[i+len("## "+name):]
+	if j := strings.Index(rest, "\n## "); j >= 0 {
+		return strings.TrimSpace(doc[:i] + rest[j+1:])
+	}
+	return strings.TrimSpace(doc[:i])
+}
+
 func indent(s, pre string) string {
 	lines := strings.Split(s, "\n")
 	for i, l := range lines {
@@ -456,7 +469,7 @@ func briefVerify(s *Store, it Item, t Task, tests bool) string {
 		"Budget: " + budgetFor(s).Reading,
 		fmt.Sprintf("commit: %s | tests: %s\n%s", sh, mode, worktreeLine(s, it)),
 		acBlock(s, it, t.Covers),
-		optSection("Packet (what was asked)", s.getDoc("task", it.ID, t.N)),
+		optSection("Packet (what was asked)", dropSection(s.getDoc("task", it.ID, t.N), "Read first")),
 		optSection("Diff", diffSection(featureWorktree(s, it), t.Sha, budgetFor(s).InlineLines)),
 		fmt.Sprintf("## How to inspect\n- surrounding code: `git show %s:<path> | sed -n 'A,Bp'` or a narrow `rg -n`", sh),
 		verify,

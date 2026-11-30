@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "id": 58,
+  "slug": "shrink-the-verify-brief",
+  "title": "Shrink the verify brief",
+  "kind": "feat",
+  "scope": "brief",
+  "priority": 2,
+  "status": "merged",
+  "park_reason": "",
+  "base": "b45c312ec57b58287def48426f997b63090172b7",
+  "created": 1796016022.1654704,
+  "updated": 1796043155.0802128,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Collapse identical hunks across files in diffSection",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "d00a801728f70d873d121032dc6d6184d1c40e89",
+      "note": "collapseHunks added to inline.go + TestDiffSectionCollapsesSameHunks; focused test and full gate (format/lint/test/build) pass.",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Strip the Read first section from the packet in the verify brief",
+      "covers": "AC2",
+      "deps": "",
+      "status": "verified",
+      "sha": "f5ca73030b64cfcb0b8f36ad3126755f3cc6573c",
+      "note": "Added dropSection in cmd_doc.go and applied it to briefVerify's packet; new TestVerifyBriefDropsReadFirst passes; gate PASS (format, lint, test, build).",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 5,
+    "cost_usd": 0,
+    "secs": 2392.5190185009997,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796016022.166918,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796016022.182033,
+      "kind": "doc",
+      "msg": "imported plan (2 tasks)"
+    },
+    {
+      "ts": 1796016022.1846364,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796040762.002114,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796040762.0121984,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/inline.go:140-182` → `internal/factory/inline.go:216-258`"
+    },
+    {
+      "ts": 1796040762.019281,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/inline_test.go:88-117` → `internal/factory/inline_test.go:193-222`"
+    },
+    {
+      "ts": 1796041404.994112,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796041412.0311363,
+      "task": 1,
+      "kind": "commit",
+      "msg": "d00a8017 2 files changed, 109 insertions(+)"
+    },
+    {
+      "ts": 1796041909.0233383,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796041911.4045532,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796042244.8371878,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796042252.1147134,
+      "task": 2,
+      "kind": "commit",
+      "msg": "f5ca7303 2 files changed, 51 insertions(+), 1 deletion(-)"
+    },
+    {
+      "ts": 1796042936.516961,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796042943.6991184,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796042943.7021208,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796043149.9226174,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796043155.081355,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

@@ -129,3 +129,40 @@ func TestBriefRescope(t *testing.T) {
 		}
 	}
 }
+
+func TestVerifyBriefDropsReadFirst(t *testing.T) {
+	t.Setenv("FACTORY_BACKEND", "opencode")
+	s := newTestStore(t)
+	it := addItem(s, "Trim")
+	s.putDoc("spec", "## Acceptance criteria\n- **AC1**: one", it.ID, 0)
+	s.exec("INSERT INTO tasks(item_id,n,title,covers,sha) VALUES(?,1,'a','AC1',?)", it.ID, strings.Repeat("a", 40))
+	s.putDoc("task", "## Goal\nDo a thing.\n## Read first (only these)\n- `x.go:1-5`: x\n## Do\n- step", it.ID, 1)
+	verify := briefVerify(s, it, s.task(it, "T1"), false)
+	for _, want := range []string{"## Goal", "## Do", "- step"} {
+		if !strings.Contains(verify, want) {
+			t.Errorf("verify brief missing %q", want)
+		}
+	}
+	for _, bad := range []string{"## Read first", "x.go:1-5"} {
+		if strings.Contains(verify, bad) {
+			t.Errorf("verify brief contains %q", bad)
+		}
+	}
+	build := briefBuild(s, it, s.task(it, "T1"), false)
+	if !strings.Contains(build, "## Read first") {
+		t.Error("build brief lost the Read first section")
+	}
+	// Packet ending with Read first (no next heading): section removed, rest kept.
+	s.putDoc("task", "## Goal\nDo a thing.\n## Read first (only these)\n- `x.go:1-5`: x", it.ID, 1)
+	verify = briefVerify(s, it, s.task(it, "T1"), false)
+	for _, bad := range []string{"## Read first", "x.go:1-5"} {
+		if strings.Contains(verify, bad) {
+			t.Errorf("verify brief kept a trailing Read first section: %q", bad)
+		}
+	}
+	for _, want := range []string{"## Goal", "Do a thing."} {
+		if !strings.Contains(verify, want) {
+			t.Errorf("verify brief missing %q", want)
+		}
+	}
+}

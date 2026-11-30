@@ -221,6 +221,44 @@ func TestDiffSection(t *testing.T) {
 	}
 }
 
+func TestDiffSectionCollapsesSameHunks(t *testing.T) {
+	dir := t.TempDir()
+	for _, args := range [][]string{{"init", "-q"}, {"config", "user.email", "t@t"}, {"config", "user.name", "t"}} {
+		if out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %s", args, out)
+		}
+	}
+	base := "#!/bin/sh\necho one\necho two\nf1\nf2\nf3\nf4\nf5\nf6\nf7\nf8\nf9\nf10\n"
+	for _, name := range []string{"a.sh", "b.sh", "c.sh"} {
+		os.WriteFile(filepath.Join(dir, name), []byte(base), 0o644)
+	}
+	exec.Command("git", "-C", dir, "add", "-A").Run()
+	exec.Command("git", "-C", dir, "commit", "-qm", "base").Run()
+	changed := strings.Replace(base, "echo two", "echo three", 1)
+	for _, name := range []string{"a.sh", "b.sh", "c.sh"} {
+		os.WriteFile(filepath.Join(dir, name), []byte(changed), 0o644)
+	}
+	extra, _ := os.ReadFile(filepath.Join(dir, "c.sh"))
+	os.WriteFile(filepath.Join(dir, "c.sh"), append(extra, []byte("echo extra\n")...), 0o644)
+	exec.Command("git", "-C", dir, "add", "-A").Run()
+	exec.Command("git", "-C", dir, "commit", "-qm", "same edit").Run()
+	sha, _ := gitOut(dir, "rev-parse", "HEAD")
+
+	out := diffSection(dir, sha, 400)
+	if n := strings.Count(out, "+echo three"); n != 1 {
+		t.Fatalf("want exactly 1 \"+echo three\", got %d in:\n%s", n, out)
+	}
+	if !strings.Contains(out, "# same change in: b.sh, c.sh") {
+		t.Fatalf("missing collapse note in:\n%s", out)
+	}
+	if !strings.Contains(out, "+echo extra") || !strings.Contains(out, "diff --git a/c.sh b/c.sh") {
+		t.Fatalf("c.sh unique hunk lost in:\n%s", out)
+	}
+	if strings.Contains(out, "diff --git a/b.sh") {
+		t.Fatalf("b.sh should be fully collapsed:\n%s", out)
+	}
+}
+
 func TestVerifierPromptDiffHint(t *testing.T) {
 	b, err := opencodeFS.ReadFile("agents/factory-verifier.md")
 	if err != nil {

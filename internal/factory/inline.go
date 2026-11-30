@@ -213,6 +213,73 @@ func codeSection(dir, packet string, bases map[string]string, budget int) string
 	return strings.Join(out, "\n\n")
 }
 
+// collapseHunks drops hunks whose +/- lines already appeared in an earlier file:
+// the first occurrence stays, followed by a "# same change in: <paths>" line.
+// The result has one entry per input chunk ("" when a file collapses entirely)
+// so callers keep chunks aligned with their numstat rows.
+func collapseHunks(chunks []string) []string {
+	type ref = [2]int
+	parsed := make([]struct {
+		head  string
+		hunks []string
+	}, len(chunks))
+	paths := make([]string, len(chunks))
+	first := map[string]ref{}
+	also := map[ref][]string{}
+	for ci, c := range chunks {
+		head, rest, withHunks := strings.Cut(c, "\n@@ ")
+		if !withHunks {
+			continue // binary or rename chunk: no hunks to key on
+		}
+		label := strings.Fields(strings.SplitN(head, "\n", 2)[0])
+		paths[ci] = strings.TrimPrefix(label[len(label)-1], "b/")
+		for _, h := range strings.Split(rest, "\n@@ ") {
+			parsed[ci].hunks = append(parsed[ci].hunks, "@@ "+h) // split ate the prefix
+		}
+		parsed[ci].head = head
+		for hi, h := range parsed[ci].hunks {
+			var key []string
+			for _, line := range strings.Split(h, "\n")[1:] {
+				if strings.HasPrefix(line, "+") || strings.HasPrefix(line, "-") {
+					key = append(key, line)
+				}
+			}
+			k := strings.Join(key, "\n")
+			if k == "" {
+				continue
+			}
+			if r, seen := first[k]; seen && r[0] != ci {
+				also[r] = append(also[r], paths[ci])
+				parsed[ci].hunks[hi] = "" // dropped; the first copy carries the note
+				continue
+			}
+			first[k] = ref{ci, hi}
+		}
+	}
+	out := make([]string, len(chunks))
+	for ci, c := range chunks {
+		if parsed[ci].head == "" {
+			out[ci] = c
+			continue
+		}
+		var kept []string
+		for hi, h := range parsed[ci].hunks {
+			if h == "" {
+				continue
+			}
+			if more := also[ref{ci, hi}]; len(more) > 0 {
+				h += "\n# same change in: " + strings.Join(more, ", ")
+			}
+			kept = append(kept, h)
+		}
+		if len(kept) == 0 {
+			continue // whole file collapsed: diffSection skips "" chunks
+		}
+		out[ci] = parsed[ci].head + "\n" + strings.Join(kept, "\n")
+	}
+	return out
+}
+
 // diffSection inlines the commit's patch, whole files in diff order, up to budget lines;
 // files that don't fit are listed with their numstat counts.
 func diffSection(dir, sha string, budget int) string {
@@ -229,9 +296,13 @@ func diffSection(dir, sha string, budget int) string {
 	for _, part := range strings.Split("\n"+patch, "\ndiff --git ")[1:] {
 		chunks = append(chunks, "diff --git "+strings.TrimRight(part, "\n"))
 	}
+	chunks = collapseHunks(chunks)
 	var in, skipped []string
 	left := budget
 	for i, c := range chunks {
+		if c == "" {
+			continue // collapsed into an earlier file's hunk
+		}
 		if n := strings.Count(c, "\n") + 1; n <= left {
 			left -= n
 			in = append(in, c)
