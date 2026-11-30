@@ -1201,6 +1201,18 @@ func (r *runner) summary() {
 			r.log("  %s", st(tui.Red, fmt.Sprintf("%s %s: %s, %s", fid(it.ID), kindScope(it), it.Title, orDash(it.ParkReason))))
 		}
 	}
+	var waiting []Item
+	for _, it := range r.s.itemsWithStatus([]string{"ready"}) {
+		if waitingNote(r.s, it) != "" {
+			waiting = append(waiting, it)
+		}
+	}
+	if len(waiting) > 0 {
+		r.log("waiting (%d):", len(waiting))
+		for _, it := range waiting {
+			r.log("  %s %s: %s", fid(it.ID), it.Title, waitingNote(r.s, it))
+		}
+	}
 	counts := map[string]int{}
 	for _, it := range r.s.itemsWithStatus([]string{"backlog", "ready", "building", "judging", "merging"}) {
 		counts[it.Status]++

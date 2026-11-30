@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -128,6 +129,30 @@ func projectsFor(all bool) []project {
 	return out
 }
 
+// requiresLine lists an item's requirements with their statuses, e.g.
+// "requires: 004 merged, 006 ready". It returns "" when the item has none.
+func requiresLine(s *Store, it Item) string {
+	if it.Requires == "" {
+		return ""
+	}
+	var parts []string
+	for _, f := range strings.Split(it.Requires, ",") {
+		n, err := strconv.Atoi(strings.TrimSpace(f))
+		if err != nil {
+			continue
+		}
+		var status string
+		if s.db.QueryRow("SELECT status FROM items WHERE id=?", n).Scan(&status) != nil {
+			continue
+		}
+		parts = append(parts, fid(n)+" "+status)
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return st(tui.Gray, "requires:") + " " + strings.Join(parts, ", ")
+}
+
 func showItem(s *Store, it Item, events int) {
 	ts := s.tasks(it)
 	fmt.Printf("%s %s: %s\n", st(tui.Bold, fid(it.ID)), kindScope(it), st(tui.Bold, it.Title))
@@ -138,6 +163,9 @@ func showItem(s *Store, it Item, events int) {
 	fmt.Printf("%s %s | p%d | branch: %s%s\n", st(tui.Gray, "status:"), stStatus(it.Status), it.Priority, branchName(it), base)
 	if it.Status == "parked" && it.ParkReason != "" {
 		fmt.Printf("%s %s\n", st(tui.Gray, "parked:"), st(tui.Red, it.ParkReason))
+	}
+	if l := requiresLine(s, it); l != "" {
+		fmt.Println(l)
 	}
 	if wt := featureWorktree(s, it); dirExists(wt) {
 		fmt.Printf("%s %s\n", st(tui.Gray, "worktree:"), wt)

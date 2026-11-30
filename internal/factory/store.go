@@ -482,8 +482,31 @@ func next(it Item) string {
 	return fmt.Sprintf(f, it.ID)
 }
 
+// waitingNote explains why a ready item with unmet requirements has not started.
+// It returns "" when nothing is outstanding, a blocked note when a requirement
+// is parked or dropped, and a waiting note otherwise.
+func waitingNote(s *Store, it Item) string {
+	u := s.unmetRequires(it)
+	if len(u) == 0 {
+		return ""
+	}
+	for _, id := range u {
+		var status string
+		if s.db.QueryRow("SELECT status FROM items WHERE id=?", id).Scan(&status) == nil &&
+			(status == "parked" || status == "dropped") {
+			return fmt.Sprintf("blocked: requires %s %s", status, fid(id))
+		}
+	}
+	return "waits on " + fids(u) + " (starts automatically once they merge)"
+}
+
 // nextFor is next with git context: a merged item is done once main contains it.
 func nextFor(s *Store, it Item) string {
+	if it.Status == "ready" {
+		if w := waitingNote(s, it); w != "" {
+			return w
+		}
+	}
 	if it.Status == "backlog" {
 		if strings.HasPrefix(it.ParkReason, "planner:") {
 			reason := strings.TrimSpace(strings.TrimPrefix(it.ParkReason, "planner:"))

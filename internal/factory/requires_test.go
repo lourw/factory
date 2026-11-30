@@ -1,8 +1,10 @@
 package factory
 
 import (
+	"os"
 	"reflect"
 	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -54,5 +56,71 @@ func TestActivateSkipsUnmetRequires(t *testing.T) {
 	}
 	if got := fids([]int{4, 6}); got != "004, 006" {
 		t.Fatalf("fids = %q", got)
+	}
+}
+
+func TestWaitingNote(t *testing.T) {
+	s := newTestStore(t)
+	a, b := addItem(s, "A"), addItem(s, "B")
+	s.exec("UPDATE items SET status='ready' WHERE id IN (?, ?)", a.ID, b.ID)
+	s.exec("UPDATE items SET requires=? WHERE id=?", strconv.Itoa(a.ID), b.ID)
+	b = s.item(strconv.Itoa(b.ID))
+	if got := nextFor(s, b); got != "waits on 001 (starts automatically once they merge)" {
+		t.Fatalf("nextFor = %q", got)
+	}
+	s.exec("UPDATE items SET status='parked' WHERE id=?", a.ID)
+	if got := nextFor(s, b); !strings.HasPrefix(got, "blocked: requires parked 001") {
+		t.Fatalf("parked: %q", got)
+	}
+	s.exec("UPDATE items SET status='dropped' WHERE id=?", a.ID)
+	if got := waitingNote(s, b); got != "blocked: requires dropped 001" {
+		t.Fatalf("dropped: %q", got)
+	}
+	s.exec("UPDATE items SET status='merged' WHERE id=?", a.ID)
+	if got := waitingNote(s, b); got != "" {
+		t.Fatalf("merged: %q", got)
+	}
+}
+
+func TestShowRequiresLine(t *testing.T) {
+	s := newTestStore(t)
+	a, b := addItem(s, "A"), addItem(s, "B")
+	s.exec("UPDATE items SET status='ready' WHERE id IN (?, ?)", a.ID, b.ID)
+	s.exec("UPDATE items SET requires=? WHERE id=?", strconv.Itoa(a.ID), b.ID)
+	b = s.item(strconv.Itoa(b.ID))
+	if got := requiresLine(s, b); got != "requires: 001 ready" {
+		t.Fatalf("requiresLine(b) = %q", got)
+	}
+	if got := requiresLine(s, a); got != "" {
+		t.Fatalf("requiresLine(a) = %q", got)
+	}
+}
+
+func TestSummaryWaiting(t *testing.T) {
+	s := newTestStore(t)
+	a, b := addItem(s, "A"), addItem(s, "B")
+	s.exec("UPDATE items SET status='ready' WHERE id=?", b.ID)
+	s.exec("UPDATE items SET requires=? WHERE id=?", strconv.Itoa(a.ID), b.ID)
+	r := newRunner(s, 1)
+	f, err := os.CreateTemp(t.TempDir(), "log")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.logFile = f
+	r.summary()
+	b0, err := os.ReadFile(f.Name())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(b0)
+	if !strings.Contains(got, "waiting (1):") {
+		t.Fatalf("no waiting block:\n%s", got)
+	}
+	if !strings.Contains(got, "  002 B: waits on 001") {
+		t.Fatalf("no waiting item line:\n%s", got)
+	}
+	wi, ri := strings.Index(got, "waiting (1):"), strings.Index(got, "remaining:")
+	if wi < 0 || ri < 0 || wi > ri {
+		t.Fatalf("waiting line not before remaining:\n%s", got)
 	}
 }
