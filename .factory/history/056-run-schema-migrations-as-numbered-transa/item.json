@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "id": 56,
+  "slug": "run-schema-migrations-as-numbered-transa",
+  "title": "Run schema migrations as numbered transactional steps",
+  "kind": "chore",
+  "scope": "store",
+  "priority": 3,
+  "status": "merged",
+  "park_reason": "",
+  "base": "c269fe277364b27df63ed47b4362349519455bcc",
+  "created": 1796016018.3724709,
+  "updated": 1796068469.0428116,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Replace migrate with a numbered migrations slice run in transactions",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "ca342a0b561d22044d9ea3e446a2d9f8ff7520b2",
+      "note": "Migrations now run as a numbered, transactional slice tracked by PRAGMA user_version; gate PASS on first attempt.",
+      "fixes": 1
+    },
+    {
+      "n": 2,
+      "title": "Test that fresh and migrated v1 databases have identical schemas",
+      "covers": "AC2",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "068630a7897220d6369fb9fe5c727922639da94e",
+      "note": "TestFreshAndV1SchemasMatch added and passing; migrated v1 schema matches fresh exactly; gate PASS (format/lint/test/build).",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 7,
+    "cost_usd": 0,
+    "secs": 7096.821922362,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796016018.3740196,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796016018.4133074,
+      "kind": "doc",
+      "msg": "imported plan (2 tasks)"
+    },
+    {
+      "ts": 1796016018.4159956,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796061371.4430218,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796061371.4653523,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/factory_test.go:422-425` → `internal/factory/factory_test.go:462-465`"
+    },
+    {
+      "ts": 1796061371.4726098,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/factory_test.go:466-474` → `internal/factory/factory_test.go:502-510`"
+    },
+    {
+      "ts": 1796061916.1505659,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796065133.7552652,
+      "task": 1,
+      "kind": "task",
+      "msg": "failed: previous attempt ran out of budget before finishing (no STATUS block); continue from the uncommitted changes, don't restart."
+    },
+    {
+      "ts": 1796065553.6448581,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796065581.4645667,
+      "task": 1,
+      "kind": "commit",
+      "msg": "ca342a0b 2 files changed, 132 insertions(+), 30 deletions(-)"
+    },
+    {
+      "ts": 1796067053.277465,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796067064.6738012,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796067064.6896648,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:155-172` → `internal/factory/store.go:157-174`"
+    },
+    {
+      "ts": 1796067064.6969304,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/factory_test.go:466-474` → `internal/factory/factory_test.go:502-510`"
+    },
+    {
+      "ts": 1796067563.0779157,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796067570.3420317,
+      "task": 2,
+      "kind": "commit",
+      "msg": "068630a7 1 file changed, 107 insertions(+)"
+    },
+    {
+      "ts": 1796068304.441447,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796068315.0123727,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796068315.0147943,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796068457.319681,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796068469.0439851,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

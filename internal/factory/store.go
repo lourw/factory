@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS items(
   id INTEGER PRIMARY KEY, slug TEXT NOT NULL, title TEXT NOT NULL, kind TEXT DEFAULT 'feat',
   priority INTEGER DEFAULT 2, status TEXT DEFAULT 'backlog', base TEXT,
-  created REAL, updated REAL, scope TEXT DEFAULT '', park_reason TEXT DEFAULT '', merged_sha TEXT DEFAULT '');
+  created REAL, updated REAL);
 CREATE TABLE IF NOT EXISTS tasks(
   item_id INTEGER, n INTEGER, title TEXT, covers TEXT DEFAULT '', deps TEXT DEFAULT '',
   status TEXT DEFAULT 'todo', sha TEXT, fixes INTEGER DEFAULT 0, note TEXT, updated REAL,
@@ -165,54 +165,120 @@ func openStore(root string, create bool) *Store {
 	db, err := sql.Open("sqlite", p+"?_pragma=busy_timeout(15000)&_pragma=journal_mode(WAL)")
 	check(err)
 	db.SetMaxOpenConns(1)
-	_, err = db.Exec(schema + refsSchema)
-	check(err)
 	st := &Store{db, root}
 	st.migrate()
 	return st
 }
 
-// migrate upgrades databases created by older versions of factory.
-func (s *Store) migrate() {
-	for _, c := range [][3]string{
-		{"items", "scope", "TEXT DEFAULT ''"}, {"items", "park_reason", "TEXT DEFAULT ''"}, {"items", "merged_sha", "TEXT DEFAULT ''"},
-		{"items", "slot", "INTEGER DEFAULT 0"}, {"agent_runs", "tools", "TEXT DEFAULT ''"},
-		{"gate_runs", "tree", "TEXT DEFAULT ''"}, {"items", "rerun_from", "TEXT DEFAULT ''"},
-		{"items", "requires", "TEXT DEFAULT ''"}, {"items", "rescopes", "INTEGER DEFAULT 0"},
-	} {
-		if !s.hasColumn(c[0], c[1]) {
-			s.exec("ALTER TABLE " + c[0] + " ADD COLUMN " + c[1] + " " + c[2])
-		}
-	}
-	// the parked status is gone: resume parked items, retrying their blocked/failed tasks
-	s.exec("UPDATE tasks SET status='todo', fixes=0, note='' WHERE status IN ('blocked','failed') AND item_id IN (SELECT id FROM items WHERE status='parked')")
-	s.exec("UPDATE items SET status='ready', park_reason='' WHERE status='parked'")
-	var v string
-	if s.db.QueryRow("SELECT value FROM meta WHERE key='schema'").Scan(&v) != nil || v < "2" {
-		// v1 statuses/kinds → v2
-		s.exec(`UPDATE items SET status = CASE status
-			WHEN 'spec-draft' THEN 'backlog' WHEN 'spec-approved' THEN 'backlog' WHEN 'plan-draft' THEN 'backlog'
-			WHEN 'plan-approved' THEN 'ready' WHEN 'built' THEN 'judging' WHEN 'reviewed' THEN 'judging'
-			WHEN 'done' THEN 'merged' ELSE status END`)
-		s.exec(`UPDATE items SET kind = CASE kind WHEN 'feature' THEN 'feat' WHEN 'bug' THEN 'fix' WHEN 'spike' THEN 'chore' ELSE kind END`)
-		s.exec("INSERT INTO meta(key,value) VALUES('schema','2') ON CONFLICT(key) DO UPDATE SET value='2'")
+// migration is one schema step. PRAGMA user_version counts the steps applied.
+// Steps that existed before user_version (1..N today) must be idempotent: existing
+// databases start at user_version 0 and run them all.
+type migration func(tx *sql.Tx) error
+
+func execSQL(q string) migration {
+	return func(tx *sql.Tx) error {
+		_, err := tx.Exec(q)
+		return err
 	}
 }
 
-func (s *Store) hasColumn(table, col string) bool {
-	rows, err := s.db.Query("PRAGMA table_info(" + table + ")")
-	check(err)
+// addColumn returns a step that adds the column only if the table lacks it.
+func addColumn(table, col, def string) migration {
+	return func(tx *sql.Tx) error {
+		ok, err := hasColumn(tx, table, col)
+		if err != nil || ok {
+			return err
+		}
+		_, err = tx.Exec("ALTER TABLE " + table + " ADD COLUMN " + col + " " + def)
+		return err
+	}
+}
+
+var migrations = []migration{
+	// 1: base schema
+	execSQL(schema + refsSchema),
+	// 2: items.scope
+	addColumn("items", "scope", "TEXT DEFAULT ''"),
+	// 3: items.park_reason
+	addColumn("items", "park_reason", "TEXT DEFAULT ''"),
+	// 4: items.merged_sha
+	addColumn("items", "merged_sha", "TEXT DEFAULT ''"),
+	// 5: items.slot
+	addColumn("items", "slot", "INTEGER DEFAULT 0"),
+	// 6: agent_runs.tools
+	addColumn("agent_runs", "tools", "TEXT DEFAULT ''"),
+	// 7: gate_runs.tree
+	addColumn("gate_runs", "tree", "TEXT DEFAULT ''"),
+	// 8: items.rerun_from
+	addColumn("items", "rerun_from", "TEXT DEFAULT ''"),
+	// 9: items.requires
+	addColumn("items", "requires", "TEXT DEFAULT ''"),
+	// 10: items.rescopes (item 044)
+	addColumn("items", "rescopes", "INTEGER DEFAULT 0"),
+	// 11: v1 statuses/kinds → v2
+	execSQL(`UPDATE items SET status = CASE status
+		WHEN 'spec-draft' THEN 'backlog' WHEN 'spec-approved' THEN 'backlog' WHEN 'plan-draft' THEN 'backlog'
+		WHEN 'plan-approved' THEN 'ready' WHEN 'built' THEN 'judging' WHEN 'reviewed' THEN 'judging'
+		WHEN 'done' THEN 'merged' ELSE status END;
+	UPDATE items SET kind = CASE kind WHEN 'feature' THEN 'feat' WHEN 'bug' THEN 'fix' WHEN 'spike' THEN 'chore' ELSE kind END;
+	INSERT INTO meta(key,value) VALUES('schema','2') ON CONFLICT(key) DO UPDATE SET value='2'`),
+	// 12: the parked status is gone: resume parked items, retrying their blocked/failed tasks
+	execSQL(`UPDATE tasks SET status='todo', fixes=0, note='' WHERE status IN ('blocked','failed') AND item_id IN (SELECT id FROM items WHERE status='parked');
+	UPDATE items SET status='ready', park_reason='' WHERE status='parked'`),
+}
+
+// migrate upgrades databases created by older versions of factory.
+func (s *Store) migrate() {
+	check(s.runMigrations(migrations))
+}
+
+// runMigrations applies steps v..len(ms)-1, each in its own transaction,
+// bumping PRAGMA user_version inside the same transaction so a failing step
+// leaves the schema and user_version unchanged.
+func (s *Store) runMigrations(ms []migration) error {
+	var v int
+	if err := s.db.QueryRow("PRAGMA user_version").Scan(&v); err != nil {
+		return err
+	}
+	for i := v; i < len(ms); i++ {
+		tx, err := s.db.Begin()
+		if err != nil {
+			return fmt.Errorf("migration %d: %w", i+1, err)
+		}
+		if err = ms[i](tx); err == nil {
+			_, err = tx.Exec(fmt.Sprintf("PRAGMA user_version=%d", i+1))
+		}
+		if err != nil {
+			tx.Rollback()
+			return fmt.Errorf("migration %d: %w", i+1, err)
+		}
+		if err := tx.Commit(); err != nil {
+			return fmt.Errorf("migration %d: %w", i+1, err)
+		}
+	}
+	return nil
+}
+
+func hasColumn(q interface {
+	Query(string, ...any) (*sql.Rows, error)
+}, table, col string) (bool, error) {
+	rows, err := q.Query("PRAGMA table_info(" + table + ")")
+	if err != nil {
+		return false, err
+	}
 	defer rows.Close()
 	for rows.Next() {
 		var cid, notnull, pk int
 		var name, typ string
 		var def any
-		check(rows.Scan(&cid, &name, &typ, &notnull, &def, &pk))
+		if err := rows.Scan(&cid, &name, &typ, &notnull, &def, &pk); err != nil {
+			return false, err
+		}
 		if name == col {
-			return true
+			return true, nil
 		}
 	}
-	return false
+	return false, rows.Err()
 }
 
 // configKeys are the per-project settings for `factory internal config`.
