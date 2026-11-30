@@ -96,7 +96,7 @@ func set(xs ...string) map[string]bool {
 }
 
 func die(format string, a ...any) {
-	fmt.Fprintf(os.Stderr, "factory: "+format+"\n", a...)
+	fmt.Fprintln(os.Stderr, errLine(fmt.Sprintf(format, a...)))
 	os.Exit(1)
 }
 

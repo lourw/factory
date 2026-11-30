@@ -370,7 +370,7 @@ func cmdLand(a Args) {
 		cmd.Dir, cmd.Stdout, cmd.Stderr = dir, os.Stdout, os.Stderr
 		cmd.Env = append(os.Environ(), "FACTORY_LANDED_RANGE="+m+".."+f)
 		if err := cmd.Run(); err != nil {
-			fmt.Fprintf(os.Stderr, "warning: post_land failed: %v (land already happened)\n", err)
+			fmt.Fprintln(os.Stderr, warnLine(fmt.Sprintf("post_land failed: %v (land already happened)", err)))
 		}
 	}
 	if a.Bools["push"] {
