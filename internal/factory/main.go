@@ -140,6 +140,7 @@ var commands = map[string]command{
 	"show":   {cmdShow, []string{"md"}, "human", "show <item> [--md] [-n events]: one feature: tasks, worktree, events (--md: summary for a PR)"},
 	"run":    {cmdRun, []string{"dry-run"}, "human", "run [--slots 2] [--stale refresh|hold] [--backend opencode|claude] [--main b] [--dry-run]: build ready features until the queue is empty"},
 	"stop":   {cmdStop, []string{"kill"}, "human", "stop [--kill]: stop the active run (it finishes running jobs; --kill kills them)"},
+	"attach": {cmdAttach, nil, "human", "attach: follow the active run's log (Ctrl-C detaches; the run keeps going)"},
 	"land":   {cmdLand, []string{"push"}, "human", "land [--push]: fast-forward main to factory (rebases + gates first if main diverged), run post_land, then push main to `remote` if --push"},
 	"review": {cmdReview, nil, "human", "review: per unlanded factory commit: subject, item, ACs, tasks/fix rounds, agent runs + cost, shortstat; then a total"},
 	"set":    {cmdSet, []string{"replan"}, "human", "set <item> [-p 1-4] [--title t] [--kind k] [--scope s] [--status s] [--requires 4,6|-] [--replan]: edit a feature (parked → --status ready resumes it)"},
