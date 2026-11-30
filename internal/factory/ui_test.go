@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 	"testing"
 
 	"factory/internal/tui"
@@ -72,6 +73,37 @@ func TestStyleHelpers(t *testing.T) {
 			t.Errorf("task status %q has no glyph/style", s)
 		}
 	}
+}
+
+func TestStyleLogLine(t *testing.T) {
+	withStyled(t, false)
+	if in := "12:00:01 [025 sighup] merged"; styleLogLine(in) != in {
+		t.Fatalf("plain: got %q", styleLogLine(in))
+	}
+
+	withStyled(t, true)
+	check := func(in string, want, notWant []string) {
+		t.Helper()
+		out := styleLogLine(in)
+		for _, w := range want {
+			if !strings.Contains(out, w) {
+				t.Errorf("%q: missing %q in %q", in, w, out)
+			}
+		}
+		for _, w := range notWant {
+			if strings.Contains(out, w) {
+				t.Errorf("%q: unexpected %q in %q", in, w, out)
+			}
+		}
+		if got := tui.Strip(out); got != in {
+			t.Errorf("Strip round-trip: got %q, want %q", got, in)
+		}
+	}
+	check("12:00:01 [025 sighup] merged", []string{"\x1b[90m12:00:01", "\x1b[36m[025 sighup]", "\x1b[32mmerged"}, nil)
+	check("12:00:01 [012 fix-parked] build T1 → builder", nil, []string{"\x1b[31m"})
+	check("12:00:01 [007 x] parked: gate FAIL", []string{"\x1b[31mparked", "\x1b[31mFAIL"}, nil)
+	check("12:00:01 stopping", []string{"\x1b[33mstopping"}, nil)
+	check("12:00:01 == summary", []string{"\x1b[1m== summary"}, nil)
 }
 
 func TestCaptureStdout(t *testing.T) {

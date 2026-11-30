@@ -2,6 +2,8 @@ package factory
 
 import (
 	"os"
+	"regexp"
+	"strings"
 
 	"factory/internal/tui"
 )
@@ -40,6 +42,44 @@ func stMark(status string) string {
 		return mark[status]
 	}
 	return st(g.s, g.g)
+}
+
+var logTSRe = regexp.MustCompile(`^\d\d:\d\d:\d\d `)
+
+var logWordRe = regexp.MustCompile(`\b(merged|landed|parked|blocked|failed|FAIL|stopping|held|paused|killing)\b`)
+
+var logWordStyle = map[string]tui.Style{
+	"merged": tui.Green, "landed": tui.Green,
+	"parked": tui.Red, "blocked": tui.Red, "failed": tui.Red, "FAIL": tui.Red,
+	"stopping": tui.Yellow, "held": tui.Yellow, "paused": tui.Yellow, "killing": tui.Yellow,
+}
+
+// styleLogLine colors a plain run-log line: gray timestamp, cyan job tags,
+// colored outcome words, bold "== " headers. Unchanged when not styled.
+func styleLogLine(line string) string {
+	if !styled {
+		return line
+	}
+	prefix, rest := "", line
+	if logTSRe.MatchString(line) {
+		prefix, rest = st(tui.Gray, line[:8])+" ", line[9:]
+	}
+	if strings.HasPrefix(rest, "== ") {
+		return prefix + st(tui.Bold, rest)
+	}
+	words := func(seg string) string {
+		return logWordRe.ReplaceAllStringFunc(seg, func(w string) string { return st(logWordStyle[w], w) })
+	}
+	var b strings.Builder
+	b.WriteString(prefix)
+	last := 0
+	for _, m := range tagRe.FindAllStringIndex(rest, -1) {
+		b.WriteString(words(rest[last:m[0]]))
+		b.WriteString(st(tui.Cyan, rest[m[0]:m[1]]))
+		last = m[1]
+	}
+	b.WriteString(words(rest[last:]))
+	return b.String()
 }
 
 // termCols is the width of the terminal on stdout.
