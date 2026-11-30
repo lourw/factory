@@ -44,6 +44,8 @@ func newSessionID() string {
 	return "ses_" + string(b)
 }
 
+var retroItem = Item{Slug: "retro", Title: "retro"} // id 0: the retro job's key in runner maps
+
 type runner struct {
 	s         *Store
 	root      string
@@ -66,6 +68,7 @@ type runner struct {
 	planned     []string       // backlog items the overseer readied this run
 	decided     []string       // "NNN: DECIDED ..." lines from items readied by backlog planning this run
 	groomed     map[int]bool   // backlog items groomed this run
+	retroDone   bool           // retro job launched this run
 	crashes     map[int]int    // item id → job crashes this run (guarded by mu)
 	deaths      map[string]int // "item:label" → consecutive deaths this run (guarded by mu)
 
@@ -85,7 +88,7 @@ type runner struct {
 }
 
 type action struct {
-	prio  int // 0 overseer/merge, 1 verifier, 2 builder, 3 plan backlog
+	prio  int // 0 overseer/merge, 1 verifier, 2 builder, 3 plan backlog, 4 retro
 	it    Item
 	label string
 	fn    func()
@@ -353,12 +356,12 @@ func (r *runner) refresh() {
 // ---------------------------------------------------------------- scheduling
 
 // inFlightCount counts items that hold a slot: in-flight features plus a running backlog
-// planning job. Every agent job belongs to one of them, so keeping this under --slots
+// planning or retro job. Every agent job belongs to one of them, so keeping this under --slots
 // caps concurrent agents too.
 func (r *runner) inFlightCount() int {
 	n := len(r.s.itemsWithStatus(inFlight))
 	for _, l := range r.running {
-		if l == "plan backlog" {
+		if l == "plan backlog" || l == "retro" {
 			n++
 		}
 	}
@@ -529,6 +532,9 @@ func (r *runner) launch() {
 	if it, ok := r.groomCandidate(); ok && !r.crashedOut(it.ID) {
 		acts = append(acts, action{prio: 3, it: it, label: "plan backlog", fn: func() { r.groomJob(it) }})
 	}
+	if r.retroCandidate() {
+		acts = append(acts, action{prio: 4, it: retroItem, label: "retro", fn: r.retroJob})
+	}
 	sort.SliceStable(acts, func(i, j int) bool {
 		if acts[i].prio != acts[j].prio {
 			return acts[i].prio < acts[j].prio
@@ -550,6 +556,9 @@ func (r *runner) launch() {
 		r.runTag[a.it.ID] = tag(a.it)
 		if a.label == "plan backlog" {
 			r.groomed[a.it.ID] = true
+		}
+		if a.label == "retro" {
+			r.retroDone = true
 		}
 		go r.runJob(a.it, a.label, a.fn)
 	}
@@ -743,6 +752,9 @@ func (r *runner) dryRun() {
 	if it, ok := r.groomCandidate(); ok && free > 0 {
 		fmt.Printf("  %s backlog   would plan (overseer)\n", tag(it))
 	}
+	if r.retroCandidate() && free > 0 {
+		fmt.Printf("  %s   would run retro (overseer)\n", tag(retroItem))
+	}
 }
 
 // groomCandidate picks the backlog item a free slot would plan: one at a time,
@@ -763,6 +775,26 @@ func (r *runner) groomCandidate() (Item, bool) {
 		return it, true
 	}
 	return Item{}, false
+}
+
+// retroCandidate reports whether a free slot should run the retro job: at most once per run,
+// when retro_after (default 5, 0 off) items merged since the code map was saved.
+func (r *runner) retroCandidate() bool {
+	if r.retroDone || r.inFlightCount() >= r.slots {
+		return false
+	}
+	n, err := strconv.Atoi(r.s.cfg("retro_after", "5"))
+	if err != nil {
+		n = 5
+	}
+	if n <= 0 {
+		return false
+	}
+	ts := r.s.docUpdated("map", 0, 0)
+	if ts == 0 {
+		return false
+	}
+	return len(r.s.mergedSince(ts)) >= n
 }
 
 // readyWithoutPlanning readies a backlog item whose plan is already complete, so it needs no
@@ -1076,6 +1108,20 @@ func (r *runner) groomJob(it Item) {
 	}
 	r.s.exec("UPDATE items SET park_reason=? WHERE id=?", note, it.ID)
 	r.log("%s needs you: %s", tag(it), note)
+}
+
+// retroJob asks the overseer to refresh the code map and lessons. "unchanged" bumps the map's
+// timestamp so the map stops counting as stale.
+func (r *runner) retroJob() {
+	out, alive := r.agent("factory-overseer", retroItem, "retro", "retro", r.factoryWT)
+	if !alive {
+		return
+	}
+	d := firstWord(out["DECISION"])
+	if d == "unchanged" {
+		r.s.exec("UPDATE docs SET updated=? WHERE item_id=0 AND task_n=0 AND kind='map'", now())
+	}
+	r.log("%s map %s: %s", tag(retroItem), orDash(d), orDash(out["REASON"]))
 }
 
 func (r *runner) buildJob(it Item, t Task, fix bool) {

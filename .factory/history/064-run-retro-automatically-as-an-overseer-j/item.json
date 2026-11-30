@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "id": 64,
+  "slug": "run-retro-automatically-as-an-overseer-j",
+  "title": "Run retro automatically as an overseer job when the map goes stale",
+  "kind": "feat",
+  "scope": "run",
+  "priority": 2,
+  "status": "merged",
+  "park_reason": "",
+  "base": "b10f652f80e550928743e9485afae7269e79fc70",
+  "created": 1796016150.9677052,
+  "updated": 1796061367.2616146,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Add retro_after config and runner.retroCandidate",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "28573912ff542e5563bade7988f5f24523ca6e60",
+      "note": "Added retro_after config, retroItem/retroDone, retro counts in inFlightCount, retroCandidate(); TestRetroCandidate + gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Launch the retro job from the scheduler and show it in dry-run",
+      "covers": "AC2",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "6256b63a4687869f9e896dc3e6c8c1200b6c79d7",
+      "note": "retroJob wired into launch/dryRun; unchanged decision bumps map ts; test + gate PASS.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 7,
+    "cost_usd": 0,
+    "secs": 3649.986581271,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796016150.969345,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796016151.0201898,
+      "kind": "doc",
+      "msg": "imported plan (2 tasks)"
+    },
+    {
+      "ts": 1796016151.0253344,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796057716.4588594,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796057716.4766371,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:268-279` → `internal/factory/run.go:355-366`"
+    },
+    {
+      "ts": 1796057716.4864736,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:563-581` → `internal/factory/run.go:748-766`"
+    },
+    {
+      "ts": 1796057716.4939365,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:232` → `internal/factory/store.go:237`"
+    },
+    {
+      "ts": 1796057716.5011272,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/retro_test.go:8-25` → `internal/factory/retro_test.go:9-26`"
+    },
+    {
+      "ts": 1796057716.5100417,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/groom_test.go:20-45` → `internal/factory/groom_test.go:68-93`"
+    },
+    {
+      "ts": 1796058047.6179352,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796058718.1029882,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796058725.2123024,
+      "task": 1,
+      "kind": "commit",
+      "msg": "28573912 3 files changed, 76 insertions(+), 2 deletions(-)"
+    },
+    {
+      "ts": 1796058989.5340464,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796059001.3925865,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796059001.4052916,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:71-76` → `internal/factory/run.go:87-92`"
+    },
+    {
+      "ts": 1796059001.433505,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:653-659` → `internal/factory/store.go:700-706`"
+    },
+    {
+      "ts": 1796059912.7911234,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796060317.2667768,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796060329.2086623,
+      "task": 2,
+      "kind": "commit",
+      "msg": "6256b63a 2 files changed, 48 insertions(+), 1 deletion(-)"
+    },
+    {
+      "ts": 1796061082.0055497,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796061094.760753,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796061094.7649322,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796061359.757167,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796061367.262776,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

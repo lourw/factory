@@ -235,6 +235,7 @@ var configKeys = map[string]string{
 	"gate_cache":             "on | off: skip gate checks that already passed on an identical tree + command (default on)",
 	"claude_max_usd":         "per-job spend cap for the claude backend (claude --max-budget-usd; default none)",
 	"plan_backlog":           "on | off: during factory run, plan backlog items with a free slot and ready them (default on)",
+	"retro_after":            "during factory run, refresh the code map and lessons with an overseer job once this many items merged since the map was saved (default 5, 0 off)",
 	"reload":                 "on | off: re-exec factory run into a newly installed version once running jobs finish (default on)",
 }
 
