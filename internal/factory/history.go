@@ -5,8 +5,104 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
 	"strings"
 )
+
+var historyTaskDocRe = regexp.MustCompile(`^T(\d+)-(.+)\.md$`)
+
+// historyImportItems is the inverse of historyWriteItem: it loads every
+// <root>/.factory/history/<NNN>-<slug>/ dir into s, skipping ids already present.
+func historyImportItems(s *Store, root string) (imported, skipped int, err error) {
+	dirs, err := filepath.Glob(filepath.Join(root, ".factory", "history", "[0-9]*"))
+	if err != nil {
+		return 0, 0, err
+	}
+	sort.Strings(dirs)
+	branch := ""
+	for _, idir := range dirs {
+		b, err := os.ReadFile(filepath.Join(idir, "item.json"))
+		if err != nil {
+			return imported, skipped, err
+		}
+		var h historyItem
+		if err := json.Unmarshal(b, &h); err != nil {
+			return imported, skipped, fmt.Errorf("%s: %w", idir, err)
+		}
+		var one int
+		if s.db.QueryRow("SELECT 1 FROM items WHERE id=?", h.ID).Scan(&one) == nil {
+			skipped++
+			continue
+		}
+		status := "merged"
+		if h.Status == "dropped" {
+			status = "dropped"
+		}
+		if branch == "" {
+			// mainBranch dies when HEAD can't be resolved; only ask inside a git checkout.
+			if _, gerr := gitOut(s.root, "symbolic-ref", "--short", "HEAD"); gerr == nil {
+				branch = mainBranch(s)
+			}
+		}
+		sha := ""
+		if branch != "" {
+			sha, _ = gitOut(root, "log", "-1", "--format=%H", "--grep=^Factory-Item: "+strconv.Itoa(h.ID)+"$", branch)
+		}
+		tx, err := s.db.Begin()
+		if err != nil {
+			return imported, skipped, err
+		}
+		exec := func(q string, args ...any) {
+			if err == nil {
+				_, err = tx.Exec(q, args...)
+			}
+		}
+		exec(`INSERT INTO items(id,slug,title,kind,scope,priority,status,base,created,updated,park_reason,merged_sha)
+		      VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`, h.ID, h.Slug, h.Title, h.Kind, h.Scope, h.Priority, status, h.Base,
+			h.Created, h.Updated, h.ParkReason, sha)
+		for _, t := range h.Tasks {
+			exec(`INSERT INTO tasks(item_id,n,title,covers,deps,status,sha,fixes,note,updated) VALUES(?,?,?,?,?,?,?,?,?,?)`,
+				h.ID, t.N, t.Title, t.Covers, t.Deps, t.Status, t.Sha, t.Fixes, t.Note, h.Updated)
+		}
+		for _, e := range h.Events {
+			exec("INSERT INTO events(ts,item_id,task_n,kind,msg) VALUES(?,?,?,?,?)", e.TS, h.ID, e.Task, e.Kind, e.Msg)
+		}
+		if u := h.Usage; u.Runs > 0 {
+			exec(`INSERT INTO agent_runs(ts,item_id,label,agent,secs,cost_usd,input_tokens,output_tokens) VALUES(?,?,?,?,?,?,?,?)`,
+				h.Updated, h.ID, "imported", "history", u.Secs, u.CostUSD, u.InputTokens, u.OutputTokens)
+		}
+		mds, _ := filepath.Glob(filepath.Join(idir, "*.md"))
+		sort.Strings(mds)
+		for _, p := range mds {
+			body, rerr := os.ReadFile(p)
+			if rerr != nil {
+				err = rerr
+				break
+			}
+			name, n, kind := filepath.Base(p), 0, ""
+			if m := historyTaskDocRe.FindStringSubmatch(name); m != nil {
+				n, _ = strconv.Atoi(m[1])
+				kind = m[2]
+			} else {
+				kind = strings.TrimSuffix(name, ".md")
+			}
+			exec(`INSERT INTO docs(item_id,task_n,kind,body,updated) VALUES(?,?,?,?,?)
+			      ON CONFLICT(item_id,task_n,kind) DO UPDATE SET body=excluded.body, updated=excluded.updated`,
+				h.ID, n, kind, string(body), now())
+		}
+		if err != nil {
+			tx.Rollback()
+			return imported, skipped, fmt.Errorf("%s: %w", idir, err)
+		}
+		if err := tx.Commit(); err != nil {
+			return imported, skipped, err
+		}
+		imported++
+	}
+	return imported, skipped, nil
+}
 
 type historyTask struct {
 	N      int    `json:"n"`

@@ -5,8 +5,57 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"testing"
 )
+
+func TestHistoryRoundTrip(t *testing.T) {
+	s := newTestStore(t)
+	it := addItem(s, "Round trip")
+	s.putDoc("spec", "the spec", it.ID, 0)
+	s.putDoc("task", "task one\n", it.ID, 1)
+	s.exec("INSERT INTO tasks(item_id,n,title,status) VALUES(?,?,?,?)", it.ID, 1, "do it", "done")
+	s.exec("INSERT INTO agent_runs(ts,item_id,label,agent,secs,cost_usd,input_tokens,output_tokens) VALUES(?,?,?,?,?,?,?,?)", now(), it.ID, "a", "x", 10.0, 1.25, 100, 20)
+	s.exec("INSERT INTO agent_runs(ts,item_id,label,agent,secs,cost_usd,input_tokens,output_tokens) VALUES(?,?,?,?,?,?,?,?)", now(), it.ID, "b", "x", 5.0, 0.5, 50, 10)
+	s.event(it.ID, "note", "hello", 1)
+	dir := t.TempDir()
+	if err := historyWriteItem(s, it, dir); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, ".factory", "history", "_project"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	s2 := newTestStore(t)
+	imp, skip, err := historyImportItems(s2, dir)
+	if err != nil || imp != 1 || skip != 0 {
+		t.Fatalf("import: %d %d %v", imp, skip, err)
+	}
+	got := s2.item(strconv.Itoa(it.ID))
+	if got.ID != it.ID || got.Title != it.Title || got.Status != "merged" || got.MergedSha != "" {
+		t.Fatalf("bad item: %+v", got)
+	}
+	if ts := s2.tasks(got); len(ts) != 1 || ts[0].Title != "do it" || ts[0].Status != "done" {
+		t.Fatalf("bad tasks: %+v", ts)
+	}
+	if d := s2.getDoc("spec", it.ID, 0); strings.TrimSpace(d) != "the spec" {
+		t.Fatalf("spec: %q", d)
+	}
+	if d := s2.getDoc("task", it.ID, 1); d != "task one\n" {
+		t.Fatalf("task doc: %q", d)
+	}
+	if runs, cost, _ := itemUsage(s2, it.ID, now()); runs != 1 || cost != 1.75 {
+		t.Fatalf("usage: %d %v", runs, cost)
+	}
+	var nev int
+	if err := s2.db.QueryRow("SELECT count(*) FROM events WHERE item_id=? AND kind='note' AND msg='hello'", it.ID).Scan(&nev); err != nil || nev != 1 {
+		t.Fatalf("events: %d %v", nev, err)
+	}
+	imp, skip, err = historyImportItems(s2, dir)
+	if err != nil || imp != 0 || skip != 1 {
+		t.Fatalf("reimport: %d %d %v", imp, skip, err)
+	}
+}
 
 func TestHistoryWriteItem(t *testing.T) {
 	s := newTestStore(t)
