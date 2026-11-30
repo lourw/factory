@@ -95,24 +95,92 @@ func integrationLine(s *Store) string {
 	return line
 }
 
+// boardHealth holds the computed fields of the board header.
+type boardHealth struct {
+	integration, run, install, agents, gate, mapStale string
+	worktrees, stale, projects                        int
+}
+
 func boardHeader(s *Store, items []Item) {
-	stale := 0
+	h := boardHealth{}
 	for _, it := range items {
-		stale += s.staleCount(it)
+		h.stale += s.staleCount(it)
 	}
-	run := ""
 	if pid := activeRun(s.root); pid != 0 {
-		run = fmt.Sprintf(" | run active (pid %d)", pid)
+		h.run = fmt.Sprintf("run active (pid %d)", pid)
 	}
-	fmt.Printf("%s%s\n", integrationLine(s), run)
-	mapStale := ""
+	h.integration = integrationLine(s)
 	if ts := s.docUpdated("map", 0, 0); ts > 0 {
 		if n := len(s.mergedSince(ts)); n > 0 {
-			mapStale = fmt.Sprintf(" | map stale (%d merged since)", n)
+			h.mapStale = fmt.Sprintf("map stale (%d merged since)", n)
 		}
 	}
-	fmt.Printf("install %s | agents %s | gate %s | worktrees %d | stale %d | projects %d%s\n",
-		installOK(), agentsLabel(s), lastGate(s), worktreeCount(s), stale, len(registry()), mapStale)
+	h.install = installOK()
+	h.agents = agentsLabel(s)
+	h.gate = lastGate(s)
+	h.worktrees = worktreeCount(s)
+	h.projects = len(registry())
+	if styled {
+		fmt.Print(styledHeader(h))
+	} else {
+		fmt.Print(plainHeader(h))
+	}
+}
+
+// plainHeader renders the board header without styling (parsed by scripts).
+func plainHeader(h boardHealth) string {
+	var b strings.Builder
+	b.WriteString(h.integration)
+	if h.run != "" {
+		b.WriteString(" | " + h.run)
+	}
+	b.WriteString("\n")
+	fmt.Fprintf(&b, "install %s | agents %s | gate %s | worktrees %d | stale %d | projects %d",
+		h.install, h.agents, h.gate, h.worktrees, h.stale, h.projects)
+	if h.mapStale != "" {
+		b.WriteString(" | " + h.mapStale)
+	}
+	b.WriteString("\n")
+	return b.String()
+}
+
+// styledHeader renders the board header for a terminal.
+func styledHeader(h boardHealth) string {
+	var b strings.Builder
+	b.WriteString(st(tui.Bold, "factory:") + strings.TrimPrefix(h.integration, "factory:"))
+	if h.run != "" {
+		b.WriteString("  " + st(tui.Green, h.run))
+	}
+	b.WriteString("\n")
+	pair := func(label, value string) string { return st(tui.Gray, label) + " " + value }
+	install := h.install
+	if install != "ok" {
+		install = st(tui.Red, install)
+	}
+	gate := h.gate
+	switch {
+	case strings.Contains(gate, "FAIL"):
+		gate = st(tui.Red, gate)
+	case strings.Contains(gate, "PASS"):
+		gate = st(tui.Green, gate)
+	}
+	stale := strconv.Itoa(h.stale)
+	if h.stale > 0 {
+		stale = st(tui.Yellow, stale)
+	}
+	parts := []string{
+		pair("install", install),
+		pair("agents", h.agents),
+		pair("gate", gate),
+		pair("worktrees", strconv.Itoa(h.worktrees)),
+		pair("stale", stale),
+		pair("projects", strconv.Itoa(h.projects)),
+	}
+	if h.mapStale != "" {
+		parts = append(parts, st(tui.Yellow, h.mapStale))
+	}
+	b.WriteString("  " + strings.Join(parts, st(tui.Gray, " · ")) + "\n")
+	return b.String()
 }
 
 // agentsLabel names the effective agent backend for the board header.
