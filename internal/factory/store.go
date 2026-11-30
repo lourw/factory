@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS agent_runs(
   secs REAL, cost_usd REAL DEFAULT 0, input_tokens INTEGER DEFAULT 0, output_tokens INTEGER DEFAULT 0,
   cache_read INTEGER DEFAULT 0, cache_creation INTEGER DEFAULT 0, turns INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS agent_sessions(id TEXT PRIMARY KEY, item_id INTEGER, label TEXT, ts REAL);
+CREATE TABLE IF NOT EXISTS running_jobs(id INTEGER PRIMARY KEY, item_id INTEGER, label TEXT, agent TEXT, started REAL);
 `
 
 var (
@@ -412,6 +413,48 @@ func (s *Store) agentSessions() []string {
 	}
 	check(rows.Err())
 	return ids
+}
+
+// runningJob is one agent job currently running under factory run.
+type runningJob struct {
+	ItemID       int
+	Label, Agent string
+	Started      float64
+}
+
+// addRunningJob records a started agent job and returns its row id.
+func (s *Store) addRunningJob(itemID int, label, agent string) int64 {
+	res, err := s.db.Exec("INSERT INTO running_jobs(item_id,label,agent,started) VALUES(?,?,?,?)",
+		itemID, label, agent, now())
+	check(err)
+	id, err := res.LastInsertId()
+	check(err)
+	return id
+}
+
+// removeRunningJob forgets a job once its process has ended.
+func (s *Store) removeRunningJob(id int64) {
+	s.exec("DELETE FROM running_jobs WHERE id=?", id)
+}
+
+// runningJobs lists the running jobs ordered by item id, then start time.
+func (s *Store) runningJobs() []runningJob {
+	rows, err := s.db.Query("SELECT item_id,label,agent,started FROM running_jobs ORDER BY item_id, started")
+	check(err)
+	defer rows.Close()
+	var jobs []runningJob
+	for rows.Next() {
+		var j runningJob
+		check(rows.Scan(&j.ItemID, &j.Label, &j.Agent, &j.Started))
+		jobs = append(jobs, j)
+	}
+	check(rows.Err())
+	return jobs
+}
+
+// clearRunningJobs removes every recorded job (leftovers from a dead run).
+func (s *Store) clearRunningJobs() {
+	s.exec("DELETE FROM running_jobs")
 }
 
 func (s *Store) setStatus(it Item, status, why string) {

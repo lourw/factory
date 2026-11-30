@@ -150,6 +150,8 @@ func cmdRun(a Args) {
 	check(err)
 	acquireRunLock(s.root, logPath)
 	defer releaseRunLock(s.root)
+	s.setMeta("run_slots", strconv.Itoa(r.slots))
+	s.setMeta("run_started", strconv.FormatFloat(now(), 'f', 0, 64))
 	r.log("run: slots=%d features=%d main=%s", r.slots, r.features, mainBranch(s))
 	if n := gc(s, false, true); n > 0 {
 		r.log("clean: removed %d stale worktree(s)", n)
@@ -570,6 +572,8 @@ func (r *runner) agent(name string, it Item, label, briefArgs, dir string) (out 
 		r.log("%s %s: can't start agent: %v", tag(it), label, err)
 		return map[string]string{}, true
 	}
+	jid := r.s.addRunningJob(it.ID, label, name)
+	defer r.s.removeRunningJob(jid)
 	if hasSession {
 		defer r.deleteSession(sid)
 	}
@@ -1032,6 +1036,7 @@ func (r *runner) mergeMessage(it Item) (string, string) {
 
 // recover repairs state left by an interrupted run: aborted rebases/merges, stray squashes, missing worktrees.
 func (r *runner) recover() {
+	r.s.clearRunningJobs()
 	if ids := r.s.agentSessions(); len(ids) > 0 {
 		for _, id := range ids {
 			r.deleteSession(id)
