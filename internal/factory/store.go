@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS agent_runs(
   id INTEGER PRIMARY KEY, ts REAL, item_id INTEGER, label TEXT, agent TEXT, model TEXT DEFAULT '',
   secs REAL, cost_usd REAL DEFAULT 0, input_tokens INTEGER DEFAULT 0, output_tokens INTEGER DEFAULT 0,
   cache_read INTEGER DEFAULT 0, cache_creation INTEGER DEFAULT 0, turns INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS agent_sessions(id TEXT PRIMARY KEY, item_id INTEGER, label TEXT, ts REAL);
 `
 
 var (
@@ -331,6 +332,31 @@ func (s *Store) recordAgentRun(itemID int, label, agent, model string, secs floa
 	s.exec(`INSERT INTO agent_runs(ts,item_id,label,agent,model,secs,cost_usd,input_tokens,output_tokens,
   cache_read,cache_creation,turns,tools) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		now(), itemID, label, agent, model, secs, u.Cost, u.In, u.Out, u.CacheRead, u.CacheCreate, u.Turns, tools)
+}
+
+// addAgentSession records a live agent session so an interrupted run's leftovers can be deleted later.
+func (s *Store) addAgentSession(id string, itemID int, label string) {
+	s.exec("INSERT OR REPLACE INTO agent_sessions(id,item_id,label,ts) VALUES(?,?,?,?)", id, itemID, label, now())
+}
+
+// removeAgentSession forgets a session once it has been deleted.
+func (s *Store) removeAgentSession(id string) {
+	s.exec("DELETE FROM agent_sessions WHERE id=?", id)
+}
+
+// agentSessions lists the recorded session ids, oldest first.
+func (s *Store) agentSessions() []string {
+	rows, err := s.db.Query("SELECT id FROM agent_sessions ORDER BY ts, id")
+	check(err)
+	defer rows.Close()
+	var ids []string
+	for rows.Next() {
+		var id string
+		check(rows.Scan(&id))
+		ids = append(ids, id)
+	}
+	check(rows.Err())
+	return ids
 }
 
 func (s *Store) setStatus(it Item, status, why string) {

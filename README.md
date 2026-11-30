@@ -125,7 +125,7 @@ factory run
 
 | Variable | Effect |
 |---|---|
-| `FACTORY_AGENT_CMD` | Agent launcher template, run with `bash -c` in the job's directory. Placeholders `{agent}`, `{title}`, `{message}`, `{dir}` (shell-quoted). Default: `opencode run --agent {agent} --auto --archived --title {title} {message}`. The e2e tests point it at a stub script. |
+| `FACTORY_AGENT_CMD` | Agent launcher template, run with `bash -c` in the job's directory. Placeholders `{agent}`, `{title}`, `{message}`, `{dir}`, `{session}` (a fresh opencode session id per job; factory deletes that session when the job ends) (all shell-quoted). Default: `opencode run --agent {agent} --auto --archived --session {session} --title {title} {message}`. The e2e tests point it at a stub script. |
 | `XDG_DATA_HOME` | Holds the project registry, the installed-files list and the worktrees (`$XDG_DATA_HOME/factory/`, default `~/.local/share/factory/`). |
 | `XDG_CONFIG_HOME` / `OPENCODE_CONFIG_DIR` | Where opencode agents, commands and skills are installed (default `~/.config/opencode`). |
 | `CLAUDE_CONFIG_DIR` | Where the Claude Code skill is installed (default `~/.claude`). |

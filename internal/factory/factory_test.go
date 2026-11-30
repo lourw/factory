@@ -3,12 +3,16 @@ package factory
 import (
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 func TestParseArgs(t *testing.T) {
@@ -533,6 +537,21 @@ func TestAgentsLabel(t *testing.T) {
 	}
 }
 
+func TestNewSessionID(t *testing.T) {
+	re := regexp.MustCompile(`^ses_[0-9A-Za-z]{26}$`)
+	seen := map[string]bool{}
+	for i := 0; i < 100; i++ {
+		id := newSessionID()
+		if !strings.HasPrefix(id, "ses_") || len(id) != 30 || !re.MatchString(id) {
+			t.Fatalf("bad session id %q", id)
+		}
+		if seen[id] {
+			t.Fatalf("duplicate session id %q", id)
+		}
+		seen[id] = true
+	}
+}
+
 func TestAgentCmdTemplate(t *testing.T) {
 	s := newTestStore(t)
 	t.Setenv("OPENCODE_CONFIG_DIR", t.TempDir()) // use the embedded agent files
@@ -648,5 +667,87 @@ func TestAgentCmdTemplateConcurrent(t *testing.T) {
 	wg.Wait()
 	if left, _ := filepath.Glob(filepath.Join(dir, "*.tmp")); len(left) != 0 {
 		t.Fatalf("temp files left: %v", left)
+	}
+}
+
+func TestAgentDeletesSession(t *testing.T) {
+	for _, tc := range []struct{ name, cmd string }{
+		{"zero exit", "true {session}"},
+		{"non-zero exit", "false {session}"},
+		{"killed", "sleep 30"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := newTestStore(t)
+			r := &runner{s: s, root: s.root, backend: "opencode", procs: map[*exec.Cmd]bool{}}
+			if err := os.MkdirAll(filepath.Join(s.root, ".factory", "logs", "jobs"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			tmp := t.TempDir()
+			sidPath, delPath := filepath.Join(tmp, "sid"), filepath.Join(tmp, "deleted")
+			t.Setenv("FACTORY_AGENT_CMD", "echo {session} > "+shellQuote(sidPath)+"; "+tc.cmd)
+			t.Setenv("FACTORY_SESSION_DELETE_CMD", "echo {session} >> "+shellQuote(delPath))
+			killed := tc.name == "killed"
+			done := make(chan bool, 1)
+			go func() {
+				_, alive := r.agent("factory-builder", Item{ID: 1, Slug: "x"}, "build T1", "build 1 T1", s.root)
+				done <- alive
+			}()
+			if killed {
+				deadline := time.Now().Add(10 * time.Second)
+				for {
+					if b, err := os.ReadFile(sidPath); err == nil && len(b) > 0 {
+						break
+					}
+					if time.Now().After(deadline) {
+						t.Fatal("agent never wrote its session id")
+					}
+					time.Sleep(10 * time.Millisecond)
+				}
+				r.killed.Store(true)
+				r.killAll()
+			}
+			select {
+			case alive := <-done:
+				if alive == killed {
+					t.Fatalf("alive = %v", alive)
+				}
+			case <-time.After(20 * time.Second):
+				t.Fatal("agent did not return")
+			}
+			sid, err := os.ReadFile(sidPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			del, err := os.ReadFile(delPath)
+			if err != nil {
+				t.Fatalf("session not deleted: %v", err)
+			}
+			if got, want := string(del), string(sid); got != want || strings.Count(got, "\n") != 1 {
+				t.Fatalf("deleted %q, want %q", got, want)
+			}
+			if left := s.agentSessions(); len(left) != 0 {
+				t.Fatalf("agent sessions left: %v", left)
+			}
+		})
+	}
+}
+
+func TestRecoverDeletesLeftoverSessions(t *testing.T) {
+	s := newTestStore(t)
+	r := &runner{s: s, root: s.root, backend: "opencode", procs: map[*exec.Cmd]bool{}}
+	s.addAgentSession("ses_a", 1, "build T1")
+	s.addAgentSession("ses_b", 1, "build T2")
+	delPath := filepath.Join(t.TempDir(), "deleted")
+	t.Setenv("FACTORY_SESSION_DELETE_CMD", "echo {session} >> "+shellQuote(delPath))
+	r.recover()
+	del, err := os.ReadFile(delPath)
+	if err != nil {
+		t.Fatalf("sessions not deleted: %v", err)
+	}
+	if got := strings.Fields(string(del)); len(got) != 2 || !slices.Contains(got, "ses_a") || !slices.Contains(got, "ses_b") {
+		t.Fatalf("deleted %q, want ses_a and ses_b", del)
+	}
+	if left := s.agentSessions(); len(left) != 0 {
+		t.Fatalf("agent sessions left: %v", left)
 	}
 }

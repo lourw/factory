@@ -2,8 +2,11 @@ package factory
 
 import (
 	"bytes"
+	"context"
+	"crypto/rand"
 	"fmt"
 	"io"
+	"math/big"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -18,7 +21,21 @@ import (
 	"time"
 )
 
-const defaultAgentCmd = "opencode run --agent {agent} --auto --archived --title {title} {message}"
+const defaultAgentCmd = "opencode run --agent {agent} --auto --archived --session {session} --title {title} {message}"
+
+// newSessionID returns a fresh opencode session id: "ses_" plus 26 random alphanumerics.
+func newSessionID() string {
+	const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+	b := make([]byte, 26)
+	for i := range b {
+		n, err := rand.Int(rand.Reader, big.NewInt(int64(len(chars))))
+		if err != nil {
+			panic(err)
+		}
+		b[i] = chars[n.Int64()]
+	}
+	return "ses_" + string(b)
+}
 
 type runner struct {
 	s         *Store
@@ -454,8 +471,9 @@ func (r *runner) agent(name string, it Item, label, briefArgs, dir string) (out 
 		r.log("%s %s: can't start agent: %v", tag(it), label, err)
 		return map[string]string{}, true
 	}
+	sid := newSessionID()
 	cmdStr := strings.NewReplacer("{agent}", shellQuote(name), "{title}", shellQuote(title),
-		"{message}", shellQuote(msg), "{dir}", shellQuote(dir)).Replace(tmpl)
+		"{message}", shellQuote(msg), "{dir}", shellQuote(dir), "{session}", shellQuote(sid)).Replace(tmpl)
 	logPath := filepath.Join(r.root, ".factory", "logs", "jobs",
 		fmt.Sprintf("%s-%s-%s.log", time.Now().Format("20060102-150405"), fid(it.ID), slugify(label)))
 	f, err := os.Create(logPath)
@@ -478,6 +496,10 @@ func (r *runner) agent(name string, it Item, label, briefArgs, dir string) (out 
 	cmd.Env = append(cmd.Env, r.s.envFor(r.s.ctxFor(dir))...)
 	r.log("%s %s → %s", tag(it), label, name)
 	start := time.Now()
+	hasSession := strings.Contains(tmpl, "{session}")
+	if hasSession {
+		r.s.addAgentSession(sid, it.ID, label)
+	}
 	r.mu.Lock()
 	err = cmd.Start()
 	if err == nil {
@@ -485,8 +507,14 @@ func (r *runner) agent(name string, it Item, label, briefArgs, dir string) (out 
 	}
 	r.mu.Unlock()
 	if err != nil {
+		if hasSession {
+			r.s.removeAgentSession(sid)
+		}
 		r.log("%s %s: can't start agent: %v", tag(it), label, err)
 		return map[string]string{}, true
+	}
+	if hasSession {
+		defer r.deleteSession(sid)
 	}
 	werr := cmd.Wait()
 	r.mu.Lock()
@@ -537,6 +565,30 @@ func lastLines(s string, n int) string {
 		lines = lines[len(lines)-n:]
 	}
 	return strings.Join(lines, "\n")
+}
+
+// deleteSession removes the agent session sid (FACTORY_SESSION_DELETE_CMD, default opencode).
+// Failures are logged, never returned; an already-missing session is not a failure.
+func (r *runner) deleteSession(sid string) {
+	tmpl := os.Getenv("FACTORY_SESSION_DELETE_CMD")
+	if tmpl == "" {
+		tmpl = "opencode session delete {session}"
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "bash", "-c", strings.ReplaceAll(tmpl, "{session}", shellQuote(sid)))
+	cmd.Dir = r.root
+	cmd.Env = append(os.Environ(), "PATH="+r.exeDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	out, err := cmd.CombinedOutput()
+	if err == nil {
+		r.s.removeAgentSession(sid)
+		return
+	}
+	if ee, ok := err.(*exec.ExitError); ok && ee.ExitCode() == 1 && strings.Contains(strings.ToLower(string(out)), "not found") {
+		r.s.removeAgentSession(sid)
+		return
+	}
+	r.log("session cleanup %s: %v", sid, err)
 }
 
 func (r *runner) killAll() {
@@ -878,6 +930,12 @@ func (r *runner) mergeMessage(it Item) (string, string) {
 
 // recover repairs state left by an interrupted run: aborted rebases/merges, stray squashes, missing worktrees.
 func (r *runner) recover() {
+	if ids := r.s.agentSessions(); len(ids) > 0 {
+		for _, id := range ids {
+			r.deleteSession(id)
+		}
+		r.log("recover: deleted %d leftover agent session(s)", len(ids))
+	}
 	for _, it := range r.s.itemsWithStatus(inFlight) {
 		if it.Slot == 0 { // from an older factory version: move into a slot
 			legacy := featureWorktree(r.s, it)
