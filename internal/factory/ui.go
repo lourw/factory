@@ -1,6 +1,7 @@
 package factory
 
 import (
+	"fmt"
 	"os"
 	"regexp"
 	"strings"
@@ -42,6 +43,57 @@ func stMark(status string) string {
 		return mark[status]
 	}
 	return st(g.s, g.g)
+}
+
+// taskBar renders task progress as colored cells plus " n/m"; dropped tasks
+// are not counted, and more than 10 tasks show only the counts.
+func taskBar(ts []Task) string {
+	m, n := 0, 0
+	for _, t := range ts {
+		if t.Status == "dropped" {
+			continue
+		}
+		m++
+		if t.Status == "verified" {
+			n++
+		}
+	}
+	if m == 0 {
+		return "-"
+	}
+	if m > 10 {
+		return fmt.Sprintf("%d/%d", n, m)
+	}
+	var b strings.Builder
+	for _, t := range ts {
+		switch t.Status {
+		case "dropped":
+			continue
+		case "verified":
+			b.WriteString(st(tui.Green, "▰"))
+		case "built":
+			b.WriteString(st(tui.Yellow, "▰"))
+		case "failed", "blocked":
+			b.WriteString(st(tui.Red, "▰"))
+		default:
+			b.WriteString(st(tui.Gray, "▱"))
+		}
+	}
+	b.WriteString(fmt.Sprintf(" %d/%d", n, m))
+	return b.String()
+}
+
+var kindStyles = map[string]tui.Style{
+	"feat": tui.Cyan, "fix": tui.Red, "perf": tui.Magenta, "refactor": tui.Blue,
+}
+
+// stKind renders a kind in its color; unknown kinds are gray.
+func stKind(kind string) string {
+	s, ok := kindStyles[kind]
+	if !ok {
+		s = tui.Gray
+	}
+	return st(s, kind)
 }
 
 var logTSRe = regexp.MustCompile(`^\d\d:\d\d:\d\d `)

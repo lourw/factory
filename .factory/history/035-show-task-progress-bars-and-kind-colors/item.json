@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "id": 35,
+  "slug": "show-task-progress-bars-and-kind-colors",
+  "title": "Show task progress bars and kind colors on the styled board",
+  "kind": "feat",
+  "scope": "board",
+  "priority": 3,
+  "status": "merged",
+  "park_reason": "",
+  "base": "085d1d73eaadcaa64d4f56daeba34793cfe56438",
+  "created": 1796008154.4019396,
+  "updated": 1796059635.3544495,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Add taskBar and stKind and use them in renderBoardStyled",
+      "covers": "AC1,AC2",
+      "deps": "",
+      "status": "verified",
+      "sha": "deeadc1997ef71f9c6c1241602cc1abb994d6c03",
+      "note": "taskBar/stKind added and used in renderBoardStyled; focused tests and full gate (format, lint, test, build) pass.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 5,
+    "cost_usd": 0.20167459999999998,
+    "secs": 906.420979767,
+    "input_tokens": 18,
+    "output_tokens": 3647
+  },
+  "events": [
+    {
+      "ts": 1796008154.4037218,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796008154.4209619,
+      "kind": "doc",
+      "msg": "imported plan (1 tasks)"
+    },
+    {
+      "ts": 1796008174.064768,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796013876.8681679,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796013876.899947,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796013882.3323655,
+      "kind": "doc",
+      "msg": "wrote spec"
+    },
+    {
+      "ts": 1796058770.886063,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796058770.9034615,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/cmd_pm.go:30-35` → `internal/factory/cmd_pm.go:31-36`"
+    },
+    {
+      "ts": 1796058770.9120195,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:546-564` → `internal/factory/store.go:586-604`"
+    },
+    {
+      "ts": 1796059046.188562,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796059258.241995,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796059263.6747108,
+      "task": 1,
+      "kind": "commit",
+      "msg": "deeadc19 3 files changed, 113 insertions(+), 1 deletion(-)"
+    },
+    {
+      "ts": 1796059511.2533164,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796059517.3163655,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796059517.318718,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796059629.425176,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796059635.3556046,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

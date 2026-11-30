@@ -111,3 +111,59 @@ func TestCaptureStdout(t *testing.T) {
 		t.Errorf("captureStdout = %q", got)
 	}
 }
+
+func TestTaskBar(t *testing.T) {
+	withStyled(t, true)
+	ts := func(statuses ...string) []Task {
+		out := make([]Task, len(statuses))
+		for i, s := range statuses {
+			out[i] = Task{Status: s}
+		}
+		return out
+	}
+	got := taskBar(ts("verified", "built", "todo"))
+	if want := "▰▰▱ 1/3"; tui.Strip(got) != want {
+		t.Errorf("Strip = %q, want %q (got %q)", tui.Strip(got), want, got)
+	}
+	if !strings.Contains(got, "\x1b[32m▰") {
+		t.Errorf("missing green cell in %q", got)
+	}
+	if !strings.Contains(got, "\x1b[33m▰") {
+		t.Errorf("missing yellow cell in %q", got)
+	}
+	got = taskBar(ts("failed", "blocked"))
+	if want := "▰▰ 0/2"; tui.Strip(got) != want {
+		t.Errorf("Strip = %q, want %q (got %q)", tui.Strip(got), want, got)
+	}
+	if !strings.Contains(got, "\x1b[31m▰") {
+		t.Errorf("missing red cell in %q", got)
+	}
+	if got := taskBar(ts("verified", "dropped")); tui.Strip(got) != "▰ 1/1" {
+		t.Errorf("dropped skipped: Strip = %q, want %q", tui.Strip(got), "▰ 1/1")
+	}
+	if got := taskBar(nil); got != "-" {
+		t.Errorf("nil = %q, want %q", got, "-")
+	}
+	if got := taskBar(ts("dropped")); got != "-" {
+		t.Errorf("all dropped = %q, want %q", got, "-")
+	}
+	if got, want := taskBar(ts("todo", "todo", "todo", "todo", "todo", "todo", "todo", "todo", "todo", "todo", "todo")), "0/11"; tui.Strip(got) != want {
+		t.Errorf("11 tasks Strip = %q, want %q", tui.Strip(got), want)
+	}
+}
+
+func TestStKind(t *testing.T) {
+	withStyled(t, false)
+	if got := stKind("feat"); got != "feat" {
+		t.Errorf("plain = %q, want %q", got, "feat")
+	}
+	withStyled(t, true)
+	for kind, code := range map[string]string{
+		"feat": "\x1b[36m", "fix": "\x1b[31m", "perf": "\x1b[35m",
+		"refactor": "\x1b[34m", "docs": "\x1b[90m",
+	} {
+		if got := stKind(kind); !strings.Contains(got, code) {
+			t.Errorf("stKind(%q) = %q, want to contain %q", kind, got, code)
+		}
+	}
+}

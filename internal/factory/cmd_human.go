@@ -244,7 +244,11 @@ func renderBoardStyled(w io.Writer, s *Store, items []Item, sts []string, flat b
 		if flat {
 			cells = append(cells, stStatus(it.Status))
 		}
-		tb.Row(append(cells, progress(s.tasks(it)), kindScope(it), title)...)
+		kind := stKind(it.Kind)
+		if it.Scope != "" {
+			kind += st(tui.Gray, "("+it.Scope+")")
+		}
+		tb.Row(append(cells, taskBar(s.tasks(it)), kind, title)...)
 	}
 	table := func(group []Item) {
 		tb := tui.Table{Indent: "  ", MaxWidth: termCols()}
