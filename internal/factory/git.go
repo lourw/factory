@@ -304,31 +304,30 @@ func removeWorktree(root, path string) {
 
 // ---------------------------------------------------------------- land
 
-func cmdLand(a Args) {
-	s := cur()
-	if pid := activeRun(s.root); pid != 0 {
-		die("a factory run is active (pid %d); wait for it to finish", pid)
-	}
+// landFactory fast-forwards (or rebases, then fast-forwards) the main branch
+// to the factory branch, reporting progress through logf. It returns an error
+// instead of exiting, so other callers can land without dying on failure.
+func landFactory(s *Store, logf func(string, ...any)) error {
 	mb := mainBranch(s)
 	if !branchExists(s.root, integrationBranch) {
-		die("no `factory` branch yet (nothing has been merged)")
+		return fmt.Errorf("no `factory` branch yet (nothing has been merged)")
 	}
 	owners := worktreeOwners(s.root)
 	mainWT, mainOut := owners[mb]
 	if mainOut && !isClean(mainWT) {
-		die("%s is checked out in %s with uncommitted changes; commit or stash them first", mb, mainWT)
+		return fmt.Errorf("%s is checked out in %s with uncommitted changes; commit or stash them first", mb, mainWT)
 	}
 	f := git(s.root, "rev-parse", integrationBranch)
 	m := git(s.root, "rev-parse", mb)
 	if f == m {
-		fmt.Printf("%s is already at factory (%s)\n", mb, f[:8])
-		return
+		logf("%s is already at factory (%s)", mb, f[:8])
+		return nil
 	}
 	if !isAncestor(s.root, m, f) {
 		if owner, ok := owners[integrationBranch]; ok {
-			die("%s has diverged and factory must be rebased, but factory is checked out in %s; switch away from the factory branch first", mb, owner)
+			return fmt.Errorf("%s has diverged and factory must be rebased, but factory is checked out in %s; switch away from the factory branch first", mb, owner)
 		}
-		fmt.Printf("%s has diverged; rebasing factory onto it in a temporary worktree\n", mb)
+		logf("%s has diverged; rebasing factory onto it in a temporary worktree", mb)
 		tmp := integrationWorktree(s) // slot "int": same path as during runs, so caches stay valid
 		removeWorktree(s.root, tmp)
 		gitRun(s.root, "worktree", "prune")
@@ -337,32 +336,32 @@ func cmdLand(a Args) {
 		defer teardownLand(s, tmp)
 		if out, ok := gitRun(tmp, "rebase", "-q", mb); !ok {
 			gitRun(tmp, "rebase", "--abort")
-			die("rebasing factory onto %s hit conflicts (%s).\nRun `factory run` (the overseer resolves them in its pre-merge rebase) or rebase manually, then land again.", mb, firstLine(out))
+			return fmt.Errorf("rebasing factory onto %s hit conflicts (%s).\nRun `factory run` (the overseer resolves them in its pre-merge rebase) or rebase manually, then land again.", mb, firstLine(out))
 		}
 		if ok, summary := runSetup(s, tmp, 0); !ok {
-			die("setup failed in the rebased tree:\n%s", summary)
+			return fmt.Errorf("setup failed in the rebased tree:\n%s", summary)
 		}
 		ok, summary := runGate(s, tmp, 0, 0, nil)
-		fmt.Println(summary)
+		logf("%s", summary)
 		if !ok {
-			die("gate failed on factory rebased onto %s; not landing", mb)
+			return fmt.Errorf("gate failed on factory rebased onto %s; not landing", mb)
 		}
 		nf := git(tmp, "rev-parse", "HEAD")
 		git(s.root, "update-ref", "refs/heads/"+integrationBranch, nf, f)
 		f = nf
 		if s.cfg("tagging", "off") == "semver" {
-			syncTags(s, s.root, func(format string, a ...any) { fmt.Printf(format+"\n", a...) })
+			syncTags(s, s.root, logf)
 		}
 	}
 	n := git(s.root, "rev-list", "--count", m+".."+f)
 	if mainOut {
 		if out, ok := gitRun(mainWT, "merge", "--ff-only", "-q", integrationBranch); !ok {
-			die("fast-forward failed: %s", out)
+			return fmt.Errorf("fast-forward failed: %s", out)
 		}
 	} else {
 		git(s.root, "update-ref", "refs/heads/"+mb, f, m)
 	}
-	fmt.Printf("%s → %s (%s commit(s) landed)\n", mb, f[:8], n)
+	logf("%s → %s (%s commit(s) landed)", mb, f[:8], n)
 	dir := s.root
 	if mainOut {
 		dir = mainWT
@@ -375,7 +374,19 @@ func cmdLand(a Args) {
 			fmt.Fprintln(os.Stderr, warnLine(fmt.Sprintf("post_land failed: %v (land already happened)", err)))
 		}
 	}
+	return nil
+}
+
+func cmdLand(a Args) {
+	s := cur()
+	if pid := activeRun(s.root); pid != 0 {
+		die("a factory run is active (pid %d); wait for it to finish", pid)
+	}
+	if err := landFactory(s, func(format string, a ...any) { fmt.Printf(format+"\n", a...) }); err != nil {
+		die("%v", err)
+	}
 	if a.Bools["push"] {
+		mb := mainBranch(s)
 		remote := s.cfg("remote", "origin")
 		if out, ok := gitRun(s.root, "push", "--follow-tags", remote, mb); !ok {
 			die("git push %s %s failed: %s", remote, mb, out)

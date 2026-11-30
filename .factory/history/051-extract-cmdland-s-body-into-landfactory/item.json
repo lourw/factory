@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "id": 51,
+  "slug": "extract-cmdland-s-body-into-landfactory",
+  "title": "Extract cmdLand's body into landFactory returning an error",
+  "kind": "refactor",
+  "scope": "land",
+  "priority": 2,
+  "status": "merged",
+  "park_reason": "",
+  "base": "4dd8ea4f55f25b7129c023af285d7074616316ca",
+  "created": 1796015979.1131973,
+  "updated": 1796030681.9864042,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Move cmdLand's body into landFactory(s, logf) error in internal/factory/git.go",
+      "covers": "AC1,AC2",
+      "deps": "",
+      "status": "verified",
+      "sha": "322743d83d83d1e47f310d72f0faf9561dfc6b07",
+      "note": "landFactory(s, logf) error extracted from cmdLand; new land_test.go covers fast-forward and no-branch error; gate PASS.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 3,
+    "cost_usd": 0,
+    "secs": 780.664437967,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796015979.1146646,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796015979.1288748,
+      "kind": "doc",
+      "msg": "imported plan (1 tasks)"
+    },
+    {
+      "ts": 1796015979.1314535,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796015992.5425856,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796029901.0139225,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796030244.2855484,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796030255.569392,
+      "task": 1,
+      "kind": "commit",
+      "msg": "322743d8 2 files changed, 111 insertions(+), 18 deletions(-)"
+    },
+    {
+      "ts": 1796030518.2115088,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796030523.1979823,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796030523.2009163,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796030663.8289669,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796030681.9878006,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}
