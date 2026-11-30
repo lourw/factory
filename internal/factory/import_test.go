@@ -25,7 +25,10 @@ wire
 	if err != nil {
 		t.Fatal(err)
 	}
-	id := importPlan(s, p)
+	id, err := importPlan(s, p)
+	if err != nil {
+		t.Fatal(err)
+	}
 	it := s.item(fid(id))
 	if it.Title != "Rate limit API" || it.Kind != "fix" || it.Scope != "api" || it.Priority != 1 || it.Slug != "rate-limit-api" || it.Status != "backlog" {
 		t.Fatalf("item: %+v", it)
@@ -63,5 +66,33 @@ wire
 	check(s.db.QueryRow("SELECT count(*) FROM items").Scan(&n))
 	if n != 1 {
 		t.Fatalf("malformed files created items: %d", n)
+	}
+}
+
+func TestImportRequires(t *testing.T) {
+	s := newTestStore(t)
+	addItem(s, "Base")
+	p, err := parsePlan("title: Needs base\nrequires: 001\n=== spec\ns")
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := importPlan(s, p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if it := s.item(fid(id)); it.Requires != "1" {
+		t.Fatalf("requires: %q", it.Requires)
+	}
+	p, err = parsePlan("title: Needs ghost\nrequires: 42\n=== spec\ns")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := importPlan(s, p); err == nil {
+		t.Fatal("want error for unknown required item")
+	}
+	var n int
+	check(s.db.QueryRow("SELECT count(*) FROM items").Scan(&n))
+	if n != 2 {
+		t.Fatalf("failed import created an item: %d items", n)
 	}
 }

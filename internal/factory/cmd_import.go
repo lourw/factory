@@ -16,13 +16,14 @@ type plan struct {
 	title, kind, scope, slug string
 	prio                     int
 	spec                     string
+	requires                 string // raw `requires:` header value
 	tasks                    []planTask
 }
 
 var planTaskRe = regexp.MustCompile(`^=== T(\d+): (.+?)(?: \[covers ([^\]]+)\])?(?: \[deps ([^\]]+)\])?$`)
 var planDepRe = regexp.MustCompile(`^[Tt]?(\d+)$`)
 
-// parsePlan reads a one-file plan: header lines (title kind scope prio slug)
+// parsePlan reads a one-file plan: header lines (title kind scope prio slug requires)
 // until the first `=== ` line, then `=== spec` and `=== T<n>: ...` blocks.
 func parsePlan(src string) (plan, error) {
 	p := plan{kind: "feat", prio: 2}
@@ -56,8 +57,10 @@ func parsePlan(src string) (plan, error) {
 				return p, fmt.Errorf("prio must be 1-4")
 			}
 			p.prio = n
+		case "requires":
+			p.requires = v
 		default:
-			return p, fmt.Errorf("line %d: unknown header key %q (title kind scope prio slug)", i+1, k)
+			return p, fmt.Errorf("line %d: unknown header key %q (title kind scope prio slug requires)", i+1, k)
 		}
 	}
 	if p.title == "" {
@@ -115,9 +118,14 @@ func parsePlan(src string) (plan, error) {
 }
 
 // importPlan creates the item, spec, tasks and packets. p must come from parsePlan.
-func importPlan(s *Store, p plan) int {
-	r := s.exec("INSERT INTO items(slug,title,kind,scope,priority,status,created,updated) VALUES(?,?,?,?,?,?,?,?)",
-		p.slug, p.title, p.kind, p.scope, p.prio, "backlog", now(), now())
+// A bad `requires:` value returns an error before anything is created.
+func importPlan(s *Store, p plan) (int, error) {
+	req, err := parseRequires(s, 0, p.requires)
+	if err != nil {
+		return 0, err
+	}
+	r := s.exec("INSERT INTO items(slug,title,kind,scope,priority,status,requires,created,updated) VALUES(?,?,?,?,?,?,?,?,?)",
+		p.slug, p.title, p.kind, p.scope, p.prio, "backlog", req, now(), now())
 	id64, _ := r.LastInsertId()
 	id := int(id64)
 	s.event(id, "status", "backlog", 0)
@@ -134,7 +142,7 @@ func importPlan(s *Store, p plan) int {
 		}
 	}
 	s.event(id, "doc", fmt.Sprintf("imported plan (%d tasks)", len(p.tasks)), 0)
-	return id
+	return id, nil
 }
 
 func cmdImport(a Args) {
@@ -154,7 +162,10 @@ func cmdImport(a Args) {
 		die("import: %v", err)
 	}
 	s := cur()
-	id := importPlan(s, p)
+	id, err := importPlan(s, p)
+	if err != nil {
+		die("import: %v", err)
+	}
 	fmt.Printf("%s backlog  %s (%d tasks)\n", fid(id), p.title, len(p.tasks))
 	if a.Bools["ready"] {
 		it := s.item(fid(id))

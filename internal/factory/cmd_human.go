@@ -301,6 +301,13 @@ func cmdSet(a Args) {
 	if sc, ok := a.flag("scope"); ok {
 		s.exec("UPDATE items SET scope=? WHERE id=?", sc, it.ID)
 	}
+	if v, ok := a.flag("requires"); ok {
+		r, err := parseRequires(s, it.ID, v)
+		if err != nil {
+			die("%v", err)
+		}
+		s.exec("UPDATE items SET requires=?, updated=? WHERE id=?", r, now(), it.ID)
+	}
 	it = s.item(strconv.Itoa(it.ID))
 	fmt.Println(strings.TrimSpace(boardLine(s, it, true)))
 }

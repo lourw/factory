@@ -91,6 +91,18 @@ func (r *runner) log(format string, a ...any) {
 
 func tag(it Item) string { return fmt.Sprintf("[%s %s]", fid(it.ID), it.Slug) }
 
+// fids formats ids as "004, 006".
+func fids(ids []int) string {
+	out := make([]string, len(ids))
+	for i, id := range ids {
+		out[i] = fid(id)
+	}
+	return strings.Join(out, ", ")
+}
+
+// startable reports whether every item it requires has merged.
+func (r *runner) startable(it Item) bool { return len(r.s.unmetRequires(it)) == 0 }
+
 func (r *runner) reload(it Item) Item { return r.s.item(strconv.Itoa(it.ID)) }
 
 // ---------------------------------------------------------------- entry
@@ -175,6 +187,9 @@ func (r *runner) inFlightCount() int { return len(r.s.itemsWithStatus(inFlight))
 // activate moves ready features into building (worktree + setup) while under --features.
 func (r *runner) activate() {
 	for _, it := range r.s.itemsWithStatus([]string{"ready"}) {
+		if !r.startable(it) {
+			continue
+		}
 		if r.inFlightCount() >= r.features {
 			return
 		}
@@ -427,6 +442,10 @@ func (r *runner) dryRun() {
 	}
 	free := r.features - len(inflight)
 	for _, it := range r.s.itemsWithStatus([]string{"ready"}) {
+		if !r.startable(it) {
+			fmt.Printf("  %s ready     waits on %s\n", tag(it), fids(r.s.unmetRequires(it)))
+			continue
+		}
 		if free <= 0 {
 			fmt.Printf("  %s ready     waits for a feature slot\n", tag(it))
 			continue

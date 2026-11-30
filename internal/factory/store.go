@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -70,6 +71,7 @@ var (
 type Item struct {
 	ID, Priority, Slot                                            int
 	Slug, Title, Kind, Status, Base, Scope, ParkReason, MergedSha string
+	Requires                                                      string // comma-separated item ids, e.g. "4,6"
 	Created, Updated                                              float64
 }
 
@@ -173,6 +175,7 @@ func (s *Store) migrate() {
 		{"items", "scope", "TEXT DEFAULT ''"}, {"items", "park_reason", "TEXT DEFAULT ''"}, {"items", "merged_sha", "TEXT DEFAULT ''"},
 		{"items", "slot", "INTEGER DEFAULT 0"}, {"agent_runs", "tools", "TEXT DEFAULT ''"},
 		{"gate_runs", "tree", "TEXT DEFAULT ''"}, {"items", "rerun_from", "TEXT DEFAULT ''"},
+		{"items", "requires", "TEXT DEFAULT ''"},
 	} {
 		if !s.hasColumn(c[0], c[1]) {
 			s.exec("ALTER TABLE " + c[0] + " ADD COLUMN " + c[1] + " " + c[2])
@@ -271,15 +274,66 @@ func (s *Store) exec(q string, args ...any) sql.Result {
 // ---------------------------------------------------------------- items
 
 const itemCols = "id,slug,title,kind,priority,status,COALESCE(base,''),COALESCE(created,0),COALESCE(updated,0)," +
-	"COALESCE(scope,''),COALESCE(park_reason,''),COALESCE(merged_sha,''),COALESCE(slot,0)"
+	"COALESCE(scope,''),COALESCE(park_reason,''),COALESCE(merged_sha,''),COALESCE(slot,0),COALESCE(requires,'')"
 
 type scanner interface{ Scan(...any) error }
 
 func scanItem(r scanner) (Item, error) {
 	var it Item
 	err := r.Scan(&it.ID, &it.Slug, &it.Title, &it.Kind, &it.Priority, &it.Status, &it.Base, &it.Created, &it.Updated,
-		&it.Scope, &it.ParkReason, &it.MergedSha, &it.Slot)
+		&it.Scope, &it.ParkReason, &it.MergedSha, &it.Slot, &it.Requires)
 	return it, err
+}
+
+// parseRequires validates a list of required item ids ("4, 006" or "4 6"; "-" or "" clears)
+// and returns them sorted, deduped and comma-joined. Unknown ids and selfID are rejected.
+func parseRequires(s *Store, selfID int, v string) (string, error) {
+	v = strings.TrimSpace(v)
+	if v == "" || v == "-" {
+		return "", nil
+	}
+	seen := map[int]bool{}
+	var ids []int
+	for _, f := range strings.FieldsFunc(v, func(r rune) bool { return r == ',' || r == ' ' || r == '\t' }) {
+		n, err := strconv.Atoi(f)
+		if err != nil {
+			return "", fmt.Errorf("bad required item id %q", f)
+		}
+		if n == selfID {
+			return "", fmt.Errorf("item %d cannot require itself", n)
+		}
+		var one int
+		if s.db.QueryRow("SELECT 1 FROM items WHERE id=?", n).Scan(&one) != nil {
+			return "", fmt.Errorf("no item %d", n)
+		}
+		if !seen[n] {
+			seen[n] = true
+			ids = append(ids, n)
+		}
+	}
+	sort.Ints(ids)
+	out := make([]string, len(ids))
+	for i, n := range ids {
+		out[i] = strconv.Itoa(n)
+	}
+	return strings.Join(out, ","), nil
+}
+
+// unmetRequires returns the ids in it.Requires whose item is not merged, ascending.
+func (s *Store) unmetRequires(it Item) []int {
+	var unmet []int
+	for _, f := range strings.Split(it.Requires, ",") {
+		n, err := strconv.Atoi(strings.TrimSpace(f))
+		if err != nil {
+			continue
+		}
+		var st string
+		if s.db.QueryRow("SELECT status FROM items WHERE id=?", n).Scan(&st) != nil || st != "merged" {
+			unmet = append(unmet, n)
+		}
+	}
+	sort.Ints(unmet)
+	return unmet
 }
 
 func (s *Store) item(ref string) Item {
