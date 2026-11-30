@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "id": 62,
+  "slug": "have-the-judge-append-a-lesson-after-fix",
+  "title": "Have the judge append a lesson after fix rounds",
+  "kind": "feat",
+  "scope": "judge",
+  "priority": 3,
+  "status": "merged",
+  "park_reason": "",
+  "base": "f45e548c45480c04bcffedbdf3d1f8bab680b78b",
+  "created": 1796016073.4132612,
+  "updated": 1796068948.9457505,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Add a lessons section to briefJudge when tasks needed fixes",
+      "covers": "AC1,AC2",
+      "deps": "",
+      "status": "verified",
+      "sha": "29efe9181e36d2b919cc368a7c444b9355118236",
+      "note": "briefJudge gains a friction-gated Lessons section; TestBriefJudgeLessons covers both ACs; gate PASS.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 4,
+    "cost_usd": 0,
+    "secs": 1140.697850581,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796016073.4148352,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796016073.4362006,
+      "kind": "doc",
+      "msg": "imported plan (1 tasks)"
+    },
+    {
+      "ts": 1796016073.439269,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796067807.8162267,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796067807.8348339,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/cmd_retro.go:89-97` → `internal/factory/cmd_retro.go:109-117`"
+    },
+    {
+      "ts": 1796068239.3174412,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796068516.1959982,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796068522.2689888,
+      "task": 1,
+      "kind": "commit",
+      "msg": "29efe918 2 files changed, 42 insertions(+)"
+    },
+    {
+      "ts": 1796068786.219624,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796068793.6610885,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796068793.6635184,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796068930.8044672,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796068948.9469104,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

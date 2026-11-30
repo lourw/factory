@@ -525,10 +525,17 @@ func briefJudge(s *Store, it Item) string {
 		stat = strings.Join(append(append(lines[:35:35], "  ..."), lines[len(lines)-1]), "\n")
 	}
 	var ts []string
+	friction := false
 	for _, t := range s.tasks(it) {
 		line := fmt.Sprintf("- T%d %s | covers %s | %s | verify: %s", t.N, t.Title, orDash(t.Covers), t.Status, verdictLine(s.getDoc("verify", it.ID, t.N)))
 		if t.Fixes > 0 {
 			line += fmt.Sprintf(" | fix rounds: %d", t.Fixes)
+			friction = true
+		}
+		for _, l := range strings.Split(s.getDoc("verify", it.ID, t.N), "\n") {
+			if l = strings.TrimSpace(l); strings.HasPrefix(l, "- [blocking]") {
+				friction = true
+			}
 		}
 		if isIntegrationTask(t) {
 			line += " | integration (no AC)"
@@ -538,6 +545,17 @@ func briefJudge(s *Store, it Item) string {
 		}
 		ts = append(ts, line)
 	}
+	lessons := ""
+	if friction {
+		ls := stripComments(s.getDoc("lessons", 0, 0))
+		if ls == "" {
+			ls = "(none yet)"
+		}
+		lessons = section("Lessons", ls+"\n\n"+
+			"Some tasks needed fix rounds. If the findings show a project convention a future builder would trip on again "+
+			"(not a one-off slip, not already listed above), append ONE line:\n"+
+			"  factory write lessons --append <<'EOF'\n  - <convention, imperative, one line>\n  EOF\nOtherwise add nothing.")
+	}
 	return joinParts([]string{
 		fmt.Sprintf("# Judge brief: %s %s: %s", fid(it.ID), kindScope(it), it.Title),
 		"Budget: " + budgetFor(s).Reading,
@@ -545,6 +563,7 @@ func briefJudge(s *Store, it Item) string {
 		acBlock(s, it, ""),
 		section("Tasks", strings.Join(ts, "\n")),
 		optSection("Diffstat vs factory", stat),
+		lessons,
 		"## Your job\nDecide whether this feature is complete and safe to merge. Every AC must be satisfied by verified tasks. " +
 			fmt.Sprintf("Spot-check with `git diff %s...%s -- <file>` only where the summary leaves doubt; don't read the whole diff.", integrationBranch, branchName(it)),
 		fmt.Sprintf("## Commands\n- merge: write the squash-commit body (2-6 lines: what and why; the subject `%s: %s` is added for you):\n"+

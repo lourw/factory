@@ -87,6 +87,29 @@ func TestBriefGroom(t *testing.T) {
 	}
 }
 
+func TestBriefJudgeLessons(t *testing.T) {
+	s := newTestStore(t)
+	it := addItem(s, "Thing")
+	s.putDoc("spec", "## Acceptance criteria\n- **AC1**: x", it.ID, 0)
+	s.exec("INSERT INTO tasks(item_id,n,title,covers,status) VALUES(?,1,'t','AC1','verified')", it.ID)
+	s.putDoc("lessons", "- use t.TempDir", 0, 0)
+	if got := briefJudge(s, it); strings.Contains(got, "write lessons --append") {
+		t.Errorf("no-friction brief should have no lessons instruction:\n%s", got)
+	}
+	s.exec("UPDATE tasks SET fixes=1 WHERE item_id=? AND n=1", it.ID)
+	got := briefJudge(s, it)
+	for _, w := range []string{"write lessons --append", "use t.TempDir"} {
+		if !strings.Contains(got, w) {
+			t.Errorf("fix-round brief missing %q:\n%s", w, got)
+		}
+	}
+	s.exec("UPDATE tasks SET fixes=0 WHERE item_id=? AND n=1", it.ID)
+	s.putDoc("verify", "- [blocking] boom", it.ID, 1)
+	if got = briefJudge(s, it); !strings.Contains(got, "write lessons --append") {
+		t.Errorf("blocking-finding brief missing lessons instruction:\n%s", got)
+	}
+}
+
 func TestBriefGroomDecides(t *testing.T) {
 	s := newTestStore(t)
 	it := addItem(s, "Thing")
