@@ -40,6 +40,10 @@ func historyImportItems(s *Store, root string) (imported, skipped int, err error
 		if h.Status == "dropped" {
 			status = "dropped"
 		}
+		parked := h.Status == "parked" // parked is gone: import as ready, resuming its tasks below
+		if parked {
+			status = "ready"
+		}
 		if branch == "" {
 			// mainBranch dies when HEAD can't be resolved; only ask inside a git checkout.
 			if _, gerr := gitOut(s.root, "symbolic-ref", "--short", "HEAD"); gerr == nil {
@@ -59,12 +63,20 @@ func historyImportItems(s *Store, root string) (imported, skipped int, err error
 				_, err = tx.Exec(q, args...)
 			}
 		}
+		reason := h.ParkReason
+		if parked {
+			reason = ""
+		}
 		exec(`INSERT INTO items(id,slug,title,kind,scope,priority,status,base,created,updated,park_reason,merged_sha)
 		      VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`, h.ID, h.Slug, h.Title, h.Kind, h.Scope, h.Priority, status, h.Base,
-			h.Created, h.Updated, h.ParkReason, sha)
+			h.Created, h.Updated, reason, sha)
 		for _, t := range h.Tasks {
+			tStatus, fixes, note := t.Status, t.Fixes, t.Note
+			if parked && (tStatus == "blocked" || tStatus == "failed") {
+				tStatus, fixes, note = "todo", 0, ""
+			}
 			exec(`INSERT INTO tasks(item_id,n,title,covers,deps,status,sha,fixes,note,updated) VALUES(?,?,?,?,?,?,?,?,?,?)`,
-				h.ID, t.N, t.Title, t.Covers, t.Deps, t.Status, t.Sha, t.Fixes, t.Note, h.Updated)
+				h.ID, t.N, t.Title, t.Covers, t.Deps, tStatus, t.Sha, fixes, note, h.Updated)
 		}
 		for _, e := range h.Events {
 			exec("INSERT INTO events(ts,item_id,task_n,kind,msg) VALUES(?,?,?,?,?)", e.TS, h.ID, e.Task, e.Kind, e.Msg)

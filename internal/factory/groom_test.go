@@ -41,6 +41,30 @@ func TestNeedsYou(t *testing.T) {
 	}
 }
 
+func TestSetReadyResumesNeedsYou(t *testing.T) {
+	root := t.TempDir()
+	s := openStore(root, true)
+	it := addItem(s, "Resume me")
+	s.exec("UPDATE items SET status='building', rescopes=2 WHERE id=?", it.ID)
+	it = s.item(strconv.Itoa(it.ID))
+	s.needsYou(it, "y")
+	s.exec("INSERT INTO tasks(item_id,n,title,status,fixes,note) VALUES(?,1,'T1','blocked',1,'nope')", it.ID)
+	t.Chdir(root) // cmdSet opens its own store via findRoot() → cwd
+	cmdSet(parseArgs([]string{strconv.Itoa(it.ID), "--status", "ready"}, commands["set"].bools...))
+	got := s.item(strconv.Itoa(it.ID))
+	if got.Status != "ready" || got.ParkReason != "" || got.Rescopes != 0 {
+		t.Fatalf("item: status=%q park_reason=%q rescopes=%d, want ready / empty / 0", got.Status, got.ParkReason, got.Rescopes)
+	}
+	var st, note string
+	var fixes int
+	if err := s.db.QueryRow("SELECT status, fixes, note FROM tasks WHERE item_id=? AND n=1", it.ID).Scan(&st, &fixes, &note); err != nil {
+		t.Fatal(err)
+	}
+	if st != "todo" || fixes != 0 || note != "" {
+		t.Fatalf("T1: status=%q fixes=%d note=%q, want todo / 0 / empty", st, fixes, note)
+	}
+}
+
 func TestGroomCandidate(t *testing.T) {
 	s := newTestStore(t)
 	a := addItem(s, "Alpha")
@@ -126,7 +150,7 @@ func TestGroomCandidateRespectsFeatureLimit(t *testing.T) {
 	f1 := addItem(s, "Feature one")
 	f2 := addItem(s, "Feature two")
 	b := addItem(s, "Backlog")
-	s.exec("UPDATE items SET status='parked' WHERE id=?", f2.ID)
+	s.exec("UPDATE items SET status='merged' WHERE id=?", f2.ID)
 	r := newRunner(s, 2)
 	s.exec("UPDATE items SET status='building' WHERE id=?", f1.ID)
 	if it, ok := r.groomCandidate(); !ok || it.ID != b.ID {
@@ -136,7 +160,7 @@ func TestGroomCandidateRespectsFeatureLimit(t *testing.T) {
 	if _, ok := r.groomCandidate(); ok {
 		t.Fatal("want no candidate with every slot in flight")
 	}
-	s.exec("UPDATE items SET status='parked' WHERE id=?", f2.ID)
+	s.exec("UPDATE items SET status='merged' WHERE id=?", f2.ID)
 	r.running[b.ID] = "plan backlog"
 	if got := r.inFlightCount(); got != 2 {
 		t.Fatalf("inFlightCount = %d, want 2 (one feature + planner)", got)

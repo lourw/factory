@@ -46,6 +46,8 @@ refresh)
   printf 'DECISION: refreshed
 REASON: updated range
 ' ;;
+rescope)
+  printf 'DECISION: needs-human\nREASON: stub\n' ;;
 resolve)
   for f in $(git diff --name-only --diff-filter=U); do
     perl -i -ne 'print unless /^(<<<<<<< |=======$|>>>>>>> )/' "$f"; git add "$f"

@@ -21,7 +21,7 @@ func st(s tui.Style, text string) string {
 
 var statusStyles = map[string]tui.Style{
 	"backlog": tui.Gray, "ready": tui.Cyan, "building": tui.Yellow, "judging": tui.Magenta,
-	"merging": tui.Blue, "merged": tui.Green, "parked": tui.Red, "dropped": tui.Dim,
+	"merging": tui.Blue, "merged": tui.Green, "dropped": tui.Dim,
 }
 
 // stStatus renders an item status in its color.

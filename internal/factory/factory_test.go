@@ -497,10 +497,6 @@ func TestReadyAndStatusTransitions(t *testing.T) {
 	if st := s.item("1").Status; st != "building" {
 		t.Fatalf("task added during judging → building, got %s", st)
 	}
-	s.park(s.item("1"), "because")
-	if it := s.item("1"); it.Status != "parked" || it.ParkReason != "because" {
-		t.Fatalf("park: %+v", it)
-	}
 }
 
 func TestMigrateV1(t *testing.T) {
@@ -510,6 +506,28 @@ func TestMigrateV1(t *testing.T) {
 	s.migrate()
 	if a, b := s.item("1"), s.item("2"); a.Status != "ready" || a.Kind != "feat" || b.Status != "merged" || b.Kind != "fix" {
 		t.Fatalf("migration: %+v %+v", a, b)
+	}
+}
+
+func TestMigrateParkedToReady(t *testing.T) {
+	s := newTestStore(t)
+	s.exec("INSERT INTO items(id,slug,title,kind,status,park_reason) VALUES(9,'p','P','feat','parked','x')")
+	s.exec("INSERT INTO tasks(item_id,n,title,status,fixes,note) VALUES(9,1,'T1','blocked',2,'why')")
+	s.exec("INSERT INTO tasks(item_id,n,title,status,fixes,note) VALUES(9,2,'T2','failed',1,'boom')")
+	s.migrate()
+	it := s.item("9")
+	if it.Status != "ready" || it.ParkReason != "" {
+		t.Fatalf("item: status=%q park_reason=%q, want ready / empty", it.Status, it.ParkReason)
+	}
+	for _, n := range []int{1, 2} {
+		var st, note string
+		var fixes int
+		if err := s.db.QueryRow("SELECT status, fixes, note FROM tasks WHERE item_id=9 AND n=?", n).Scan(&st, &fixes, &note); err != nil {
+			t.Fatal(err)
+		}
+		if st != "todo" || fixes != 0 || note != "" {
+			t.Fatalf("task T%d: status=%q fixes=%d note=%q, want todo / 0 / empty", n, st, fixes, note)
+		}
 	}
 }
 

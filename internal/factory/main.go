@@ -144,9 +144,9 @@ var commands = map[string]command{
 	"attach":  {cmdAttach, nil, "human", "attach: follow the active run's log (Ctrl-C detaches; the run keeps going)"},
 	"land":    {cmdLand, []string{"push"}, "human", "land [--push]: fast-forward main to factory (rebases + gates first if main diverged), run post_land, then push main to `remote` if --push"},
 	"review":  {cmdReview, nil, "human", "review: per unlanded factory commit: subject, item, ACs, tasks/fix rounds, agent runs + cost, shortstat; then a total"},
-	"set":     {cmdSet, []string{"replan"}, "human", "set <item> [-p 1-4] [--title t] [--kind k] [--scope s] [--status s] [--requires 4,6|-] [--replan]: edit a feature (parked → --status ready resumes it)"},
+	"set":     {cmdSet, []string{"replan"}, "human", "set <item> [-p 1-4] [--title t] [--kind k] [--scope s] [--status s] [--requires 4,6|-] [--replan]: edit a feature (a needs-you item: --status ready resumes it)"},
 	"stats":   {cmdStats, []string{"all"}, "human", "stats [-a]: lead time, fix rounds, gate pass rates"},
-	"clean":   {cmdClean, []string{"parked"}, "human", "clean [--parked]: remove merged/dropped/orphan worktrees and branches, remap shifted packets, report stale ones"},
+	"clean":   {cmdClean, []string{"needs-you"}, "human", "clean [--needs-you]: remove merged/dropped/orphan worktrees and branches, remap shifted packets, report stale ones"},
 	"version": {cmdVersion, nil, "human", "version: print this build's version (git revision, +dirty for uncommitted builds)"},
 	// skill
 	"add":      {cmdAdd, nil, "skill", "add <title...> [--kind feat|fix|chore|refactor|perf|test|docs|build|ci] [--scope s] [-p 1-4] [--slug s]"},

@@ -213,7 +213,7 @@ func boardLine(s *Store, it Item, withStatus bool) string {
 	if n := s.staleCount(it); n > 0 {
 		line += fmt.Sprintf("  [stale:%d]", n)
 	}
-	if it.Status == "parked" && it.ParkReason != "" {
+	if it.ParkReason != "" {
 		line += "  (" + it.ParkReason + ")"
 	}
 	if nx := nextFor(s, it); nx != "-" {
@@ -230,7 +230,7 @@ func renderBoardStyled(w io.Writer, s *Store, items []Item, sts []string, flat b
 		if n := s.staleCount(it); n > 0 {
 			title += st(tui.Yellow, fmt.Sprintf(" [stale:%d]", n))
 		}
-		if it.Status == "parked" && it.ParkReason != "" {
+		if it.ParkReason != "" {
 			title += st(tui.Red, " ("+it.ParkReason+")")
 		}
 		cells := []string{st(tui.Bold, fid(it.ID)), fmt.Sprintf("p%d", it.Priority)}
@@ -400,14 +400,12 @@ func cmdSet(a Args) {
 		if !contains(statuses, st) {
 			die("bad status '%s' (one of: %s)", st, strings.Join(statuses, ", "))
 		}
-		if it.Status == "parked" && (st == "ready" || st == "building") {
-			// unpark: retry blocked/failed tasks from scratch; the next run gives it a slot and
-			// moves its parked worktree (or branch) back into that slot's path
+		if st == "ready" && strings.HasPrefix(it.ParkReason, "needs you:") {
+			// resume: retry blocked/failed tasks from scratch; the next run gives it a slot and
+			// moves its kept worktree (or branch) back into that slot's path
 			s.exec("UPDATE tasks SET status='todo', fixes=0, note='' WHERE item_id=? AND status IN ('blocked','failed')", it.ID)
-			s.exec("UPDATE items SET park_reason='' WHERE id=?", it.ID)
-			s.setStatus(it, "ready", "unparked")
-		} else if st == "parked" {
-			s.park(it, "manual")
+			s.exec("UPDATE items SET park_reason='', rescopes=0 WHERE id=?", it.ID)
+			s.setStatus(it, "ready", "resumed")
 		} else {
 			if st == "dropped" {
 				parkWorktree(s, it) // free the slot; `factory clean` removes the worktree
@@ -451,15 +449,15 @@ func isTTY() bool {
 }
 
 func cleanRemovedLine(wt, branch string) string {
-	return st(tui.Green, "removed") + fmt.Sprintf(" %s (parked; branch %s kept)\n", wt, branch)
+	return st(tui.Green, "removed") + fmt.Sprintf(" %s (needs-you; branch %s kept)\n", wt, branch)
 }
 
 func cleanKeptLine(wt string) string {
-	return st(tui.Gray, "kept") + fmt.Sprintf(" parked worktree %s\n", wt)
+	return st(tui.Gray, "kept") + fmt.Sprintf(" needs-you worktree %s\n", wt)
 }
 
 func cleanPrompt(id, title, reason string) string {
-	return st(tui.Bold, fmt.Sprintf("remove parked worktree %s %s (%s)? [y/N]", id, title, reason)) + " "
+	return st(tui.Bold, fmt.Sprintf("remove needs-you worktree %s %s (%s)? [y/N]", id, title, reason)) + " "
 }
 
 func cleanNeedLine() string {
@@ -476,14 +474,17 @@ func cmdClean(a Args) {
 		die("a factory run is active (pid %d); it cleans up on its own", pid)
 	}
 	removed := gc(s, false, false)
-	// parked worktrees: ask on a TTY (or remove all with --parked), keep otherwise
+	// needs-you worktrees: ask on a TTY (or remove all with --needs-you), keep otherwise
 	in := bufio.NewReader(os.Stdin)
-	for _, it := range s.itemsWithStatus([]string{"parked"}) {
+	for _, it := range s.itemsWithStatus([]string{"backlog"}) {
+		if !isNeedsYou(it) {
+			continue
+		}
 		wt := featureWorktree(s, it)
 		if !dirExists(wt) {
 			continue
 		}
-		remove := a.Bools["parked"]
+		remove := a.Bools["needs-you"]
 		if !remove && isTTY() {
 			fmt.Print(cleanPrompt(fid(it.ID), it.Title, orDash(it.ParkReason)))
 			ans, _ := in.ReadString('\n')
@@ -498,7 +499,7 @@ func cmdClean(a Args) {
 		}
 	}
 	gitRun(s.root, "worktree", "prune")
-	lines, need := staleReport(s, s.itemsWithStatus([]string{"backlog", "ready", "building", "parked"}))
+	lines, need := staleReport(s, s.itemsWithStatus([]string{"backlog", "ready", "building"}))
 	for _, l := range lines {
 		if strings.Contains(l, " fixed ") {
 			fmt.Println("packet " + l)

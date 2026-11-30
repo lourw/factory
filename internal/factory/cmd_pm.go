@@ -182,8 +182,8 @@ func showItem(s *Store, it Item, events int) {
 		base = " | base: " + it.Base[:min(10, len(it.Base))]
 	}
 	fmt.Printf("%s %s | p%d | branch: %s%s\n", st(tui.Gray, "status:"), stStatus(it.Status), it.Priority, branchName(it), base)
-	if it.Status == "parked" && it.ParkReason != "" {
-		fmt.Printf("%s %s\n", st(tui.Gray, "parked:"), st(tui.Red, it.ParkReason))
+	if it.ParkReason != "" {
+		fmt.Printf("%s %s\n", st(tui.Gray, "note:"), st(tui.Red, it.ParkReason))
 	}
 	if l := requiresLine(s, it); l != "" {
 		fmt.Println(l)

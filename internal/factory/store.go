@@ -44,9 +44,9 @@ CREATE TABLE IF NOT EXISTS running_jobs(id INTEGER PRIMARY KEY, item_id INTEGER,
 `
 
 var (
-	statuses     = []string{"backlog", "ready", "building", "judging", "merging", "merged", "parked", "dropped"}
+	statuses     = []string{"backlog", "ready", "building", "judging", "merging", "merged", "dropped"}
 	inFlight     = []string{"building", "judging", "merging"}
-	openStatuses = []string{"backlog", "ready", "building", "judging", "merging", "parked"}
+	openStatuses = []string{"backlog", "ready", "building", "judging", "merging"}
 	kinds        = []string{"feat", "fix", "chore", "refactor", "perf", "test", "docs", "build", "ci"}
 	nextStep     = map[string]string{
 		"backlog":  "finish it with /factory-feature, then `factory ready %d`",
@@ -55,7 +55,6 @@ var (
 		"judging":  "`factory run` (in progress)",
 		"merging":  "`factory run` (in progress)",
 		"merged":   "`factory review`, then `factory land`",
-		"parked":   "inspect the worktree (`factory show %d`), fix (or `/factory-feature refresh`), then `factory set %[1]d --status ready`",
 		"dropped":  "-",
 	}
 	taskStatuses = []string{"todo", "built", "failed", "verified", "blocked", "dropped"}
@@ -185,6 +184,9 @@ func (s *Store) migrate() {
 			s.exec("ALTER TABLE " + c[0] + " ADD COLUMN " + c[1] + " " + c[2])
 		}
 	}
+	// the parked status is gone: resume parked items, retrying their blocked/failed tasks
+	s.exec("UPDATE tasks SET status='todo', fixes=0, note='' WHERE status IN ('blocked','failed') AND item_id IN (SELECT id FROM items WHERE status='parked')")
+	s.exec("UPDATE items SET status='ready', park_reason='' WHERE status='parked'")
 	var v string
 	if s.db.QueryRow("SELECT value FROM meta WHERE key='schema'").Scan(&v) != nil || v < "2" {
 		// v1 statuses/kinds → v2
@@ -669,11 +671,10 @@ func (s *Store) rerunFrom(itemID int) string {
 	return v
 }
 
-// park parks an item and frees its slot: the worktree moves to parked-NNN-slug (see parkWorktree).
-func (s *Store) park(it Item, reason string) {
-	parkWorktree(s, it)
-	s.exec("UPDATE items SET park_reason=?, slot=0 WHERE id=?", reason, it.ID)
-	s.setStatus(it, "parked", reason)
+// isNeedsYou reports whether an item is waiting on a human: a backlog item whose
+// note starts with "needs you:".
+func isNeedsYou(it Item) bool {
+	return it.Status == "backlog" && strings.HasPrefix(it.ParkReason, "needs you:")
 }
 
 // needsYou frees an item's slot (worktree kept, see parkWorktree) and puts it back in

@@ -105,7 +105,7 @@ func retroDigest(s *Store, since float64) string {
 			section("Files changed", append([]string{last}, capped(lines[:len(lines)-1], 15)...))
 		}
 	}
-	section("Parks and findings", capped(parks, 10))
+	section("Needs-you and findings", capped(parks, 10))
 	section("Fix rounds", capped(fixes, 10))
 	m := "none"
 	if body := s.getDoc("map", 0, 0); body != "" {

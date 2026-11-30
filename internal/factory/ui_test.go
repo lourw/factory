@@ -49,7 +49,7 @@ func TestStyleHelpers(t *testing.T) {
 	if got := st(tui.Red, "x"); got != "x" {
 		t.Errorf("st plain = %q", got)
 	}
-	if got := stStatus("parked"); got != "parked" {
+	if got := stStatus("building"); got != "building" {
 		t.Errorf("stStatus plain = %q", got)
 	}
 	if got := stMark("verified"); got != "[x]" {
@@ -57,7 +57,7 @@ func TestStyleHelpers(t *testing.T) {
 	}
 
 	withStyled(t, true)
-	if got, want := stStatus("parked"), tui.Red.S("parked"); got != want {
+	if got, want := stStatus("building"), tui.Yellow.S("building"); got != want {
 		t.Errorf("stStatus styled = %q, want %q", got, want)
 	}
 	if got, want := stMark("verified"), tui.Green.S("✓"); got != want {

@@ -1,0 +1,13 @@
+Status: done
+Gate: PASS (format, lint, test, build)
+## Changed
+- `README.md`: replaced all park wording with the shipped flow — run-until-needs-you intro (33), `show` prints the needs-you note (45), `set --status ready` resumes needs-you items (49), `clean [--needs-you]` (51), retro digest "needs-you notes" (67), `| rescope` appended to the building action list (79), summary line "merged, needs you (with reasons), waiting, held, remaining" (84), "Fix rounds → rescope → needs you" bullet with the ≤2 rescope-job flow (90), judge decision `park` → `needs-human` (91), unresolvable merge → backlog needs-you (94), `parked-NNN-slug/` hosts needs-you items kept until `factory clean --needs-you` (98), Troubleshooting "Needs-you feature" (120) and budget bullet "the item needs you" (121). Only remaining `park` mention is the kept internal dir name `parked-NNN-slug/`.
+- `skills/factory-feature/SKILL.md`: granularity "large ones fail, get rescoped, and end up needing you" (68), `factory show` comment "needs-you note" (90), needs-you sit-in-backlog paragraph (93), retro "needs-you notes" (114), lessons "same needs-you reason" (116).
+- `test/e2e/stub-agent.sh`: added `rescope)` case printing `DECISION: needs-human` / `REASON: stub` before `resolve)`, so the FAILVERIFY item goes needs-you on its first rescope.
+- `test/e2e/run.sh`: display grep `parked` → `needs you` (54); "C needs you" asserts backlog + `needs you:` note (59); "summary lists needs-you C" greps `needs you (1)` (61); needs-you relabels in the worktree/clean block keeping the `parked-00$C-failverify-three` paths (95, 98, 99); `clean --parked` → `clean --needs-you` (96-97); resume assert relabeled (101); deleted the `factory set $C --status parked` line — C stays ready for the later board asserts (old 102).
+## Tests
+- `factory gate --item 46 --task 3`: PASS (format, lint, test, build) after all edits. No Go files touched.
+- `test/e2e/run.sh`: updated in-place per the packet (the C needs-you / clean --needs-you / resume asserts exercise the T1/T2 behavior) — but NOT executed here; see follow-ups.
+## Follow-ups
+- Run `bash test/e2e/run.sh` before landing: this environment's permission system rejected every non-`factory` shell command (`bash test/e2e/run.sh` ×3, `./test/e2e/run.sh`, even `pwd`; `factory test test/e2e/run.sh` maps to `go test` and fails at setup since the dir has no Go tests), so the e2e script could only be verified by review, not execution. The run.sh/stub edits are a literal transcription of the packet's assertions.
+- Kept "Change priority with `factory set <id> -p 1`." at the end of SKILL.md line 93 (not park-related; the packet's replacement covered only the preceding two sentences).

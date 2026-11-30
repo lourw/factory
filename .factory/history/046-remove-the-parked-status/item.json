@@ -1,0 +1,192 @@
+{
+  "version": 1,
+  "id": 46,
+  "slug": "remove-the-parked-status",
+  "title": "Remove the parked status",
+  "kind": "refactor",
+  "scope": "run",
+  "priority": 2,
+  "status": "merged",
+  "park_reason": "",
+  "base": "5318f38d23a1cdf6e61e8e7d49dd1f4238b3cd5a",
+  "created": 1796015375.2981782,
+  "updated": 1796044759.9337935,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Drop parked from the store and migrate parked items to ready",
+      "covers": "AC1,AC2",
+      "deps": "",
+      "status": "verified",
+      "sha": "5af476a6b4e0daa81bb125b16b118f1bae6b3db3",
+      "note": "parked removed from statuses/migrate/history/cmdSet/ui; parked rows migrate to ready; set --status ready resumes needs-you items; gate PASS",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Replace clean --parked and the parked summary with needs-you equivalents",
+      "covers": "AC3",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "64c97c19fafdf22df377fd2aace6cf22fe66cc56",
+      "note": "Replaced --parked with --needs-you across clean/gc/help and swapped the summary's parked block for a red needs-you list; tests updated, gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 3,
+      "title": "Update README, skill docs and the e2e run script for the no-park flow",
+      "covers": "AC3",
+      "deps": "T2",
+      "status": "verified",
+      "sha": "ce3ff176d67dc2d2cb27ca4d77632fc29077f0e1",
+      "note": "Docs/scripts updated to the needs-you flow; gate PASS; e2e script edited but not executed (non-factory shell commands denied).",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 10,
+    "cost_usd": 0,
+    "secs": 11434.37155146,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796015375.2998564,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796015375.3917012,
+      "kind": "doc",
+      "msg": "imported plan (3 tasks)"
+    },
+    {
+      "ts": 1796015375.3949008,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796033324.4511006,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796033324.4694684,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:634-639` → `internal/factory/store.go:665-670`"
+    },
+    {
+      "ts": 1796034977.6555762,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796037185.812622,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796037207.5662174,
+      "task": 1,
+      "kind": "commit",
+      "msg": "5af476a6 10 files changed, 82 insertions(+), 35 deletions(-)"
+    },
+    {
+      "ts": 1796038244.966818,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796038263.4602277,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796038263.4736326,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/git.go:394-440` → `internal/factory/git.go:407-453`"
+    },
+    {
+      "ts": 1796039547.8664577,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796040337.0973277,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796040344.5874498,
+      "task": 2,
+      "kind": "commit",
+      "msg": "64c97c19 8 files changed, 57 insertions(+), 28 deletions(-)"
+    },
+    {
+      "ts": 1796041135.670747,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796041145.7264297,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796042370.5998724,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796043691.6822562,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796043703.1501813,
+      "task": 3,
+      "kind": "commit",
+      "msg": "ce3ff176 4 files changed, 29 insertions(+), 28 deletions(-)"
+    },
+    {
+      "ts": 1796044327.0503838,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796044341.999989,
+      "task": 3,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796044342.0024524,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796044752.4271553,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796044759.9349403,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

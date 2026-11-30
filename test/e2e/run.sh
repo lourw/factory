@@ -51,14 +51,14 @@ MAIN1=$(git rev-parse main)
 
 echo "== run 2 (resume)"
 factory run --slots 2 > $SP/run2.out 2>&1; echo "exit=$?"
-grep -E 'conflict|parked|rebas|squashed|merged|remaining' $SP/run2.out | head -20
+grep -E 'conflict|needs you|rebas|squashed|merged|remaining' $SP/run2.out | head -20
 assert "A merged" "factory show $A | grep -q 'status: merged'"
 assert "B merged (after conflict resolve)" "factory show $B | grep -q 'status: merged'"
 assert "conflict was resolved by overseer" "grep -q 'conflicts resolved' $SP/run2.out"
 assert "plan job ran for B" "grep -qE '\[00$B [a-z-]+\] plan' $SP/run1.out $SP/run2.out"
-assert "C parked" "factory show $C | grep -q 'status: parked'"
+assert "C needs you" "factory show $C | grep -q 'status: backlog' && factory show $C | grep -q 'needs you:'"
 assert "C keeps worktree" "factory show $C | grep -q '^worktree:'"
-assert "summary lists parked C" "grep -q 'parked (1)' $SP/run2.out"
+assert "summary lists needs-you C" "grep -q 'needs you (1)' $SP/run2.out"
 assert "main untouched by run 2" '[ "$(git rev-parse main)" = "$MAIN1" ]'
 assert "factory contains main's new commit" "git merge-base --is-ancestor main factory"
 echo "-- factory log"; git log --format='%s' main..factory
@@ -92,14 +92,13 @@ assert "land kept the diverged main commit" "git log --format=%s main | grep -qx
 assert "land rebased + gated, temp worktree gone" "! git worktree list | grep -q _factory"
 assert "checkout updated by land" "grep -q 'item $B' shared.txt"
 
-assert "parked worktree moved out of its slot" "[ -d $WT/parked-00$C-failverify-three ] && [ ! -d $WT/slot-1 ] && [ ! -d $WT/slot-2 ]"
-echo "== clean --parked"
-factory clean --parked
-assert "parked worktree removed" "[ ! -d $WT/parked-00$C-failverify-three ]"
-assert "parked branch kept" "git show-ref --verify --quiet refs/heads/factory-wip/00$C-failverify-three"
+assert "needs-you worktree moved out of its slot" "[ -d $WT/parked-00$C-failverify-three ] && [ ! -d $WT/slot-1 ] && [ ! -d $WT/slot-2 ]"
+echo "== clean --needs-you"
+factory clean --needs-you
+assert "needs-you worktree removed" "[ ! -d $WT/parked-00$C-failverify-three ]"
+assert "needs-you branch kept" "git show-ref --verify --quiet refs/heads/factory-wip/00$C-failverify-three"
 factory set $C --status ready >/dev/null
-assert "set --status ready unparks (back to the queue; next run gives it a slot)" "factory show $C | grep -q 'status: ready'"
-factory set $C --status parked >/dev/null
+assert "set --status ready resumes it (back to the queue; next run gives it a slot)" "factory show $C | grep -q 'status: ready'"
 
 echo "== bug ready check + help groups"
 bid=$(factory add "Fix crash on empty list" --kind fix | cut -c1-3); bid=$((10#$bid))

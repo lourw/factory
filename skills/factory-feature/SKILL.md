@@ -65,7 +65,7 @@ EOF
 - **Quick mode:** task blocks with no body, titles written as strong hints (area, files, pattern). The overseer writes the packets.
 
 ### Granularity (default: split)
-Small units build reliably; large ones park. Break work down as far as it goes:
+Small units build reliably; large ones fail, get rescoped, and end up needing you. Break work down as far as it goes:
 - **One concern per task**: one function, type or file plus its test. If the title needs "and", or the task could fail for two unrelated reasons, split it.
 - **Small features**: 1–2 tasks per item, 3 at most. Bigger requests become several items, each a shippable slice with its own spec, ACs and commit (e.g. "shared helper", then one item per command that uses it).
 - **Layer it**: foundation items (new package or helper) first; each consumer gets its own item and declares its prerequisites with `requires: <ids>` in the import header (or `factory set <id> --requires 4,6` for an existing item). `--ready` every fully planned item; `factory run` starts each one once its requirements merge, including later in the same run.
@@ -87,10 +87,10 @@ If `--ready` complained, the item still exists: fix it with `write spec|task <id
 ## Checking the queue
 ```sh
 factory board          # health header + features by status, each with its next step (--kind fix for bugs)
-factory show 4         # one feature: tasks, worktree, recent events, park reason
+factory show 4         # one feature: tasks, worktree, recent events, needs-you note
 factory stale          # packets whose referenced code changed since they were written
 ```
-Parked features keep their worktree for inspection. After fixing the cause (often a refresh, below), resume with `factory set <id> --status ready`. Change priority with `factory set <id> -p 1`.
+Needs-you items sit in backlog with their worktree kept for inspection. Fix the cause (often a refresh, below), then `factory set <id> --status ready`. Change priority with `factory set <id> -p 1`.
 
 ## Refresh mode (stale packets)
 When other features merge, the code a packet points at can move or change.
@@ -111,7 +111,7 @@ When the user asks to init or set up the factory for this repo:
 
 ## Retro mode (keep the map and lessons current)
 Run it when the user asks for a retro, or when `factory board` shows `map stale (N merged since)`.
-1. `factory internal retro`: what merged since the map was saved (diff stat, park reasons, verify findings, fix rounds, map size).
+1. `factory internal retro`: what merged since the map was saved (diff stat, needs-you notes, verify findings, fix rounds, map size).
 2. Rewrite only the map sections the digest shows changed; keep what's still true. Save with `factory write map` (120 lines or fewer).
-3. Add 1-3 lessons only for friction that recurred (same park reason or finding across items): `factory write lessons --append`.
+3. Add 1-3 lessons only for friction that recurred (same needs-you reason or finding across items): `factory write lessons --append`.
 4. Report what changed in the map and which lessons you added (or that none were needed).

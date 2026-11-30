@@ -291,7 +291,7 @@ func cmdStale(a Args) {
 		if ref := a.pos(0); ref != "" && !a.Bools["all"] {
 			items = []Item{p.s.item(ref)}
 		} else {
-			items = p.s.itemsWithStatus([]string{"backlog", "ready", "building", "parked"})
+			items = p.s.itemsWithStatus([]string{"backlog", "ready", "building"})
 		}
 		lines, need := staleReport(p.s, items)
 		if a.Bools["all"] {

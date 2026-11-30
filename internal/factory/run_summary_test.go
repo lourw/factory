@@ -49,3 +49,19 @@ func TestSummaryStyled(t *testing.T) {
 		t.Errorf("log file missing merged header:\n%s", b)
 	}
 }
+
+func TestSummaryNeedsYou(t *testing.T) {
+	r := newRunner(newTestStore(t), 1)
+	it := addItem(r.s, "Boom")
+	r.s.needsYou(it, "boom")
+	out := captureStdout(t, r.summary)
+	if !strings.Contains(out, "needs you (1):") {
+		t.Errorf("plain output missing needs-you section:\n%s", out)
+	}
+	if !strings.Contains(out, "Boom, needs you: boom") {
+		t.Errorf("plain output missing needs-you item line:\n%s", out)
+	}
+	if strings.Contains(out, "parked (") {
+		t.Errorf("plain output still has a parked section:\n%s", out)
+	}
+}

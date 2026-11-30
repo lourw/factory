@@ -59,14 +59,12 @@ func parkedPath(s *Store, it Item) string {
 }
 
 // featureWorktree is where an item's worktree is: its slot path while in flight,
-// parked-NNN-slug while parked, else the legacy NNN-slug path.
+// parked-NNN-slug while needs-you, else the legacy NNN-slug path.
 func featureWorktree(s *Store, it Item) string {
 	switch {
 	case it.Slot > 0:
 		return slotPath(s, it.Slot)
-	case it.Status == "parked":
-		return parkedPath(s, it)
-	case it.Slot == 0 && it.Status == "backlog" && strings.HasPrefix(it.ParkReason, "needs you:"):
+	case isNeedsYou(it):
 		return parkedPath(s, it)
 	}
 	return filepath.Join(worktreesBase(s), featureDirName(it))
@@ -418,9 +416,9 @@ func teardownLand(s *Store, tmp string) {
 
 var dirIDRe = regexp.MustCompile(`^(\d{3,})-`)
 
-// gc removes worktrees of merged/dropped (and optionally parked) items plus unknown dirs.
+// gc removes worktrees of merged/dropped (and optionally needs-you) items plus unknown dirs.
 // Returns the number of worktrees removed.
-func gc(s *Store, parked bool, quiet bool) int {
+func gc(s *Store, needsYou bool, quiet bool) int {
 	base := worktreesBase(s)
 	entries, _ := os.ReadDir(base)
 	removed := 0
@@ -452,10 +450,10 @@ func gc(s *Store, parked bool, quiet bool) int {
 				reason = "unknown"
 			case it.Status == "merged" || it.Status == "dropped":
 				reason = it.Status
-			case it.Status == "parked" && parked:
-				reason = "parked"
-			case it.Status == "parked" || it.Status == "ready":
-				continue // parked, or unparked and waiting for a slot: keep for inspection/resume
+			case isNeedsYou(*it) && needsYou:
+				reason = "needs-you"
+			case isNeedsYou(*it) || it.Status == "ready":
+				continue // needs-you, or waiting for a slot: keep for inspection/resume
 			case it.Slot > 0:
 				reason = "superseded by its slot worktree"
 			default:
@@ -499,6 +497,6 @@ func gc(s *Store, parked bool, quiet bool) int {
 
 func cmdGC(a Args) {
 	s := cur()
-	n := gc(s, a.Bools["parked"], false)
+	n := gc(s, a.Bools["needs-you"], false)
 	fmt.Printf("gc: %d worktree(s) removed\n", n)
 }

@@ -1475,9 +1475,15 @@ func (r *runner) summary() {
 			r.log("  %s %s: %s", fid(it.ID), it.Title, strings.TrimSpace(strings.TrimPrefix(it.ParkReason, "planner:")))
 		}
 	}
-	if parked := r.s.itemsWithStatus([]string{"parked"}); len(parked) > 0 {
-		r.log("%s", st(tui.Red, fmt.Sprintf("parked (%d):", len(parked))))
-		for _, it := range parked {
+	var you []Item
+	for _, it := range r.s.itemsWithStatus([]string{"backlog"}) {
+		if isNeedsYou(it) {
+			you = append(you, it)
+		}
+	}
+	if len(you) > 0 {
+		r.log("%s", st(tui.Red, fmt.Sprintf("needs you (%d):", len(you))))
+		for _, it := range you {
 			r.log("  %s", st(tui.Red, fmt.Sprintf("%s %s: %s, %s", fid(it.ID), kindScope(it), it.Title, orDash(it.ParkReason))))
 		}
 	}
