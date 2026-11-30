@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "id": 40,
+  "slug": "teach-the-factory-feature-skill-to-decla",
+  "title": "Teach the factory-feature skill to declare requires and ready everything",
+  "kind": "docs",
+  "scope": "skill",
+  "priority": 2,
+  "status": "merged",
+  "park_reason": "",
+  "base": "a578d0a47fa1c8b57149785371926a7f0a6fff57",
+  "created": 1796008368.9561725,
+  "updated": 1796023265.561869,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Update SKILL.md and README for requires",
+      "covers": "AC1,AC2",
+      "deps": "",
+      "status": "verified",
+      "sha": "fc50a36cb8babd76c8bbafe37c806e3cbc23e26b",
+      "note": "Docs teach `requires:` + ready-everything (SKILL.md, README); test extended; gate PASS (format, lint, test, build).",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 5,
+    "cost_usd": 0.17278300000000002,
+    "secs": 1023.8371629009999,
+    "input_tokens": 12,
+    "output_tokens": 2527
+  },
+  "events": [
+    {
+      "ts": 1796008368.9574432,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796008368.9758036,
+      "kind": "doc",
+      "msg": "imported plan (1 tasks)"
+    },
+    {
+      "ts": 1796013784.184373,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/factory_test.go:57-74` → `internal/factory/factory_test.go:74-91`"
+    },
+    {
+      "ts": 1796013806.1109433,
+      "kind": "doc",
+      "msg": "wrote spec"
+    },
+    {
+      "ts": 1796013806.142193,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796013806.1658237,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796016026.2334964,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/main.go:145` → `internal/factory/main.go:146`"
+    },
+    {
+      "ts": 1796022272.9490304,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796022651.971945,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796022947.6314905,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796022959.846667,
+      "task": 1,
+      "kind": "commit",
+      "msg": "fc50a36c 3 files changed, 10 insertions(+), 6 deletions(-)"
+    },
+    {
+      "ts": 1796023131.622103,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796023139.4127133,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796023139.4150364,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796023252.9734848,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796023265.5633004,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "id": 48,
+  "slug": "force-stage-committed-history-under-an-i",
+  "title": "Force-stage committed history under an ignored .factory dir",
+  "kind": "fix",
+  "scope": "history",
+  "priority": 2,
+  "status": "merged",
+  "park_reason": "",
+  "base": "dbd15216d0c4a291f6227b2ff36196691cde43e2",
+  "created": 1796015944.5392752,
+  "updated": 1796028806.5597029,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Force-add history in stageHistory with a regression test in history_stage_test.go",
+      "covers": "AC1,AC2",
+      "deps": "",
+      "status": "verified",
+      "sha": "465f87098800ab988c7541afcb6dacd02d7443a6",
+      "note": "stageHistory now uses `git add -f`; regression test fails before / passes after; gate PASS (format, lint, test, build).",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Warn in factory init when the root .gitignore ignores the whole .factory dir",
+      "covers": "AC3",
+      "deps": "",
+      "status": "verified",
+      "sha": "58c546c36dbef66c3fb860e03d06857edc18e85e",
+      "note": "factoryIgnoreWarning added in cmd_pm.go + printed in cmdInit; TestFactoryIgnoreWarning passes; gate PASS (format, lint, test, build); repo .gitignore fixed.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 5,
+    "cost_usd": 0,
+    "secs": 1404.790407552,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796015944.5406785,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796015944.5661716,
+      "kind": "doc",
+      "msg": "imported plan (2 tasks)"
+    },
+    {
+      "ts": 1796015944.5686674,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796027401.2456126,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796027401.258562,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:1077-1094` → `internal/factory/run.go:1246-1263`"
+    },
+    {
+      "ts": 1796027546.701806,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796027549.738778,
+      "task": 1,
+      "kind": "commit",
+      "msg": "465f8709 2 files changed, 38 insertions(+), 1 deletion(-)"
+    },
+    {
+      "ts": 1796028024.3362124,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796028034.242469,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796028034.2528026,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/cmd_pm.go:41-83` → `internal/factory/cmd_pm.go:42-84`"
+    },
+    {
+      "ts": 1796028407.0367599,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796028422.9269915,
+      "task": 2,
+      "kind": "commit",
+      "msg": "58c546c3 3 files changed, 68 insertions(+), 1 deletion(-)"
+    },
+    {
+      "ts": 1796028603.704224,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796028611.753479,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796028611.7564797,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796028774.5023801,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796028806.5608165,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

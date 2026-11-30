@@ -1,0 +1,204 @@
+{
+  "version": 1,
+  "id": 54,
+  "slug": "keep-a-failing-job-from-killing-the-whol",
+  "title": "Keep a failing job from killing the whole run",
+  "kind": "fix",
+  "scope": "run",
+  "priority": 1,
+  "status": "merged",
+  "park_reason": "",
+  "base": "13df82e2e70205f091ccae5dbf3930af51d11527",
+  "created": 1796016005.8355637,
+  "updated": 1796023073.4029324,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Make die panic and recover it in run job goroutines",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "fdf7dea31d7bc15f3b025e752f9f28c3beaab0d6",
+      "note": "die now panics dieError; Main recovers to stderr+exit 1, run jobs recover + log \"job crashed\"; regression test passes, gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Skip an item for the rest of the run after two job crashes",
+      "covers": "AC2",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "92b20c38d1f1c25580b52b707b4c31953b7afa93",
+      "note": "Items are skipped for the rest of the run after 2 job crashes (crashes map + crashedOut gating in launch); TestRunJobCrashLimit added, gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 3,
+      "title": "Kill agents and run cleanup when the run's main goroutine dies",
+      "covers": "AC3",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "8fd30f1fddc4b7404e2e187b275da63896e168cd",
+      "note": "stopOnDie kills agent groups and re-panics on cmdRun's goroutine; handleDie uses dieOut/exitFn seams; both new tests pass, gate PASS.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 9,
+    "cost_usd": 0,
+    "secs": 5313.560235589,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796016005.8370316,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796016005.903958,
+      "kind": "doc",
+      "msg": "imported plan (3 tasks)"
+    },
+    {
+      "ts": 1796016005.9067104,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796017758.8954422,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796017758.9101102,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:354-396` → `internal/factory/run.go:358-400`"
+    },
+    {
+      "ts": 1796018105.3283806,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796018118.2381861,
+      "task": 1,
+      "kind": "commit",
+      "msg": "fdf7dea3 4 files changed, 72 insertions(+), 7 deletions(-)"
+    },
+    {
+      "ts": 1796018710.5505283,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796018719.4303432,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796018719.4523637,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:354-366` → `internal/factory/run.go:358-370`"
+    },
+    {
+      "ts": 1796019672.456926,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796019942.8225095,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796019951.007896,
+      "task": 2,
+      "kind": "commit",
+      "msg": "92b20c38 2 files changed, 55 insertions(+), 2 deletions(-)"
+    },
+    {
+      "ts": 1796020289.4850934,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796020311.3796613,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796020327.6917388,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796020327.7057805,
+      "task": 3,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:740-749` → `internal/factory/run.go:744-753`"
+    },
+    {
+      "ts": 1796020327.7165747,
+      "task": 3,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:631-651` → `internal/factory/run.go:635-655`"
+    },
+    {
+      "ts": 1796021188.696769,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796022067.2574089,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796022084.8973427,
+      "task": 3,
+      "kind": "commit",
+      "msg": "8fd30f1f 3 files changed, 78 insertions(+), 2 deletions(-)"
+    },
+    {
+      "ts": 1796022745.9836876,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796022755.3001223,
+      "task": 3,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796022755.3026342,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796023064.2566814,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796023073.404098,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

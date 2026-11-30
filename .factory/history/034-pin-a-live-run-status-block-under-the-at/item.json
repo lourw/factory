@@ -1,0 +1,175 @@
+{
+  "version": 1,
+  "id": 34,
+  "slug": "pin-a-live-run-status-block-under-the-at",
+  "title": "Pin a live run status block under the attached log",
+  "kind": "feat",
+  "scope": "cli",
+  "priority": 2,
+  "status": "merged",
+  "park_reason": "",
+  "base": "f7356422418200092284e4b3550047e50603b0a6",
+  "created": 1796008139.6920063,
+  "updated": 1796022272.873824,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Add runStatusLines and fmtElapsed in internal/factory/runstatus.go",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "42c60cb95058ea76710b852cacebc1d0d1596a82",
+      "note": "New runstatus.go renders the attach status block (header + spinner job lines / idle); TestRunStatusLines passes, gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Drive a tui.Live block from the attach follower",
+      "covers": "AC2",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "aeabc39ddbfc5d500e99c30de09f397a5d9f3f9c",
+      "note": "attachOut(s, pid) streams styled logs through tui.Live with a 1s runStatusLines block, cleared on return/detach; TestAttachOutLive passes, gate PASS.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 6,
+    "cost_usd": 0.2064818,
+    "secs": 1849.799451269,
+    "input_tokens": 18,
+    "output_tokens": 3745
+  },
+  "events": [
+    {
+      "ts": 1796008139.693621,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796008139.7235198,
+      "kind": "doc",
+      "msg": "imported plan (2 tasks)"
+    },
+    {
+      "ts": 1796013702.3412662,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:92` → `internal/factory/run.go:107`"
+    },
+    {
+      "ts": 1796013732.7675414,
+      "kind": "doc",
+      "msg": "wrote spec"
+    },
+    {
+      "ts": 1796013732.8069358,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796013732.8373625,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796016026.1785667,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:107` → `internal/factory/run.go:106`"
+    },
+    {
+      "ts": 1796016026.1857133,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:170-171` → `internal/factory/run.go:172-173`"
+    },
+    {
+      "ts": 1796016026.1930637,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:225-257` → `internal/factory/run.go:227-259`"
+    },
+    {
+      "ts": 1796020464.6365836,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796020464.6567836,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:172-173` → `internal/factory/run.go:176-177`"
+    },
+    {
+      "ts": 1796020464.6636019,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:227-259` → `internal/factory/run.go:231-263`"
+    },
+    {
+      "ts": 1796020635.062346,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796020640.4857194,
+      "task": 1,
+      "kind": "commit",
+      "msg": "42c60cb9 2 files changed, 75 insertions(+)"
+    },
+    {
+      "ts": 1796020872.5343957,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796020879.4932895,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796021558.5219018,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796021568.8769689,
+      "task": 2,
+      "kind": "commit",
+      "msg": "aeabc39d 3 files changed, 78 insertions(+), 23 deletions(-)"
+    },
+    {
+      "ts": 1796022022.6056466,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796022033.6553895,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796022033.6577792,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796022255.643475,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796022272.874949,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

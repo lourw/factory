@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "id": 43,
+  "slug": "retry-a-job-when-its-agent-dies-without",
+  "title": "Retry a job when its agent dies without a return block",
+  "kind": "feat",
+  "scope": "run",
+  "priority": 2,
+  "status": "merged",
+  "park_reason": "",
+  "base": "acd2e245093cbf5be036fd4de8f18a0813894957",
+  "created": 1796015226.1117017,
+  "updated": 1796025464.1460946,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Add an in-memory agent death counter and retry the builder on death",
+      "covers": "AC1,AC3",
+      "deps": "",
+      "status": "verified",
+      "sha": "e87433acaaefb650b3b8d89909d612fd4f0b9e2f",
+      "note": "builder no-STATUS deaths now retry up to 3x via runner deaths map; give-up path unchanged; gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Retry the verifier and judge when they die without a return block",
+      "covers": "AC2,AC3",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "cf0385084513d6619de4be17a1fffde6fda6f59f",
+      "note": "verify/judge deaths now retry via agentDied (3x) before existing failRound/park give-up paths; tests + gate PASS.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 6,
+    "cost_usd": 0,
+    "secs": 2387.472347602,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796015226.1140447,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796015226.1453595,
+      "kind": "doc",
+      "msg": "imported plan (2 tasks)"
+    },
+    {
+      "ts": 1796015226.1486263,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796023076.0485165,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796023076.0625823,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:802-857` → `internal/factory/run.go:847-902`"
+    },
+    {
+      "ts": 1796023329.4976566,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796024015.155584,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796024026.1370506,
+      "task": 1,
+      "kind": "commit",
+      "msg": "e87433ac 2 files changed, 64 insertions(+), 4 deletions(-)"
+    },
+    {
+      "ts": 1796024429.0856206,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796024440.531389,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796024440.542671,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:859-892` → `internal/factory/run.go:904-937`"
+    },
+    {
+      "ts": 1796024440.549797,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:915-941` → `internal/factory/run.go:960-986`"
+    },
+    {
+      "ts": 1796024672.1676002,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796024682.3193529,
+      "task": 2,
+      "kind": "commit",
+      "msg": "cf038508 2 files changed, 26 insertions(+), 2 deletions(-)"
+    },
+    {
+      "ts": 1796025159.4320142,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796025237.1213253,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796025237.1237566,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796025457.695021,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796025464.1472075,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

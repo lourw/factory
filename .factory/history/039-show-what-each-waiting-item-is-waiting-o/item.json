@@ -1,0 +1,233 @@
+{
+  "version": 1,
+  "id": 39,
+  "slug": "show-what-each-waiting-item-is-waiting-o",
+  "title": "Show what each waiting item is waiting on in board, show and the run summary",
+  "kind": "feat",
+  "scope": "board",
+  "priority": 2,
+  "status": "merged",
+  "park_reason": "",
+  "base": "d5292f9fc0a4ddfa2f92ec2c95c642a53d790c44",
+  "created": 1796008368.9185956,
+  "updated": 1796018004.0376008,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Waiting next-steps in nextFor and a requires line in show",
+      "covers": "AC1,AC2",
+      "deps": "",
+      "status": "verified",
+      "sha": "df0ecd8b45c3e34f5cea45cb6850327bf1104404",
+      "note": "waitingNote + nextFor ready-hook in store.go, requires: line in show; TestWaitingNote/TestShowRequiresLine pass, gate PASS (format, lint, test, build).",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "List waiting items in the run summary",
+      "covers": "AC3",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "8fa2803d07a859d622dfe1e3e6f30f22161d5a67",
+      "note": "summary() prints \"waiting (N):\" + per-item \"waits on …\" lines before \"remaining:\"; TestSummaryWaiting passes, gate PASS (format/lint/test/build).",
+      "fixes": 0
+    },
+    {
+      "n": 3,
+      "title": "Integrate with factory: fix gate failures",
+      "covers": "",
+      "deps": "",
+      "status": "verified",
+      "sha": "548aa4efc7e897e6ee90acc8ef2beb6364738c70",
+      "note": "Updated stale 3-arg newRunner call in TestSummaryWaiting to the merged 2-arg signature; gate PASS (format, lint, test, build).",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 11,
+    "cost_usd": 0.232991,
+    "secs": 3336.170503565,
+    "input_tokens": 18,
+    "output_tokens": 3655
+  },
+  "events": [
+    {
+      "ts": 1796008368.9200072,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796008368.948712,
+      "kind": "doc",
+      "msg": "imported plan (2 tasks)"
+    },
+    {
+      "ts": 1796013770.3580644,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796013770.378201,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796013774.7290597,
+      "kind": "doc",
+      "msg": "wrote spec"
+    },
+    {
+      "ts": 1796013774.761508,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796014048.0288153,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796014677.4030023,
+      "kind": "status",
+      "msg": "ready (manual)"
+    },
+    {
+      "ts": 1796014705.5719514,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796014705.5888512,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:109-116` → `internal/factory/run.go:108-115`"
+    },
+    {
+      "ts": 1796014999.1492403,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796015322.0476165,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796015328.3083541,
+      "task": 1,
+      "kind": "commit",
+      "msg": "df0ecd8b 3 files changed, 89 insertions(+)"
+    },
+    {
+      "ts": 1796015621.8607502,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796015627.806454,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796016309.9210148,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796016610.0273485,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796016616.1191506,
+      "task": 2,
+      "kind": "commit",
+      "msg": "8fa2803d 2 files changed, 42 insertions(+)"
+    },
+    {
+      "ts": 1796016832.4588308,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796016834.9079223,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796016834.910358,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796017245.3441787,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796017265.4256232,
+      "kind": "status",
+      "msg": "merging"
+    },
+    {
+      "ts": 1796017266.6003528,
+      "task": 3,
+      "kind": "task",
+      "msg": "integration task T3 added"
+    },
+    {
+      "ts": 1796017266.6026568,
+      "kind": "status",
+      "msg": "building (integration task added)"
+    },
+    {
+      "ts": 1796017390.6508596,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796017400.2960963,
+      "task": 3,
+      "kind": "commit",
+      "msg": "548aa4ef 1 file changed, 1 insertion(+), 1 deletion(-)"
+    },
+    {
+      "ts": 1796017800.6230764,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796017805.3045855,
+      "task": 3,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796017805.3070302,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796017981.5930445,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796018004.0387845,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+[
+  {
+    "name": "setup",
+    "cmd": "go mod download",
+    "ord": 0,
+    "known_failing": false
+  },
+  {
+    "name": "format",
+    "cmd": "test -z \"$(gofmt -l .)\"",
+    "ord": 1,
+    "known_failing": false
+  },
+  {
+    "name": "lint",
+    "cmd": "go vet ./...",
+    "ord": 2,
+    "known_failing": false
+  },
+  {
+    "name": "test",
+    "cmd": "go test ./...",
+    "ord": 4,
+    "known_failing": false
+  },
+  {
+    "name": "test_focused",
+    "cmd": "go test ./$(dirname {})",
+    "ord": 5,
+    "known_failing": false
+  },
+  {
+    "name": "build",
+    "cmd": "go build ./...",
+    "ord": 6,
+    "known_failing": false
+  }
+]

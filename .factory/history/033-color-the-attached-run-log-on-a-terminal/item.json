@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "id": 33,
+  "slug": "color-the-attached-run-log-on-a-terminal",
+  "title": "Color the attached run log on a terminal",
+  "kind": "feat",
+  "scope": "cli",
+  "priority": 2,
+  "status": "merged",
+  "park_reason": "",
+  "base": "29ebf4565e176731a39c4af4230685dac1584d3a",
+  "created": 1796008117.9980726,
+  "updated": 1796020464.5612085,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Add lineWriter in internal/factory/attach.go",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "73c21eaea1dc1fcfe5d307b262729787ff79d786",
+      "note": "Added lineWriter (Write/Flush) in internal/factory/attach.go + TestLineWriter; focused test PASS, gate PASS (format, lint, test, build).",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Style followed lines and attach/detach messages when styled",
+      "covers": "AC2",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "d77946a17e1bb4ebe6c237356ec8edc14bd6b9c9",
+      "note": "attachOut wires styleLogLine into attach/detach following + styled messages; gate PASS (format/lint/test/build), tests proven to fail without the styled branch.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 6,
+    "cost_usd": 0.08047800000000001,
+    "secs": 2472.585167848,
+    "input_tokens": 10,
+    "output_tokens": 1026
+  },
+  "events": [
+    {
+      "ts": 1796008117.9996219,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796008118.0257013,
+      "kind": "doc",
+      "msg": "imported plan (2 tasks)"
+    },
+    {
+      "ts": 1796013693.8166308,
+      "kind": "doc",
+      "msg": "wrote spec"
+    },
+    {
+      "ts": 1796013693.8258708,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796018006.6283097,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796018177.499545,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796018182.9530737,
+      "task": 1,
+      "kind": "commit",
+      "msg": "73c21eae 2 files changed, 61 insertions(+)"
+    },
+    {
+      "ts": 1796018363.4316716,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796018367.866238,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796019432.5540123,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796019443.3787024,
+      "task": 2,
+      "kind": "commit",
+      "msg": "d77946a1 3 files changed, 63 insertions(+), 10 deletions(-)"
+    },
+    {
+      "ts": 1796020220.751454,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796020255.0176508,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796020255.0201478,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796020459.5426793,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796020464.5623708,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

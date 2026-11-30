@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "id": 47,
+  "slug": "reload-factory-run-when-the-installed-bi",
+  "title": "Reload factory run when a new factory version is installed",
+  "kind": "feat",
+  "scope": "run",
+  "priority": 2,
+  "status": "merged",
+  "park_reason": "",
+  "base": "312ba0a019bd224b62f8ea41ea5d8a127bcee0f9",
+  "created": 1796015881.696022,
+  "updated": 1796027160.710385,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Add factory version from embedded build info in internal/factory/version.go",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "61a83874b73eab7a3787262002aede104595efd9",
+      "note": "version.go + `version` command + versioned run-log line added; adapted to Go 1.27 build-info API (Settings/ok); gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Re-exec factory run when the installed binary's version changes",
+      "covers": "AC2,AC3",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "f25a487226a673e01473ebf75786aa393129f5f4",
+      "note": "Reload-on-version-change done: installedVersion + runLoop split + re-exec; gate PASS (format, lint, test, build).",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 8,
+    "cost_usd": 0,
+    "secs": 4132.096443153,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796015881.697392,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796015881.725247,
+      "kind": "doc",
+      "msg": "imported plan (2 tasks)"
+    },
+    {
+      "ts": 1796015881.7278984,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796015887.2507026,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796016003.2640805,
+      "kind": "doc",
+      "msg": "wrote spec"
+    },
+    {
+      "ts": 1796016003.2949276,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796016003.320356,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796016065.6367252,
+      "kind": "doc",
+      "msg": "wrote spec"
+    },
+    {
+      "ts": 1796016073.6278071,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796023268.2353446,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796023568.1819272,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796024590.348251,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796024605.9428613,
+      "task": 1,
+      "kind": "commit",
+      "msg": "61a83874 4 files changed, 120 insertions(+), 12 deletions(-)"
+    },
+    {
+      "ts": 1796024893.2584717,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796024908.254813,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796024908.2717054,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:233-246` → `internal/factory/run.go:239-252`"
+    },
+    {
+      "ts": 1796024908.2788787,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:213-240` → `internal/factory/store.go:215-242`"
+    },
+    {
+      "ts": 1796025657.469649,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796026298.5536492,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796026304.9453344,
+      "task": 2,
+      "kind": "commit",
+      "msg": "f25a4872 4 files changed, 108 insertions(+), 4 deletions(-)"
+    },
+    {
+      "ts": 1796026914.9286137,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796026919.0403328,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796026919.0427139,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796027153.5388086,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796027160.7115536,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

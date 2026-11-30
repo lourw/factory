@@ -1,0 +1,10 @@
+Verdict: PASS
+
+## AC check
+- AC2: ✅ attachOut (attach.go:41-47) returns os.Stdout + no-op flush when !styled, lineWriter{fn: styleLogLine} when styled; cmdAttach (attach.go:20-36) and detachRun (detach.go:93-106) pass its writer to followLog and flush after followLog returns and before os.Exit on Ctrl-C detach; idle tail goes through the same writer (attach.go:23 → attachIdle writes to w). Messages: pid st(Bold), `factory attach`/`factory stop` st(Cyan), rest st(Gray) on attached/started/detached/no-run (attach.go:28-29,54,57; detach.go:89-92,98). Plain unchanged: st is a no-op when !styled (ui.go:15-18) and every old format string reconstructs byte-identically. Tests TestAttachOutPlain/TestAttachOutStyled exist and are non-tautological (plain test fails if attachOut always wraps; styled test fails if styleLogLine is bypassed); Strip round-trip proves text preservation. `factory gate --item 33 --task 2` PASS (format, lint, test, build).
+
+## Findings
+- [nit] `internal/factory/detach.go:93-100`: SIGINT goroutine calls flush() concurrently with followLog's io.Copy into the same lineWriter (main goroutine); lineWriter.Write/Flush touch l.buf without synchronization. Scenario: styled terminal, Ctrl-C while the run is appending → data race on l.buf, possible garbled/duplicated trailing bytes or panic in the detach instant. Pre-commit both writers used os.Stdout (internally locked), so this is newly introduced; window is tiny and output-only. Fix: guard flush with the same lock a Write would take, or drop flush in the goroutine (os.Exit discards the partial line anyway).
+- [nit] No test fails if the st() wrapping on the attached/started/detached/no-run messages is removed — message styling itself is unverified. Packet's Verify section only mandated the two attachOut tests, so not blocking.
+
+Notes: `factory test <pattern>` passes vacuously when the pattern matches nothing (verified with a bogus name); gate's full `test` check is the real signal. Diff scope (~63 insertions vs ~40 asked) stays within the packet's intent; no leftover debug code.

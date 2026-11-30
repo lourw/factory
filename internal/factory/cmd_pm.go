@@ -69,11 +69,32 @@ func ensureExclude(root string) {
 	}
 }
 
+// factoryIgnoreWarning returns a warning when the repo's root .gitignore
+// ignores .factory/ as a whole directory, which git can't re-include from,
+// so committed history (.factory/history/) would never stage. It returns ""
+// when there is no such rule (or no .gitignore).
+func factoryIgnoreWarning(root string) string {
+	b, err := os.ReadFile(filepath.Join(root, ".gitignore"))
+	if err != nil {
+		return ""
+	}
+	for _, l := range strings.Split(string(b), "\n") {
+		switch strings.TrimSpace(l) {
+		case ".factory/", ".factory", "/.factory/", "/.factory":
+			return `warning: .gitignore ignores .factory/ as a whole, so committed history (.factory/history/) can't be staged; replace that line with ".factory/*" and "!.factory/history/"`
+		}
+	}
+	return ""
+}
+
 func cmdInit(a Args) {
 	root := findRoot()
 	s := openStore(root, true)
 	s.exec("INSERT OR IGNORE INTO meta VALUES('created', ?)", fmt.Sprint(now()))
 	ensureExclude(root)
+	if w := factoryIgnoreWarning(root); w != "" {
+		fmt.Println(w)
+	}
 	register(root)
 	fmt.Printf("initialized %s/.factory (excluded from git, registered)\n", root)
 	initImportHistory(s, root)

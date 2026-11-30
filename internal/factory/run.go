@@ -1257,7 +1257,8 @@ func (r *runner) stageHistory(it Item, fw string) {
 		r.log("%s warning: history not written: %v", tag(it), err)
 		return
 	}
-	if out, ok := gitRun(fw, "add", "--", ".factory/history"); !ok {
+	// -f: a repo .gitignore may ignore .factory/ as a whole, and an exclude rule can't re-include it.
+	if out, ok := gitRun(fw, "add", "-f", "--", ".factory/history"); !ok {
 		r.log("%s warning: history not staged: %s", tag(it), firstLine(out))
 	}
 }
