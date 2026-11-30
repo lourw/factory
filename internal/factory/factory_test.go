@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -765,5 +766,13 @@ func TestRecoverDeletesLeftoverSessions(t *testing.T) {
 	}
 	if left := s.agentSessions(); len(left) != 0 {
 		t.Fatalf("agent sessions left: %v", left)
+	}
+}
+
+func TestRunStopSignalsIncludeHangup(t *testing.T) {
+	for _, want := range []os.Signal{os.Interrupt, syscall.SIGTERM, syscall.SIGHUP} {
+		if !slices.Contains(runStopSignals, want) {
+			t.Errorf("runStopSignals = %v, missing %v", runStopSignals, want)
+		}
 	}
 }

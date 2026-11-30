@@ -99,7 +99,7 @@ factory run
   - shifted ranges are auto-remapped in the packet text;
   - changed, missing or symbol-gone refs trigger an overseer refresh job with `--stale=refresh` (the default);
   - with `--stale=hold`, the feature is skipped (it stays `building`) and listed as held in the summary.
-- **Ctrl-C** stops launching new jobs and waits for running ones; a second Ctrl-C kills them. The next `factory run` resumes from the database and worktree state.
+- **Ctrl-C** stops launching new jobs and waits for running ones; a second Ctrl-C kills them. Closing the terminal (SIGHUP) or sending SIGTERM acts like Ctrl-C. The next `factory run` resumes from the database and worktree state.
 
 ## Git model
 

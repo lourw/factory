@@ -109,6 +109,11 @@ func (r *runner) reload(it Item) Item { return r.s.item(strconv.Itoa(it.ID)) }
 
 // ---------------------------------------------------------------- entry
 
+// runStopSignals are the signals factory run treats as a stop request:
+// the first stops launching and waits, a second kills running jobs.
+// SIGHUP is included so closing the terminal stops gracefully.
+var runStopSignals = []os.Signal{os.Interrupt, syscall.SIGTERM, syscall.SIGHUP}
+
 func cmdRun(a Args) {
 	s := cur()
 	if m, ok := a.flag("main"); ok {
@@ -155,7 +160,7 @@ func cmdRun(a Args) {
 	}
 
 	sigc := make(chan os.Signal, 2)
-	signal.Notify(sigc, os.Interrupt, syscall.SIGTERM)
+	signal.Notify(sigc, runStopSignals...)
 	defer signal.Stop(sigc)
 	for {
 		if !r.stopping.Load() {
