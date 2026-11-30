@@ -3,11 +3,14 @@ package factory
 import (
 	"bufio"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
+
+	"factory/internal/tui"
 )
 
 // ---------------------------------------------------------------- board
@@ -151,6 +154,55 @@ func boardLine(s *Store, it Item, withStatus bool) string {
 	return line
 }
 
+// renderBoardStyled writes items as colored, aligned tables grouped by status
+// (or one table when flat), each row followed by its next step.
+func renderBoardStyled(w io.Writer, s *Store, items []Item, sts []string, flat bool) {
+	row := func(tb *tui.Table, it Item) {
+		title := it.Title
+		if n := s.staleCount(it); n > 0 {
+			title += st(tui.Yellow, fmt.Sprintf(" [stale:%d]", n))
+		}
+		if it.Status == "parked" && it.ParkReason != "" {
+			title += st(tui.Red, " ("+it.ParkReason+")")
+		}
+		cells := []string{st(tui.Bold, fid(it.ID)), fmt.Sprintf("p%d", it.Priority)}
+		if flat {
+			cells = append(cells, stStatus(it.Status))
+		}
+		tb.Row(append(cells, progress(s.tasks(it)), kindScope(it), title)...)
+	}
+	table := func(group []Item) {
+		tb := tui.Table{Indent: "  ", MaxWidth: termCols()}
+		for _, it := range group {
+			row(&tb, it)
+		}
+		lines := strings.Split(strings.TrimSuffix(tb.String(), "\n"), "\n")
+		for i, line := range lines {
+			fmt.Fprintln(w, line)
+			if nx := nextFor(s, group[i]); nx != "-" {
+				fmt.Fprintln(w, "      "+st(tui.Gray, "→ "+nx))
+			}
+		}
+	}
+	if flat {
+		table(items)
+		return
+	}
+	for _, status := range sts {
+		var group []Item
+		for _, it := range items {
+			if it.Status == status {
+				group = append(group, it)
+			}
+		}
+		if len(group) == 0 {
+			continue
+		}
+		fmt.Fprintln(w, st(statusStyles[status].Add(tui.Bold), status)+st(tui.Gray, fmt.Sprintf(" %d", len(group))))
+		table(group)
+	}
+}
+
 func cmdBoard(a Args) {
 	sts := openStatuses
 	if a.Bools["done"] {
@@ -174,6 +226,8 @@ func cmdBoard(a Args) {
 		boardHeader(p.s, items)
 		if len(items) == 0 {
 			fmt.Println("  (nothing queued: write features with /factory-feature)")
+		} else if styled {
+			renderBoardStyled(os.Stdout, p.s, items, sts, a.Bools["flat"])
 		} else if a.Bools["flat"] {
 			for _, it := range items {
 				fmt.Println(boardLine(p.s, it, true))
