@@ -17,6 +17,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"factory/internal/tui"
 )
 
 func TestParseArgs(t *testing.T) {
@@ -1048,6 +1050,22 @@ func TestRecoverDeletesLeftoverSessions(t *testing.T) {
 	}
 	if left := s.agentSessions(); len(left) != 0 {
 		t.Fatalf("agent sessions left: %v", left)
+	}
+}
+
+func TestUsageStyledStripsToPlain(t *testing.T) {
+	withStyled(t, false)
+	plain := captureStdout(t, func() { usage("human") })
+	withStyled(t, true)
+	styled := captureStdout(t, func() { usage("human") })
+	if plain == styled {
+		t.Fatal("styled usage() output equals plain output")
+	}
+	if got := tui.Strip(styled); got != plain {
+		t.Errorf("tui.Strip(styled) != plain:\n got %q\nwant %q", got, plain)
+	}
+	if !strings.Contains(styled, "\x1b[1;36m") { // Bold.Add(Cyan) == "1;36"
+		t.Errorf("styled usage() missing bold cyan command names")
 	}
 }
 

@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "id": 36,
+  "slug": "style-factory-help-output-on-a-terminal",
+  "title": "Style factory help output on a terminal",
+  "kind": "feat",
+  "scope": "cli",
+  "priority": 3,
+  "status": "merged",
+  "park_reason": "",
+  "base": "dd96ffc10084da9f31616710bff390167f8c8ec8",
+  "created": 1796008174.0731544,
+  "updated": 1796070229.4123278,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Style usage() lines through st",
+      "covers": "AC1,AC2",
+      "deps": "",
+      "status": "verified",
+      "sha": "6e41f4347c0bad7a293c5bbae82eb50abdd4d147",
+      "note": "helpLine added; usage() headings bold, names bold cyan, synopsis/more gray when styled; strip(styled)==plain; gate PASS first try.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 4,
+    "cost_usd": 0,
+    "secs": 1275.788888125,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796008174.0747,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796008174.08964,
+      "kind": "doc",
+      "msg": "imported plan (1 tasks)"
+    },
+    {
+      "ts": 1796014260.2256224,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/main.go:175-198` → `internal/factory/main.go:178-201`"
+    },
+    {
+      "ts": 1796069097.888041,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/main.go:178-201` → `internal/factory/main.go:181-204`"
+    },
+    {
+      "ts": 1796069187.640036,
+      "kind": "doc",
+      "msg": "wrote spec"
+    },
+    {
+      "ts": 1796069262.3524768,
+      "kind": "status",
+      "msg": "ready (planned by overseer)"
+    },
+    {
+      "ts": 1796069262.3979828,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796069726.4906716,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796069739.9378915,
+      "task": 1,
+      "kind": "commit",
+      "msg": "6e41f434 2 files changed, 39 insertions(+), 5 deletions(-)"
+    },
+    {
+      "ts": 1796070070.2556539,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796070078.8597517,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796070078.8626857,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796070221.4751284,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796070229.4137223,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

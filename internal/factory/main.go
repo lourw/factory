@@ -16,6 +16,8 @@ import (
 	"strings"
 
 	assets "factory"
+
+	"factory/internal/tui"
 )
 
 // The prompt templates and the opencode agents/commands/skills are embedded by the
@@ -177,14 +179,28 @@ var helpExtras = map[string][]string{
 	"internal": {"gate config [name] [cmd...] [--known-failing] | gate config --env NAME '<value>': gate checks and env for setup/gate/test/agents; {slot} {cache} {worktree} expand ('n/a' removes)"},
 }
 
+// helpLine renders one command row of help: the name padded to 10 visible
+// columns, then its usage; styled, the name is bold cyan and the synopsis
+// (the text up to the first ": ") is gray.
+func helpLine(name, usage string) string {
+	if !styled {
+		return fmt.Sprintf("  %-10s %s", name, usage)
+	}
+	line := "  " + st(tui.Bold.Add(tui.Cyan), fmt.Sprintf("%-10s", name)) + " "
+	if i := strings.Index(usage, ": "); i >= 0 {
+		return line + st(tui.Gray, usage[:i]+":") + " " + usage[i+2:]
+	}
+	return line + st(tui.Gray, usage)
+}
+
 func usage(group string) {
 	switch group {
 	case "human":
-		fmt.Print("usage: factory <command> [args]   (flags may appear anywhere)\n\n")
+		fmt.Print(st(tui.Bold, "usage: factory <command> [args]   (flags may appear anywhere)") + "\n\n")
 	case "internal":
-		fmt.Print("usage: factory internal <command> [args]\n\n")
+		fmt.Print(st(tui.Bold, "usage: factory internal <command> [args]") + "\n\n")
 	default:
-		fmt.Printf("%s commands:\n\n", group)
+		fmt.Print(st(tui.Bold, group+" commands:") + "\n\n")
 	}
 	names := make([]string, 0, len(commands))
 	for n, c := range commands {
@@ -194,13 +210,13 @@ func usage(group string) {
 	}
 	sort.Strings(names)
 	for _, n := range names {
-		fmt.Printf("  %-10s %s\n", n, commands[n].usage)
+		fmt.Println(helpLine(n, commands[n].usage))
 	}
 	for _, e := range helpExtras[group] {
 		fmt.Printf("  %s\n", e)
 	}
 	if group == "human" {
-		fmt.Print("\nmore: factory help skill | agent | internal\n")
+		fmt.Print("\n" + st(tui.Gray, "more: factory help skill | agent | internal") + "\n")
 	}
 }
 
