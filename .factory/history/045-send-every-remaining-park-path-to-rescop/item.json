@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "id": 45,
+  "slug": "send-every-remaining-park-path-to-rescop",
+  "title": "Send every remaining park path to rescope or needs-you",
+  "kind": "refactor",
+  "scope": "run",
+  "priority": 2,
+  "status": "merged",
+  "park_reason": "",
+  "base": "f2523459f665991d8fbee46048989317ef5d1987",
+  "created": 1796015295.066999,
+  "updated": 1796033321.5684354,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Replace the Store.park calls in run.go and integration.go",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "6420f34f78a02874e1d25fb4c67c6d3ab91bf792",
+      "note": "All 13 runner `Store.park` calls swapped to block/needsYou; TestNoParkInRunner added; gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Offer needs-human instead of park in the plan, refresh and judge briefs",
+      "covers": "AC2",
+      "deps": "",
+      "status": "verified",
+      "sha": "f24b62ee57d95dcb7331d8696485876a6c18bca8",
+      "note": "Three brief return blocks + judge command list + overseer.md now say needs-human; new brief test passes, gate PASS.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 7,
+    "cost_usd": 0,
+    "secs": 2887.16149532,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796015295.069216,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796015295.1184812,
+      "kind": "doc",
+      "msg": "imported plan (2 tasks)"
+    },
+    {
+      "ts": 1796015295.1215715,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796030433.641073,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796030433.651474,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:308-342` → `internal/factory/run.go:393-427`"
+    },
+    {
+      "ts": 1796030433.661786,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:752-777` → `internal/factory/run.go:925-950`"
+    },
+    {
+      "ts": 1796030433.6724334,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:1000-1055` → `internal/factory/run.go:1233-1288`"
+    },
+    {
+      "ts": 1796031069.6900964,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796031636.447944,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796031642.1117754,
+      "task": 1,
+      "kind": "commit",
+      "msg": "6420f34f 3 files changed, 50 insertions(+), 37 deletions(-)"
+    },
+    {
+      "ts": 1796031911.0499728,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796031918.0026948,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796032404.5486484,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796032747.8121278,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796032755.2096019,
+      "task": 2,
+      "kind": "commit",
+      "msg": "f24b62ee 4 files changed, 21 insertions(+), 6 deletions(-)"
+    },
+    {
+      "ts": 1796033049.3483348,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796033059.1024046,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796033059.105413,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796033315.1155846,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796033321.5698278,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

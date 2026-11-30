@@ -410,16 +410,16 @@ func (r *runner) startFeature(it Item) bool {
 		out, ok = gitRun(r.root, "worktree", "add", "-q", "-b", branchName(it), wt, integrationBranch)
 	}
 	if !ok {
-		r.s.park(it, "couldn't create worktree: "+firstLine(out))
-		r.log("%s parked: couldn't create worktree", tag(it))
+		r.s.needsYou(it, "couldn't create worktree: "+firstLine(out))
+		r.log("%s needs you: couldn't create worktree", tag(it))
 		return false
 	}
 	base, _ := gitRun(wt, "rev-parse", "HEAD")
 	r.s.exec("UPDATE items SET base=?, slot=? WHERE id=?", base, slot, it.ID)
 	it = r.reload(it)
 	if ok, summary := runSetup(r.s, wt, it.ID); !ok {
-		r.s.park(it, "setup failed")
-		r.log("%s parked: setup failed\n%s", tag(it), summary)
+		r.s.needsYou(it, "setup failed")
+		r.log("%s needs you: setup failed\n%s", tag(it), summary)
 		return false
 	}
 	r.s.setStatus(it, "building", "")
@@ -537,12 +537,12 @@ func (r *runner) launch() {
 // synchronous transitions (judging, parking) and returns nil when no job is needed.
 func (r *runner) nextAction(it Item, dry bool) *action {
 	ts := r.s.tasks(it)
-	park := func(reason string) *action {
+	needsYou := func(reason string) *action {
 		if dry {
-			return &action{label: "park: " + reason, it: it}
+			return &action{label: "needs you: " + reason, it: it}
 		}
-		r.s.park(it, reason)
-		r.log("%s parked: %s", tag(it), reason)
+		r.s.needsYou(it, reason)
+		r.log("%s needs you: %s", tag(it), reason)
 		return nil
 	}
 	switch it.Status {
@@ -611,9 +611,9 @@ func (r *runner) nextAction(it Item, dry bool) *action {
 			}
 		}
 		if len(ts) == 0 {
-			return park("no tasks")
+			return needsYou("no tasks")
 		}
-		return park("no runnable task (dependency cycle?)")
+		return needsYou("no runnable task (dependency cycle?)")
 	case "judging":
 		return &action{prio: 0, it: it, label: "judge", fn: func() { r.judgeJob(it) }}
 	case "merging":
@@ -659,8 +659,7 @@ func (r *runner) staleGate(it Item, t Task, dry bool) *action {
 	}
 	key := fmt.Sprintf("%d:%d", it.ID, t.N)
 	if r.wasRefreshed(key) {
-		r.s.park(it, reason+" (still stale after refresh)")
-		r.log("%s parked: %s (still stale after refresh)", tag(it), reason)
+		r.block(r.reload(it), t, reason+" (still stale after refresh)")
 		return nil
 	}
 	return &action{prio: 0, it: it, label: fmt.Sprintf("refresh T%d", t.N), fn: func() { r.refreshJob(it, t, key) }}
@@ -672,9 +671,8 @@ func (r *runner) refreshJob(it Item, t Task, key string) {
 		return
 	}
 	r.markRefreshed(key)
-	if firstWord(out["DECISION"]) == "park" {
-		r.s.park(r.reload(it), fmt.Sprintf("T%d refresh: %s", t.N, orDash(out["REASON"])))
-		r.log("%s parked by refresh: %s", tag(it), orDash(out["REASON"]))
+	if d := firstWord(out["DECISION"]); d == "park" || d == "needs-human" {
+		r.block(r.reload(it), t, fmt.Sprintf("T%d refresh: %s", t.N, orDash(out["REASON"])))
 		return
 	}
 	r.log("%s T%d packet refreshed", tag(it), t.N)
@@ -928,9 +926,10 @@ func (r *runner) planJob(it Item) {
 		return
 	}
 	it = r.reload(it)
-	if firstWord(out["DECISION"]) == "park" {
-		r.s.park(it, "plan: "+orDash(out["REASON"]))
-		r.log("%s parked by planner: %s", tag(it), orDash(out["REASON"]))
+	if d := firstWord(out["DECISION"]); d == "park" || d == "needs-human" {
+		reason := "plan: " + orDash(out["REASON"])
+		r.s.needsYou(it, reason)
+		r.log("%s needs you: %s", tag(it), reason)
 		return
 	}
 	var missing []string
@@ -940,8 +939,9 @@ func (r *runner) planJob(it Item) {
 		}
 	}
 	if len(missing) > 0 {
-		r.s.park(it, "planner left tasks without packets: "+strings.Join(missing, ", "))
-		r.log("%s parked: planner left %s without packets", tag(it), strings.Join(missing, ", "))
+		reason := "planner left tasks without packets: " + strings.Join(missing, ", ")
+		r.s.needsYou(it, reason)
+		r.log("%s needs you: %s", tag(it), reason)
 		return
 	}
 	r.log("%s planned (%d tasks)", tag(it), len(r.s.tasks(it)))
@@ -1161,15 +1161,15 @@ func (r *runner) judgeJob(it Item) {
 	case "merge":
 		r.s.setStatus(it, "merging", "")
 		r.log("%s judge → merge", tag(it))
-	case "park":
-		r.s.park(it, "judge: "+reason)
-		r.log("%s judge → park: %s", tag(it), reason)
+	case "park", "needs-human":
+		r.s.needsYou(it, "judge: "+reason)
+		r.log("%s needs you: %s", tag(it), "judge: "+reason)
 	case "tasks-added":
-		r.s.park(it, "judge said tasks-added but added none")
-		r.log("%s parked: judge said tasks-added but added none", tag(it))
+		r.s.needsYou(it, "judge said tasks-added but added none")
+		r.log("%s needs you: judge said tasks-added but added none", tag(it))
 	default:
-		r.s.park(it, "judge returned no DECISION block")
-		r.log("%s parked: judge returned no DECISION block", tag(it))
+		r.s.needsYou(it, "judge returned no DECISION block")
+		r.log("%s needs you: judge returned no DECISION block", tag(it))
 	}
 }
 
@@ -1243,8 +1243,8 @@ func (r *runner) mergeJob(it Item) {
 			if !ok {
 				if len(conflictedFiles(wt)) == 0 {
 					gitRun(wt, "merge", "--abort")
-					r.s.park(it, "merging factory failed: "+firstLine(out))
-					r.log("%s parked: merging factory failed", tag(it))
+					r.s.needsYou(it, "merging factory failed: "+firstLine(out))
+					r.log("%s needs you: merging factory failed", tag(it))
 					return
 				}
 				r.log("%s merge: conflicts with factory in %s", tag(it), strings.Join(conflictedFiles(wt), ", "))
@@ -1254,8 +1254,8 @@ func (r *runner) mergeJob(it Item) {
 				}
 				if mergeInProgress(wt) || len(conflictedFiles(wt)) > 0 {
 					gitRun(wt, "merge", "--abort")
-					r.s.park(it, "merge conflict with factory unresolved: "+orDash(res["REASON"]))
-					r.log("%s parked: merge conflict unresolved", tag(it))
+					r.s.needsYou(it, "merge conflict with factory unresolved: "+orDash(res["REASON"]))
+					r.log("%s needs you: merge conflict unresolved", tag(it))
 					return
 				}
 				r.log("%s merge: conflicts resolved", tag(it))
@@ -1273,8 +1273,8 @@ func (r *runner) mergeJob(it Item) {
 		}
 		if out, ok := gitRun(fw, "merge", "--squash", branchName(it)); !ok {
 			gitRun(fw, "reset", "-q", "--hard")
-			r.s.park(it, "squash merge failed: "+firstLine(out))
-			r.log("%s parked: squash merge failed", tag(it))
+			r.s.needsYou(it, "squash merge failed: "+firstLine(out))
+			r.log("%s needs you: squash merge failed", tag(it))
 			return
 		}
 		r.stageHistory(it, fw)
@@ -1282,7 +1282,7 @@ func (r *runner) mergeJob(it Item) {
 		if _, clean := gitRun(fw, "diff", "--cached", "--quiet"); !clean {
 			if out, ok := gitRun(fw, "commit", "-q", "--no-verify", "-m", subject, "-m", body); !ok {
 				gitRun(fw, "reset", "-q", "--hard")
-				r.s.park(it, "squash commit failed: "+firstLine(out))
+				r.s.needsYou(it, "squash commit failed: "+firstLine(out))
 				return
 			}
 		}

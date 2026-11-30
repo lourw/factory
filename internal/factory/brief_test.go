@@ -87,6 +87,21 @@ func TestBriefGroom(t *testing.T) {
 	}
 }
 
+func TestBriefsOfferNeedsHuman(t *testing.T) {
+	s := newTestStore(t)
+	it := addItem(s, "NeedsHuman")
+	s.putDoc("spec", "## Acceptance criteria\n- **AC1**: x", it.ID, 0)
+	s.exec("INSERT INTO tasks(item_id,n,title,covers) VALUES(?,1,'a','AC1')", it.ID)
+	for name, got := range map[string]string{"plan": briefPlan(s, it), "judge": briefJudge(s, it)} {
+		if !strings.Contains(got, "needs-human") {
+			t.Errorf("%s brief missing needs-human:\n%s", name, got)
+		}
+		if strings.Contains(got, "| park") {
+			t.Errorf("%s brief still offers park:\n%s", name, got)
+		}
+	}
+}
+
 func TestBriefRescope(t *testing.T) {
 	s := newTestStore(t)
 	it := addItem(s, "Thing")

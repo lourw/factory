@@ -364,6 +364,6 @@ func briefRefresh(s *Store, it Item, t Task) string {
 	}
 	parts = append(parts,
 		fmt.Sprintf("## Your job\nRewrite the packet so every ref matches the code at `%s` (the factory tip). Keep the task's scope, goal and test identical: only update refs, line ranges and instructions the change invalidated. Read the new code narrowly (`git show %s:<path> | sed -n 'A,Bp'`).", short(head), short(head)),
-		fmt.Sprintf("## Commands\nfactory write task %d T%d <<'EOF'\n...full packet...\nEOF\n\n## Return (end your reply with exactly)\nDECISION: refreshed | park\nREASON: <one line>", it.ID, t.N))
+		fmt.Sprintf("## Commands\nfactory write task %d T%d <<'EOF'\n...full packet...\nEOF\n\n## Return (end your reply with exactly)\nDECISION: refreshed | needs-human\nREASON: <one line>", it.ID, t.N))
 	return strings.Join(parts, "\n\n")
 }

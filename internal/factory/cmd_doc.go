@@ -489,7 +489,7 @@ func briefPlan(s *Store, it Item) string {
 			fmt.Sprintf("  `factory task-add %d \"<title>\" --covers AC2 --deps T1` and narrow the original with `factory internal task-set %d T<n> --title ... --covers ... --deps ...`.\n", it.ID, it.ID) +
 			"- Every AC must stay covered by some task.",
 		fmt.Sprintf("## Commands\n- packet: factory write task %d T<n> <<'EOF'\n  ...\n  EOF   (sections: `factory internal template task`)\n- check: factory cat plan %d\n\n"+
-			"## Return (end your reply with exactly)\nDECISION: planned | park\nREASON: <one line>", it.ID, it.ID),
+			"## Return (end your reply with exactly)\nDECISION: planned | needs-human\nREASON: <one line>", it.ID, it.ID),
 	})
 }
 
@@ -533,8 +533,8 @@ func briefJudge(s *Store, it Item) string {
 		fmt.Sprintf("## Commands\n- merge: write the squash-commit body (2-6 lines: what and why; the subject `%s: %s` is added for you):\n"+
 			"  factory write merge-msg %d <<'EOF'\n  ...\n  EOF\n"+
 			"- tasks-added: for each gap, `factory task-add %[3]d \"<title>\" --covers ACn` and write its packet with `factory write task %[3]d T<n>`.\n"+
-			"- park: when a human is needed.\n\n"+
-			"## Return (end your reply with exactly)\nDECISION: merge | tasks-added | park\nREASON: <one line>", kindScope(it), it.Title, it.ID),
+			"- needs-human: only when the spec is wrong or ambiguous.\n\n"+
+			"## Return (end your reply with exactly)\nDECISION: merge | tasks-added | needs-human\nREASON: <one line>", kindScope(it), it.Title, it.ID),
 	})
 }
 

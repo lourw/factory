@@ -1,6 +1,7 @@
 package factory
 
 import (
+	"os"
 	"strings"
 	"testing"
 )
@@ -59,5 +60,17 @@ func TestNextActionRescopesBlocked(t *testing.T) {
 	it = s.item("1")
 	if a := r.nextAction(it, true); a == nil || a.label != "rescope" {
 		t.Fatalf("failed with fixes=2 (dry): want rescope, got %+v", a)
+	}
+}
+
+func TestNoParkInRunner(t *testing.T) {
+	for _, name := range []string{"run.go", "integration.go"} {
+		b, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatalf("read %s: %v", name, err)
+		}
+		if strings.Contains(string(b), ".park(") {
+			t.Fatalf("%s still calls .park(", name)
+		}
 	}
 }
