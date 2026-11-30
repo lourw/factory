@@ -63,3 +63,57 @@ func TestHistoryWriteProject(t *testing.T) {
 		}
 	}
 }
+
+func TestHistoryProjectRoundTrip(t *testing.T) {
+	a := newTestStore(t)
+	a.putDoc("map", "# map\n", 0, 0)
+	a.exec("INSERT INTO gate(name, cmd, ord, known_failing) VALUES('test','go test ./...',0,1)")
+	a.setCfg("tagging", "semver")
+	dir := t.TempDir()
+	if err := historyWriteProject(a, dir); err != nil {
+		t.Fatal(err)
+	}
+	cfgPath := filepath.Join(dir, ".factory", "history", "_project", "config.json")
+	cfgJSON := `{"tagging":"semver","backend":"opencode","worktree_root":"/x","bogus":"y"}`
+	if err := os.WriteFile(cfgPath, []byte(cfgJSON), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	b := newTestStore(t)
+	b.putDoc("lessons", "local", 0, 0)
+	b.setCfg("backend", "claude")
+	if _, err := historyImportProject(b, dir); err != nil {
+		t.Fatal(err)
+	}
+	if got := b.getDoc("map", 0, 0); got != "# map\n" {
+		t.Errorf("map = %q", got)
+	}
+	if got := b.getDoc("lessons", 0, 0); got != "local" {
+		t.Errorf("lessons = %q", got)
+	}
+	var name, cmd string
+	var kf int
+	if err := b.db.QueryRow("SELECT name, cmd, known_failing FROM gate").Scan(&name, &cmd, &kf); err != nil {
+		t.Fatal(err)
+	}
+	if name != "test" || cmd != "go test ./..." || kf != 1 {
+		t.Errorf("gate = %s %q %d", name, cmd, kf)
+	}
+	if got := b.cfg("tagging", ""); got != "semver" {
+		t.Errorf("tagging = %q", got)
+	}
+	if got := b.cfg("backend", ""); got != "claude" {
+		t.Errorf("backend = %q", got)
+	}
+	if got := b.cfg("worktree_root", ""); got != "" {
+		t.Errorf("worktree_root = %q", got)
+	}
+	if got := b.meta("cfg.bogus"); got != "" {
+		t.Errorf("bogus = %q", got)
+	}
+
+	// Missing dir is a no-op.
+	if ch, err := historyImportProject(b, t.TempDir()); err != nil || ch != nil {
+		t.Errorf("missing dir: %v %v", ch, err)
+	}
+}

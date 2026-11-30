@@ -80,3 +80,51 @@ func historyWriteProject(s *Store, dir string) error {
 	}
 	return nil
 }
+
+// historyImportProject is the inverse of historyWriteProject: it loads
+// project setup from <root>/.factory/history/_project/ without overwriting
+// anything already set locally.
+func historyImportProject(s *Store, root string) (changed []string, err error) {
+	d := filepath.Join(root, ".factory", "history", "_project")
+	if _, err := os.Stat(d); os.IsNotExist(err) {
+		return nil, nil
+	}
+	for _, kind := range []string{"map", "lessons"} {
+		b, err := os.ReadFile(filepath.Join(d, kind+".md"))
+		if err != nil || s.getDoc(kind, 0, 0) != "" {
+			continue
+		}
+		s.putDoc(kind, string(b), 0, 0)
+		changed = append(changed, kind)
+	}
+	var n int
+	if err := s.db.QueryRow("SELECT count(*) FROM gate").Scan(&n); err != nil {
+		return changed, err
+	}
+	if b, err := os.ReadFile(filepath.Join(d, "gate.json")); err == nil && n == 0 {
+		var gates []historyGate
+		if json.Unmarshal(b, &gates) == nil && len(gates) > 0 {
+			for _, g := range gates {
+				kf := 0
+				if g.KnownFailing {
+					kf = 1
+				}
+				s.exec(`INSERT INTO gate(name,cmd,ord,known_failing) VALUES(?,?,?,?)
+				        ON CONFLICT(name) DO UPDATE SET cmd=excluded.cmd, known_failing=excluded.known_failing`, g.Name, g.Cmd, g.Ord, kf)
+			}
+			changed = append(changed, "gate")
+		}
+	}
+	if b, err := os.ReadFile(filepath.Join(d, "config.json")); err == nil {
+		var cfg map[string]string
+		if json.Unmarshal(b, &cfg) == nil {
+			for _, k := range historyConfigKeys() {
+				if v := cfg[k]; v != "" && s.cfg(k, "") == "" {
+					s.setCfg(k, v)
+					changed = append(changed, "config:"+k)
+				}
+			}
+		}
+	}
+	return changed, nil
+}
