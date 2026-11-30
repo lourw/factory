@@ -30,7 +30,7 @@ Because they're symlinks, edits in this repo take effect immediately. Without `-
 3. **Project setup, from either tool.** In Claude Code, say "init factory" to the `factory-feature` skill (its init mode). In opencode, run `/factory-init` (overseer agent). Both follow `factory internal template init`: find the `setup` and gate commands (`format`, `lint`, `typecheck`, `test`, `test_focused`, `build`), record them with `factory gate config`, validate them with `factory gate`, and write the code map that agents read instead of exploring.
 4. **Write work with `/factory-feature` in Claude Code.** For example: "add todo priorities", or "bug: completing a todo in a filtered view crashes". The skill interviews you briefly, then writes the spec with testable `**ACn**` criteria. It splits the work as finely as it can: small features of 1–2 tasks each, every task one concern of about 80 changed lines or fewer (200 on the claude backend), researches the code, writes a full packet for every task, checks the result with `factory cat plan <id>`, and queues it with `factory ready <id>`.
 5. **`factory board`** shows the queue, the health header, and each item's next step.
-6. **`factory run`** builds every ready feature until the queue is empty or everything left is parked.
+6. **`factory run`** builds every ready feature until the queue is empty or everything left is parked. Items can declare prerequisites with `requires:` (import header) or `factory set <id> --requires 4,6`: the run holds such an item until its requirements merge and starts it within the same run.
 7. **Preview** the integration branch: `git switch --detach factory` (or `git switch factory` while no run is active), then switch back to `main`.
 8. **`factory land`** fast-forwards `main` to `factory`.
 
@@ -46,7 +46,7 @@ Because they're symlinks, edits in this repo take effect immediately. Without `-
 | `run [--slots 2] [--stale refresh\|hold] [--main b] [--dry-run] [--foreground]` | The scheduler (see "How a run works"). On a terminal it runs in the background and attaches; `--foreground` blocks. |
 | `review` | Per unlanded `factory` commit: subject, item, ACs, tasks and fix rounds, agent runs and cost, shortstat; then a total. |
 | `land` | Fast-forward main to `factory`. If main diverged, it first rebases `factory` onto main in a temporary worktree and runs the gate there. Refuses while a run is active or when the main checkout is dirty. |
-| `set <item> [-p 1-4] [--title t] [--kind k] [--scope s] [--status s]` | Edit a feature. On a parked item, `--status ready` resumes it: blocked and failed tasks reset, and the existing worktree and branch are kept. |
+| `set <item> [-p 1-4] [--title t] [--kind k] [--scope s] [--status s] [--requires 4,6|-]` | Edit a feature. On a parked item, `--status ready` resumes it: blocked and failed tasks reset, and the existing worktree and branch are kept. `--requires 4,6` sets the items that must merge before this one starts (`run` waits for them); `--requires -` clears the list. |
 | `stats [-a]` | Lead time, fix rounds, gate pass rates (`factory internal stats` still works). |
 | `clean [--parked]` | Remove worktrees and branches of merged, dropped and orphaned features, run `git worktree prune`, and auto-remap shifted packet refs. Parked worktrees: asks y/N per item on a TTY, keeps them otherwise, `--parked` removes them (branch kept). It lists changed packets as "needs a model → /factory-feature refresh" and never edits those. |
 

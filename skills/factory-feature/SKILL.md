@@ -30,6 +30,7 @@ title: Add rate limiting to the public API
 kind: feat
 scope: api
 prio: 2
+requires: 12
 === spec
 ## Problem
 <who is affected, what's wrong today: 2-4 sentences>
@@ -55,7 +56,7 @@ prio: 2
 ...
 EOF
 ```
-- **Header**: `title` (imperative), `kind` feat|fix|chore|refactor|perf|test|docs|build|ci, `scope` (short area), `prio` 1 (urgent)..4. Kind and scope become the conventional commit.
+- **Header**: `title` (imperative), `kind` feat|fix|chore|refactor|perf|test|docs|build|ci, `scope` (short area), `prio` 1 (urgent)..4, `requires` (optional: comma-separated ids of items that must merge first; omit when none). Kind and scope become the conventional commit.
 - **ACs**: each checkable by an automated test. Write `**ACn**:` exactly; the CLI parses it.
 - **Tasks**: as granular as you can make them (see "Granularity" below). The line budget is a ceiling, not a target: ≤80 changed lines on opencode, ≤200 on claude (`factory internal config` → effective budget). Repo stays green after each task. Cover every AC, risky work first, `[deps]` only for real dependencies.
 - **Packets** (`factory internal template task` shows the skeleton): ≤120 lines, self-contained (covered ACs are injected). Refs with line ranges (`path:A-B`) or symbols (`path (fn)`); `factory stale` tracks them. Name the exact test to add, its file, the pattern to copy, and what's out of scope.
@@ -67,9 +68,9 @@ EOF
 Small units build reliably; large ones park. Break work down as far as it goes:
 - **One concern per task**: one function, type or file plus its test. If the title needs "and", or the task could fail for two unrelated reasons, split it.
 - **Small features**: 1–2 tasks per item, 3 at most. Bigger requests become several items, each a shippable slice with its own spec, ACs and commit (e.g. "shared helper", then one item per command that uses it).
-- **Layer it**: foundation items (new package or helper) first; each consumer gets its own item. Items have no cross-item deps, so `--ready` only the items whose prerequisites are on `factory` (or main); import the rest without `--ready` and note "Requires item NNN merged" in Assumptions. Ready them (`factory ready <id>`) once that item merges.
+- **Layer it**: foundation items (new package or helper) first; each consumer gets its own item and declares its prerequisites with `requires: <ids>` in the import header (or `factory set <id> --requires 4,6` for an existing item). `--ready` every fully planned item; `factory run` starts each one once its requirements merge, including later in the same run.
 - **ACs per item**: 1–3. More ACs usually means the item should split.
-- When unsure whether to split, split. Tell the user the waves (which items are ready now, which wait on what).
+- When unsure whether to split, split. Tell the user the waves: which items start now and which wait on which `requires`.
 
 ## 3. Check
 ```sh

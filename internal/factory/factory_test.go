@@ -80,13 +80,16 @@ func TestSkillPlansWithImport(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(b)
-	for _, want := range []string{"factory import - --ready", "=== spec", "=== T1:", "factory cat plan", "**claude**: may be lighter"} {
+	for _, want := range []string{"factory import - --ready", "=== spec", "=== T1:", "factory cat plan", "**claude**: may be lighter", "requires:"} {
 		if !strings.Contains(s, want) {
 			t.Fatalf("SKILL.md missing %q", want)
 		}
 	}
 	if strings.Contains(s, "factory task-add 4") {
 		t.Fatal("SKILL.md full-plan flow still uses separate task-add calls")
+	}
+	if strings.Contains(s, "without `--ready`") {
+		t.Fatal("SKILL.md still tells planners to leave items out of --ready because of prerequisites")
 	}
 }
 
