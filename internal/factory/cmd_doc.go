@@ -570,9 +570,49 @@ func briefResolve(s *Store, it Item, phase string) string {
 	}, "\n\n")
 }
 
+func briefGroom(s *Store, it Item) string {
+	var lines []string
+	for _, t := range s.tasks(it) {
+		has := "packet ok"
+		if s.getDoc("task", it.ID, t.N) == "" {
+			has = "NEEDS PACKET"
+		}
+		lines = append(lines, fmt.Sprintf("- T%d %s | covers %s | deps %s | %s | %s", t.N, t.Title, orDash(t.Covers), orDash(t.Deps), t.Status, has))
+	}
+	spec := s.getDoc("spec", it.ID, 0)
+	if spec == "" {
+		spec = fmt.Sprintf("(none yet: write one with `factory write spec %d`; see `factory internal template spec`, or `template bug` for a fix)", it.ID)
+	}
+	b, id := budgetFor(s), it.ID
+	return joinParts([]string{
+		fmt.Sprintf("# Backlog planning brief: %s %s: %s", fid(id), kindScope(it), it.Title),
+		"Budget: " + b.Reading,
+		fmt.Sprintf("worktree: %s (branch %s). Research only; don't edit or commit there.", integrationWorktree(s), integrationBranch),
+		section("Spec", spec),
+		section("Tasks", strings.Join(lines, "\n")),
+		optSection("Code map", stripComments(s.getDoc("map", 0, 0))),
+		optSection("Project lessons", stripComments(s.getDoc("lessons", 0, 0))),
+		fmt.Sprintf("## Your job\nFinish the plan so `factory ready %d` passes. Don't build anything.\n", id) +
+			"- Spec: 1–3 acceptance criteria as `**ACn**`, each testable.\n" +
+			fmt.Sprintf("- Tasks: 1–3, each one concern within ≤%d changed lines; every AC covered by some task.\n", b.TaskLines) +
+			"- Every todo task gets a self-contained packet (≤120 lines): read-first refs with line ranges, the exact test to add, constraints, out of scope.\n" +
+			fmt.Sprintf("- If the item needs code from items that aren't merged yet: `factory set %d --requires <ids>`.\n", id) +
+			"- If the spec's Assumptions say \"Requires item NNN merged\" (the old convention), turn those ids into " +
+			fmt.Sprintf("`factory set %d --requires NNN,...` and drop the line from the spec.\n", id) +
+			fmt.Sprintf("- If the work needs more than 3 tasks, keep the first shippable slice here and import the rest with `factory import - --ready` whose header has `requires: %d`.\n", id) +
+			fmt.Sprintf("- If the plan is already complete, just verify its refs still exist (`factory stale %d`; refresh stale packets with `factory brief refresh`), set requires, and return ready.", id),
+		fmt.Sprintf("## Commands\n- spec: factory write spec %d <<'EOF'\n  ...\n  EOF\n"+
+			"- task: factory task-add %d \"<title>\" --covers AC1 [--deps T1] --body <<'EOF'\n  ...\n  EOF\n"+
+			"- packet: factory write task %d T<n> <<'EOF'   (sections: `factory internal template task`)\n"+
+			"- check: factory cat plan %d (want \"AC coverage: complete\"; `factory ready --force` is not for you)", id, id, id, id),
+		"## Return (end your reply with exactly)\nDECISION: ready | needs-human\nREASON: <one line>\n" +
+			"Choose needs-human only when the intended behaviour can't be decided from the spec, code and lessons; then state the open question in REASON.",
+	})
+}
+
 func cmdBrief(a Args) {
 	s := cur()
-	kind := a.need(0, "build|verify|plan|judge|resolve")
+	kind := a.need(0, "build|verify|plan|groom|judge|resolve")
 	ref := a.need(1, "item")
 	var it Item
 	if kind == "resolve" && ref == "-" {
@@ -587,6 +627,8 @@ func cmdBrief(a Args) {
 		fmt.Println(briefVerify(s, it, s.task(it, a.need(2, "task")), a.Bools["tests"]))
 	case "plan":
 		fmt.Println(briefPlan(s, it))
+	case "groom":
+		fmt.Println(briefGroom(s, it))
 	case "judge":
 		fmt.Println(briefJudge(s, it))
 	case "refresh":

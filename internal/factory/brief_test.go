@@ -74,3 +74,15 @@ func TestEarlierTasks(t *testing.T) {
 		t.Errorf("unfinished dep not listed:\n%s", got)
 	}
 }
+
+func TestBriefGroom(t *testing.T) {
+	s := newTestStore(t)
+	it := addItem(s, "Thing")
+	s.putDoc("spec", "## Acceptance criteria\n- **AC1**: x", it.ID, 0)
+	got := briefGroom(s, it)
+	for _, w := range []string{"Backlog planning brief", "**AC1**: x", "DECISION: ready | needs-human", "factory set 1 --requires", "requires: 1"} {
+		if !strings.Contains(got, w) {
+			t.Errorf("groom brief missing %q:\n%s", w, got)
+		}
+	}
+}

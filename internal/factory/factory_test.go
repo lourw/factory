@@ -54,6 +54,22 @@ func TestInitInstructionsSingleSourced(t *testing.T) {
 	}
 }
 
+func TestOverseerKnowsGroom(t *testing.T) {
+	b, err := opencodeFS.ReadFile("agents/factory-overseer.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(b)
+	for _, want := range []string{"**groom**", "plan|groom|judge|resolve", "backlog planning"} {
+		if !strings.Contains(s, want) {
+			t.Fatalf("factory-overseer.md missing %q", want)
+		}
+	}
+	if strings.Contains(s, "plan|judge|resolve") {
+		t.Fatal("factory-overseer.md job list still omits groom")
+	}
+}
+
 func TestSkillPlansWithImport(t *testing.T) {
 	if commands["import"].group != "skill" {
 		t.Fatal("`factory help skill` does not list import")
