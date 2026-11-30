@@ -36,21 +36,41 @@ func itemLine(s *Store, it Item) string {
 	return fmt.Sprintf("%s  p%d  %-9s %-7s %4s  %s: %s", fid(it.ID), it.Priority, it.Status, progress(s.tasks(it)), ago(it.Updated), kindScope(it), it.Title)
 }
 
+// ensureExclude makes .git/info/exclude ignore .factory/ except .factory/history/,
+// replacing a legacy bare ".factory/" rule. It writes only when something changed.
+func ensureExclude(root string) {
+	exclude := filepath.Join(root, ".git", "info", "exclude")
+	if st, err := os.Stat(filepath.Dir(exclude)); err != nil || !st.IsDir() {
+		return
+	}
+	b, _ := os.ReadFile(exclude)
+	orig := string(b)
+	var lines []string
+	if orig != "" {
+		lines = strings.Split(strings.TrimSuffix(orig, "\n"), "\n")
+	}
+	kept := lines[:0:0]
+	for _, l := range lines {
+		if t := strings.TrimSpace(l); t != ".factory/" && t != ".factory" {
+			kept = append(kept, l)
+		}
+	}
+	for _, want := range []string{".factory/*", "!.factory/history/"} {
+		if !contains(kept, want) {
+			kept = append(kept, want)
+		}
+	}
+	text := strings.Join(kept, "\n") + "\n"
+	if text != orig {
+		check(os.WriteFile(exclude, []byte(text), 0o644))
+	}
+}
+
 func cmdInit(a Args) {
 	root := findRoot()
 	s := openStore(root, true)
 	s.exec("INSERT OR IGNORE INTO meta VALUES('created', ?)", fmt.Sprint(now()))
-	exclude := filepath.Join(root, ".git", "info", "exclude")
-	if st, err := os.Stat(filepath.Dir(exclude)); err == nil && st.IsDir() {
-		b, _ := os.ReadFile(exclude)
-		text := string(b)
-		if !contains(strings.Fields(text), ".factory/") {
-			if text != "" && !strings.HasSuffix(text, "\n") {
-				text += "\n"
-			}
-			check(os.WriteFile(exclude, []byte(text+".factory/\n"), 0o644))
-		}
-	}
+	ensureExclude(root)
 	register(root)
 	fmt.Printf("initialized %s/.factory (excluded from git, registered)\n", root)
 	fmt.Println("next: set up gate commands + code map: \"init factory\" with the factory-feature skill in Claude Code, or /factory-init in opencode,")

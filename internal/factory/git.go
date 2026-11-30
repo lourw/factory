@@ -198,6 +198,7 @@ func mainBranch(s *Store) string {
 // ensureIntegration creates the `factory` branch (from main) if missing and a fresh, transient
 // worktree for it. Any leftover worktree from a crashed run is removed first.
 func ensureIntegration(s *Store) string {
+	ensureExclude(s.root)
 	mb := mainBranch(s)
 	if !branchExists(s.root, integrationBranch) {
 		git(s.root, "branch", integrationBranch, mb)
