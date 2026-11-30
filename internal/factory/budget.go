@@ -19,7 +19,7 @@ func budgetFor(s *Store) budget {
 		b = s.cfg("backend", "opencode")
 	}
 	if b == "claude" {
-		return budget{b, 200, "large: read whole files if useful; stay in scope", 8, 400}
+		return budget{b, 200, "large: ~100-line windows; whole files only under ~200 lines; stay in scope", 8, 400}
 	}
 	return budget{"opencode", 80, "small: packet refs only; else `rg -n` + ~60-line windows; no whole files >300 lines", 4, 120}
 }

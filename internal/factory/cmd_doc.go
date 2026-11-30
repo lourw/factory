@@ -413,6 +413,10 @@ func briefBuild(s *Store, it Item, t Task, fix bool) string {
 	if fix {
 		mode = fmt.Sprintf("FIX (round %d of 2)", max(t.Fixes, 1))
 	}
+	bases := map[string]string{}
+	for _, r := range s.refs(it.ID, t.N) {
+		bases[r.Raw] = r.Base
+	}
 	parts := []string{
 		fmt.Sprintf("# Build brief: %s T%d: %s", fid(it.ID), t.N, t.Title),
 		"Budget: " + budgetFor(s).Reading,
@@ -420,7 +424,7 @@ func briefBuild(s *Store, it Item, t Task, fix bool) string {
 		acBlock(s, it, t.Covers),
 		optSection("Earlier tasks", earlierTasks(s, it, t, budgetFor(s).ReportLines)),
 		section("Packet", packet),
-		optSection("Code", codeSection(featureWorktree(s, it), packet, budgetFor(s).InlineLines)),
+		optSection("Code", codeSection(featureWorktree(s, it), packet, bases, budgetFor(s).InlineLines)),
 	}
 	if fix {
 		parts = append(parts, section("Findings to fix (address every [blocking] item; add or strengthen a test for each)",

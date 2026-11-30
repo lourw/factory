@@ -15,6 +15,10 @@ const symbolBlockMax = 60 // lines for a non-brace (indentation) block
 
 var symIdentRe = regexp.MustCompile(`^[A-Za-z_]\w*$`)
 
+// descIdentRe matches the identifier named first in a ref description: past
+// any colon/dash spacing, an optional backtick, then the identifier.
+var descIdentRe = regexp.MustCompile("^[-:\\s—–]*`?([A-Za-z_][\\w.]*)")
+
 // headLines returns path's lines at dir's HEAD, or nil.
 func headLines(dir, path string) []string {
 	out, err := exec.Command("git", "-C", dir, "show", "HEAD:"+path).Output()
@@ -86,9 +90,60 @@ func blockEnd(lines []string, start int) int {
 
 func indentOf(s string) int { return len(s) - len(strings.TrimLeft(s, " \t")) }
 
+// remapRef moves a line-ranged ref written at base to dir's HEAD.
+// overlap is true when an edit since base touched the range (r is then unchanged).
+func remapRef(dir, base string, r packetRef) (packetRef, bool) {
+	if r.Start == 0 || base == "" || blobAt(dir, base, r.Path) == "" {
+		return r, false
+	}
+	diff, _ := gitRun(dir, "diff", "-U0", base, "HEAD", "--", r.Path)
+	ns, ne, overlap := remapRange(r.Start, r.End, parseHunks(diff))
+	if overlap {
+		return r, true
+	}
+	r.Start, r.End = ns, ne
+	return r, false
+}
+
+// descIdent returns the identifier named first in the description of raw (the
+// text after raw on its packet line), e.g. "`run.go:260-292`: launch (...)"
+// names "launch". "" when the description doesn't start with an identifier.
+func descIdent(packet, raw string) string {
+	for _, line := range strings.Split(packet, "\n") {
+		i := strings.Index(line, raw)
+		if i < 0 {
+			continue
+		}
+		m := descIdentRe.FindStringSubmatch(line[i+len(raw):])
+		if m == nil {
+			return ""
+		}
+		return m[1]
+	}
+	return ""
+}
+
+// windowHas reports whether lines[s-1:e] contains name's last segment as a word.
+func windowHas(lines []string, s, e int, name string) bool {
+	if s < 1 || s > len(lines) {
+		return false
+	}
+	name = name[strings.LastIndexAny(name, ".:")+1:]
+	re, err := regexp.Compile(`\b` + regexp.QuoteMeta(name) + `\b`)
+	if err != nil {
+		return false
+	}
+	return re.MatchString(strings.Join(lines[s-1:min(e, len(lines))], "\n"))
+}
+
 // codeSection inlines the packet's resolvable Read-first refs, up to budget lines total.
+// bases maps a ref's Raw to the commit its packet was written against; line-ranged
+// refs are remapped through base..HEAD before inlining (nil means no remap).
+// A ref whose range was edited, or whose window lacks the identifier named first
+// in its description, inlines that identifier's definition instead; if that can't
+// be found and the range was edited, the ref is listed as "(not inlined: moved)".
 // Refs that don't fit are listed as "(not inlined)". "" when nothing resolves.
-func codeSection(dir, packet string, budget int) string {
+func codeSection(dir, packet string, bases map[string]string, budget int) string {
 	if !dirExists(dir) {
 		return ""
 	}
@@ -96,8 +151,26 @@ func codeSection(dir, packet string, budget int) string {
 	// overlapping or adjacent ranges so each line is inlined at most once.
 	var paths []string
 	ranges := map[string][][2]int{}
+	var moved []string
 	for _, r := range parseRefs(packet) {
+		r, overlap := remapRef(dir, bases[r.Raw], r)
 		s, e, ok := resolveRef(dir, r)
+		// Re-anchor edited or description-mismatched line refs to the
+		// identifier their description names first.
+		ident := descIdent(packet, r.Raw)
+		has := ok && ident != "" && windowHas(headLines(dir, r.Path), s, e, ident)
+		if r.Start > 0 && (overlap || (ident != "" && !has)) {
+			ns, ne, ok2 := 0, 0, false
+			if ident != "" {
+				ns, ne, ok2 = resolveRef(dir, packetRef{Path: r.Path, Symbol: ident})
+			}
+			if ok2 {
+				s, e, ok = ns, ne, true
+			} else if overlap {
+				moved = append(moved, "- "+r.Raw+" (not inlined: moved)")
+				continue
+			}
+		}
 		if !ok {
 			continue
 		}
@@ -130,6 +203,9 @@ func codeSection(dir, packet string, budget int) string {
 				skipped = append(skipped, "- "+ref+" (not inlined)")
 			}
 		}
+	}
+	if len(moved) > 0 {
+		skipped = append(skipped, moved...)
 	}
 	if len(skipped) > 0 {
 		out = append(out, strings.Join(skipped, "\n"))

@@ -20,6 +20,10 @@ func TestBudgetPlanBrief(t *testing.T) {
 			t.Fatalf("%s: plan brief missing %q or %q:\n%s", c.backend, c.size, c.reading, got)
 		}
 	}
+	t.Setenv("FACTORY_BACKEND", "claude")
+	if r := budgetFor(s).Reading; !strings.Contains(r, "whole files only under ~200 lines") || strings.Contains(r, "if useful") {
+		t.Fatalf("claude reading: %q", r)
+	}
 	t.Setenv("FACTORY_BACKEND", "")
 	if b := budgetFor(s); b.Backend != "opencode" || b.TaskLines != 80 {
 		t.Fatalf("default: %+v", b)

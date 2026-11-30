@@ -1,0 +1,179 @@
+{
+  "version": 1,
+  "id": 52,
+  "slug": "re-anchor-inlined-read-first-code-at-bri",
+  "title": "Re-anchor inlined Read-first code at brief time",
+  "kind": "fix",
+  "scope": "brief",
+  "priority": 2,
+  "status": "merged",
+  "park_reason": "",
+  "base": "64d4b3695f27870ad15a8750dc8bb0c9e950115f",
+  "created": 1796015980.6522052,
+  "updated": 1796033963.9653258,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Remap line-ranged refs through base_commit..HEAD in codeSection",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "5fc5dec60f23caabac51b684beb6c36d4db47a24",
+      "note": "remapRef added and wired through codeSection/briefBuild; TestCodeSectionRemapsShiftedRange + full gate PASS (72 insertions across 3 files).",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Resolve edited or wrong windows by the identifier named in the ref description",
+      "covers": "AC2",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "7f6a40e858803e1f152d333f7cb3ac695b559b45",
+      "note": "descIdent re-anchor + \"(not inlined: moved)\" in codeSection; TestCodeSectionMovedRef/TestDescIdent added; gate PASS (format, lint, test, build).",
+      "fixes": 0
+    },
+    {
+      "n": 3,
+      "title": "Tell claude agents to read windows, whole files only under ~200 lines",
+      "covers": "AC3",
+      "deps": "",
+      "status": "verified",
+      "sha": "5a079dfe4e5d0cc43ff4c13a2e6201187b686ddd",
+      "note": "Claude budget Reading line now prescribes ~100-line windows and whole files only under ~200 lines; focused test and full gate pass.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 7,
+    "cost_usd": 0,
+    "secs": 3278.370069354,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796015980.6536276,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796015980.711322,
+      "kind": "doc",
+      "msg": "imported plan (3 tasks)"
+    },
+    {
+      "ts": 1796015980.7139316,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796015999.2813663,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796015999.3069189,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796015999.3148963,
+      "kind": "doc",
+      "msg": "wrote spec"
+    },
+    {
+      "ts": 1796030684.8404164,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796030999.8089662,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796031005.2645016,
+      "task": 1,
+      "kind": "commit",
+      "msg": "5fc5dec6 3 files changed, 72 insertions(+), 6 deletions(-)"
+    },
+    {
+      "ts": 1796031295.955654,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796031302.2001574,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796032832.1207247,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796032841.6294935,
+      "task": 2,
+      "kind": "commit",
+      "msg": "7f6a40e8 2 files changed, 122 insertions(+), 3 deletions(-)"
+    },
+    {
+      "ts": 1796033511.4776928,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796033517.7804296,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796033645.267897,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796033652.919178,
+      "task": 3,
+      "kind": "commit",
+      "msg": "5a079dfe 2 files changed, 5 insertions(+), 1 deletion(-)"
+    },
+    {
+      "ts": 1796033758.8821409,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796033770.1886706,
+      "task": 3,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796033770.1932375,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796033958.3080518,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796033963.966434,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}
