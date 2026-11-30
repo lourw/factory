@@ -1,0 +1,86 @@
+package factory
+
+import (
+	"errors"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestLandRequestServed(t *testing.T) {
+	s := newTestStore(t)
+	n := requestLand(s)
+	called := false
+	if !serveLandRequest(s, func(logf func(string, ...any)) error {
+		called = true
+		logf("landed %d", 3)
+		return nil
+	}) {
+		t.Fatal("serveLandRequest = false, want true")
+	}
+	if !called {
+		t.Fatal("land func was not called")
+	}
+	if got := s.meta(landRequestKey); got != "" {
+		t.Fatalf("land_request = %q, want cleared", got)
+	}
+	msg, err := waitLand(s, n, time.Second, time.Millisecond, func() bool { return true })
+	if err != nil {
+		t.Fatalf("waitLand err = %v, want nil", err)
+	}
+	if !strings.Contains(msg, "landed 3") {
+		t.Fatalf("msg = %q, want to contain %q", msg, "landed 3")
+	}
+
+	n = requestLand(s)
+	if !serveLandRequest(s, func(logf func(string, ...any)) error {
+		return errors.New("boom")
+	}) {
+		t.Fatal("serveLandRequest = false, want true")
+	}
+	_, err = waitLand(s, n, time.Second, time.Millisecond, func() bool { return true })
+	if err == nil || !strings.Contains(err.Error(), "boom") {
+		t.Fatalf("err = %v, want message containing %q", err, "boom")
+	}
+
+	called = false
+	if serveLandRequest(s, func(logf func(string, ...any)) error {
+		called = true
+		return nil
+	}) {
+		t.Fatal("serveLandRequest with no request = true, want false")
+	}
+	if called {
+		t.Fatal("land func called with no request pending")
+	}
+}
+
+func TestMaybeServeLandSkipsWhileMerging(t *testing.T) {
+	r := newRunner(newTestStore(t), 1)
+	requestLand(r.s)
+	r.running[1] = "merge"
+	if r.maybeServeLand() {
+		t.Fatal("maybeServeLand = true while a merge is running, want false")
+	}
+	if got := r.s.meta(landRequestKey); got == "" {
+		t.Fatal("land_request was cleared while merging, want it kept pending")
+	}
+}
+
+func TestLandRequestTimeoutAndRunEnded(t *testing.T) {
+	s := newTestStore(t)
+	n := requestLand(s)
+	_, err := waitLand(s, n, 20*time.Millisecond, time.Millisecond, func() bool { return true })
+	if !errors.Is(err, errLandTimeout) {
+		t.Fatalf("err = %v, want errLandTimeout", err)
+	}
+	if got := s.meta(landRequestKey); got != "" {
+		t.Fatalf("land_request = %q, want cleared after timeout", got)
+	}
+
+	n = requestLand(s)
+	_, err = waitLand(s, n, time.Second, time.Millisecond, func() bool { return false })
+	if !errors.Is(err, errRunEnded) {
+		t.Fatalf("err = %v, want errRunEnded", err)
+	}
+}

@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "id": 57,
+  "slug": "let-factory-land-run-while-a-run-is-acti",
+  "title": "Let factory land run while a run is active",
+  "kind": "feat",
+  "scope": "land",
+  "priority": 2,
+  "status": "merged",
+  "park_reason": "",
+  "base": "32d7471c66ac1c77234bc12371163f3a571b8f32",
+  "created": 1796016020.2732794,
+  "updated": 1796040761.9090073,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Add the land request/result handshake in internal/factory/land_request.go",
+      "covers": "AC1,AC2",
+      "deps": "",
+      "status": "verified",
+      "sha": "87db8a90ef825ce37ea93942ad881d1c05bc1bdb",
+      "note": "Land handshake helpers in land_request.go + tests; focused tests and full gate (format/lint/test/build) pass.",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Serve land requests in the run loop and queue them from factory land",
+      "covers": "AC3",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "d897a12d28fbdf9e7f3832f17bf33e2906395968",
+      "note": "maybeServeLand added + wired into runLoop (always-on 1s ticker), cmdLand queues/waits via requestLand+waitLand; focused test and full gate PASS.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 6,
+    "cost_usd": 0,
+    "secs": 1779.817188632,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796016020.2747397,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796016020.314735,
+      "kind": "doc",
+      "msg": "imported plan (2 tasks)"
+    },
+    {
+      "ts": 1796016020.3176901,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796016089.940512,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796038981.4363174,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796038981.4473972,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:258-266` → `internal/factory/store.go:262-270`"
+    },
+    {
+      "ts": 1796038981.45416,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/factory_test.go:422-425` → `internal/factory/factory_test.go:462-465`"
+    },
+    {
+      "ts": 1796039183.8547692,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796039190.1103473,
+      "task": 1,
+      "kind": "commit",
+      "msg": "87db8a90 2 files changed, 157 insertions(+)"
+    },
+    {
+      "ts": 1796039356.4446933,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796039361.7716708,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796039361.7859097,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:345-352` → `internal/factory/run.go:431-438`"
+    },
+    {
+      "ts": 1796039836.059098,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796040182.9920151,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796040190.2605631,
+      "task": 2,
+      "kind": "commit",
+      "msg": "d897a12d 3 files changed, 53 insertions(+), 9 deletions(-)"
+    },
+    {
+      "ts": 1796040590.969132,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796040599.3044581,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796040599.3074138,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796040752.2898123,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796040761.9101706,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

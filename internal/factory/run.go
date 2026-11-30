@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"errors"
 	"fmt"
 	"io"
 	"math/big"
@@ -238,13 +239,11 @@ func (r *runner) runLoop() (reloadTo string) {
 	sigc := make(chan os.Signal, 2)
 	signal.Notify(sigc, runStopSignals...)
 	defer signal.Stop(sigc)
-	var tick <-chan time.Time
-	if r.live != nil {
-		t := time.NewTicker(time.Second)
-		defer t.Stop()
-		tick = t.C
-	}
+	t := time.NewTicker(time.Second)
+	defer t.Stop()
+	tick := t.C
 	for {
+		r.maybeServeLand()
 		if !r.stopping.Load() {
 			if r.reloadTo == "" {
 				if v, ok := r.installedVersion(); ok {
@@ -435,6 +434,25 @@ func (r *runner) mergeRunning() bool {
 		}
 	}
 	return false
+}
+
+// maybeServeLand lands factory for a waiting `factory land` when no merge is running.
+// Main goroutine only, so no merge can start while it runs. Never pushes.
+func (r *runner) maybeServeLand() bool {
+	if r.mergeRunning() {
+		return false
+	}
+	return serveLandRequest(r.s, func(logf func(string, ...any)) error {
+		both := func(f string, a ...any) {
+			r.log("land: "+f, a...)
+			logf(f, a...)
+		}
+		both("serving a land request")
+		if !r.syncFactory(Item{}) {
+			return errors.New("factory couldn't be rebased onto main; see the run log")
+		}
+		return landFactory(r.s, both)
+	})
 }
 
 // runJob runs a job function, recovering die panics so one crashing job

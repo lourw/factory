@@ -3,6 +3,7 @@ package factory
 import (
 	"crypto/sha1"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -379,11 +380,24 @@ func landFactory(s *Store, logf func(string, ...any)) error {
 
 func cmdLand(a Args) {
 	s := cur()
+	landed := false
 	if pid := activeRun(s.root); pid != 0 {
-		die("a factory run is active (pid %d); wait for it to finish", pid)
+		fmt.Printf("a factory run is active (pid %d); queued the land, waiting for it to finish its current merge (up to 30m)\n", pid)
+		msg, err := waitLand(s, requestLand(s), 30*time.Minute, time.Second, func() bool { return activeRun(s.root) != 0 })
+		switch {
+		case errors.Is(err, errRunEnded):
+			fmt.Println("the run ended; landing directly")
+		case err != nil:
+			die("land via the active run failed: %v", err)
+		default:
+			fmt.Println(msg)
+			landed = true
+		}
 	}
-	if err := landFactory(s, func(format string, a ...any) { fmt.Printf(format+"\n", a...) }); err != nil {
-		die("%v", err)
+	if !landed {
+		if err := landFactory(s, func(format string, a ...any) { fmt.Printf(format+"\n", a...) }); err != nil {
+			die("%v", err)
+		}
 	}
 	if a.Bools["push"] {
 		mb := mainBranch(s)
