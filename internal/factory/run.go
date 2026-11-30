@@ -1151,11 +1151,11 @@ func (r *runner) recover() {
 }
 
 func (r *runner) summary() {
-	r.log("== summary")
+	r.log("%s", st(tui.Bold, "== summary"))
 	if len(r.merged) > 0 {
-		r.log("merged (%d):", len(r.merged))
+		r.log("%s", st(tui.Green, fmt.Sprintf("merged (%d):", len(r.merged))))
 		for _, m := range r.merged {
-			r.log("  %s", m)
+			r.log("  %s", st(tui.Green, m))
 		}
 	} else {
 		r.log("merged: none this run")
@@ -1179,9 +1179,9 @@ func (r *runner) summary() {
 		}
 	}
 	if parked := r.s.itemsWithStatus([]string{"parked"}); len(parked) > 0 {
-		r.log("parked (%d):", len(parked))
+		r.log("%s", st(tui.Red, fmt.Sprintf("parked (%d):", len(parked))))
 		for _, it := range parked {
-			r.log("  %s %s: %s, %s", fid(it.ID), kindScope(it), it.Title, orDash(it.ParkReason))
+			r.log("  %s", st(tui.Red, fmt.Sprintf("%s %s: %s, %s", fid(it.ID), kindScope(it), it.Title, orDash(it.ParkReason))))
 		}
 	}
 	counts := map[string]int{}
@@ -1191,17 +1191,17 @@ func (r *runner) summary() {
 	r.log("remaining: ready=%d building=%d judging=%d merging=%d backlog=%d",
 		counts["ready"], counts["building"], counts["judging"], counts["merging"], counts["backlog"])
 	if len(r.held) > 0 {
-		r.log("held (%d), stale packets; refresh with the factory-feature skill or rerun without --stale=hold:", len(r.held))
+		r.log("%s", st(tui.Yellow, fmt.Sprintf("held (%d), stale packets; refresh with the factory-feature skill or rerun without --stale=hold:", len(r.held))))
 		for id, reason := range r.held {
 			r.log("  %s %s", fid(id), reason)
 		}
 	}
 	if r.mergePaused != "" {
-		r.log("merging is paused: %s", r.mergePaused)
+		r.log("%s", st(tui.Yellow, "merging is paused: "+r.mergePaused))
 	}
 	if r.stopping.Load() {
-		r.log("stopped early; run `factory run` again to resume")
+		r.log("%s", st(tui.Bold, "stopped early; run `factory run` again to resume"))
 	} else if len(r.merged) > 0 {
-		r.log("next: review the `factory` branch, then `factory land`")
+		r.log("%s", st(tui.Bold, "next: review the `factory` branch, then `factory land`"))
 	}
 }

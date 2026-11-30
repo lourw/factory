@@ -1,0 +1,51 @@
+package factory
+
+import (
+	"bytes"
+	"os"
+	"strings"
+	"testing"
+
+	"factory/internal/tui"
+)
+
+func TestSummaryStyled(t *testing.T) {
+	r := newRunner(newTestStore(t), 1, 1)
+	r.merged = []string{"001 feat: demo"}
+	f, err := os.CreateTemp(t.TempDir(), "run.log")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	r.logFile = f
+
+	out := captureStdout(t, r.summary)
+	for _, want := range []string{"== summary", "merged (1):", "  001 feat: demo", "next: review"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("plain output missing %q:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "\x1b") {
+		t.Errorf("plain output has escapes:\n%q", out)
+	}
+
+	withStyled(t, true)
+	var buf bytes.Buffer
+	r.live = tui.NewLive(&buf, 80)
+	r.summary()
+	for _, want := range []string{"\x1b[32mmerged (1):", "\x1b[1m== summary"} {
+		if !strings.Contains(buf.String(), want) {
+			t.Errorf("styled output missing %q:\n%q", want, buf.String())
+		}
+	}
+	b, err := os.ReadFile(f.Name())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(b), "\x1b") {
+		t.Errorf("log file has escapes:\n%q", b)
+	}
+	if !strings.Contains(string(b), "merged (1):") {
+		t.Errorf("log file missing merged header:\n%s", b)
+	}
+}
