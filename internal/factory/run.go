@@ -61,7 +61,9 @@ type runner struct {
 	held      map[int]string  // item id → reason (stale packets, --stale=hold)
 	refreshed map[string]bool // "item:task" refreshed once this run
 
-	running  map[int]string // item id → job label (main goroutine only)
+	running  map[int]string    // item id → job label (main goroutine only)
+	started  map[int]time.Time // item id → job start (main goroutine only)
+	runTag   map[int]string    // item id → tag(it) (main goroutine only)
 	done     chan int
 	stopping atomic.Bool
 	killed   atomic.Bool
@@ -80,7 +82,7 @@ func newRunner(s *Store, slots, features int) *runner {
 		exe = r
 	}
 	return &runner{s: s, root: s.root, slots: slots, features: features, exeDir: filepath.Dir(exe),
-		procs: map[*exec.Cmd]bool{}, running: map[int]string{}, done: make(chan int, 16),
+		procs: map[*exec.Cmd]bool{}, running: map[int]string{}, started: map[int]time.Time{}, runTag: map[int]string{}, done: make(chan int, 16),
 		staleMode: "refresh", held: map[int]string{}, refreshed: map[string]bool{}, groomed: map[int]bool{}}
 }
 
@@ -181,17 +183,27 @@ func cmdRun(a Args) {
 	sigc := make(chan os.Signal, 2)
 	signal.Notify(sigc, runStopSignals...)
 	defer signal.Stop(sigc)
+	var tick <-chan time.Time
+	if r.live != nil {
+		t := time.NewTicker(time.Second)
+		defer t.Stop()
+		tick = t.C
+	}
 	for {
 		if !r.stopping.Load() {
 			r.activate()
 			r.launch()
 		}
+		r.refresh()
 		if len(r.running) == 0 {
 			break
 		}
 		select {
 		case id := <-r.done:
 			delete(r.running, id)
+			delete(r.started, id)
+			delete(r.runTag, id)
+		case <-tick:
 		case <-sigc:
 			if !r.stopping.Load() {
 				r.stopping.Store(true)
@@ -202,8 +214,51 @@ func cmdRun(a Args) {
 				r.killAll()
 			}
 		}
+		r.refresh()
+	}
+	if r.live != nil {
+		r.live.Set(nil)
 	}
 	r.summary()
+}
+
+// fmtElapsed renders a job's running time compactly: 42s, 1m05s, 1h02m.
+func fmtElapsed(d time.Duration) string {
+	sec := int(d / time.Second)
+	switch {
+	case d < time.Minute:
+		return fmt.Sprintf("%ds", sec)
+	case d < time.Hour:
+		return fmt.Sprintf("%dm%02ds", sec/60, sec%60)
+	default:
+		return fmt.Sprintf("%dh%02dm", sec/3600, sec/60%60)
+	}
+}
+
+// statusLines renders the live status block: a summary line, then one line per running job.
+func (r *runner) statusLines(now time.Time) []string {
+	head := st(tui.Bold, fmt.Sprintf("%d/%d slots", len(r.running), r.slots)) +
+		fmt.Sprintf(" · %d in flight · %d merged", r.inFlightCount(), len(r.merged))
+	if r.stopping.Load() {
+		head = st(tui.Yellow, fmt.Sprintf("stopping: waiting for %d job(s)", len(r.running)))
+	}
+	ids := make([]int, 0, len(r.running))
+	for id := range r.running {
+		ids = append(ids, id)
+	}
+	sort.Ints(ids)
+	lines := []string{head}
+	for _, id := range ids {
+		lines = append(lines, "  "+st(tui.Cyan, r.runTag[id])+" "+r.running[id]+"  "+st(tui.Gray, fmtElapsed(now.Sub(r.started[id]))))
+	}
+	return lines
+}
+
+// refresh redraws the live status block (TTY only).
+func (r *runner) refresh() {
+	if r.live != nil {
+		r.live.Set(r.statusLines(time.Now()))
+	}
 }
 
 // ---------------------------------------------------------------- scheduling
@@ -313,6 +368,8 @@ func (r *runner) launch() {
 			continue
 		}
 		r.running[a.it.ID] = a.label
+		r.started[a.it.ID] = time.Now()
+		r.runTag[a.it.ID] = tag(a.it)
 		if a.label == "plan backlog" {
 			r.groomed[a.it.ID] = true
 		}
