@@ -450,6 +450,26 @@ func isTTY() bool {
 	return err == nil && st.Mode()&os.ModeCharDevice != 0
 }
 
+func cleanRemovedLine(wt, branch string) string {
+	return st(tui.Green, "removed") + fmt.Sprintf(" %s (parked; branch %s kept)\n", wt, branch)
+}
+
+func cleanKeptLine(wt string) string {
+	return st(tui.Gray, "kept") + fmt.Sprintf(" parked worktree %s\n", wt)
+}
+
+func cleanPrompt(id, title, reason string) string {
+	return st(tui.Bold, fmt.Sprintf("remove parked worktree %s %s (%s)? [y/N]", id, title, reason)) + " "
+}
+
+func cleanNeedLine() string {
+	return st(tui.Yellow, "needs a model → /factory-feature refresh:") + "\n"
+}
+
+func cleanSummary(n int) string {
+	return st(tui.Bold, fmt.Sprintf("clean: %d worktree(s) removed", n)) + "\n"
+}
+
 func cmdClean(a Args) {
 	s := cur()
 	if pid := activeRun(s.root); pid != 0 {
@@ -465,16 +485,16 @@ func cmdClean(a Args) {
 		}
 		remove := a.Bools["parked"]
 		if !remove && isTTY() {
-			fmt.Printf("remove parked worktree %s %s (%s)? [y/N] ", fid(it.ID), it.Title, orDash(it.ParkReason))
+			fmt.Print(cleanPrompt(fid(it.ID), it.Title, orDash(it.ParkReason)))
 			ans, _ := in.ReadString('\n')
 			remove = strings.HasPrefix(strings.ToLower(strings.TrimSpace(ans)), "y")
 		}
 		if remove {
 			removeWorktree(s.root, wt)
 			removed++
-			fmt.Printf("removed %s (parked; branch %s kept)\n", wt, branchName(it))
+			fmt.Print(cleanRemovedLine(wt, branchName(it)))
 		} else {
-			fmt.Printf("kept parked worktree %s\n", wt)
+			fmt.Print(cleanKeptLine(wt))
 		}
 	}
 	gitRun(s.root, "worktree", "prune")
@@ -485,14 +505,14 @@ func cmdClean(a Args) {
 		}
 	}
 	if need > 0 {
-		fmt.Println("needs a model → /factory-feature refresh:")
+		fmt.Print(cleanNeedLine())
 		for _, l := range lines {
 			if !strings.Contains(l, " fixed ") {
 				fmt.Println("  " + l)
 			}
 		}
 	}
-	fmt.Printf("clean: %d worktree(s) removed\n", removed)
+	fmt.Print(cleanSummary(removed))
 }
 
 // ---------------------------------------------------------------- config (internal)
