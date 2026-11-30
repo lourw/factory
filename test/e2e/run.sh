@@ -64,6 +64,7 @@ assert "factory contains main's new commit" "git merge-base --is-ancestor main f
 echo "-- factory log"; git log --format='%s' main..factory
 assert "squash commits are conventional" "git log --format=%s main..factory | grep -qx 'feat(core): SHARED one' && git log --format=%s main..factory | grep -qx 'fix(core): SHARED two'"
 assert "exactly 2 squash commits on factory" '[ "$(git rev-list --count main..factory)" = 2 ]'
+assert "squash commit carries item history" "git show --stat --format= factory | grep -q '.factory/history/'"
 assert "merge-msg body used" "git log -1 --format=%b factory | grep -q 'Stub body for item'"
 assert "shared.txt keeps both features" "git show factory:shared.txt | grep -q 'item $A' && git show factory:shared.txt | grep -q 'item $B'"
 assert "merged branches deleted" "! git show-ref --verify --quiet refs/heads/factory-wip/00$A-shared-one && ! git show-ref --verify --quiet refs/heads/factory-wip/00$B-shared-two"

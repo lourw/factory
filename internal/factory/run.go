@@ -948,6 +948,7 @@ func (r *runner) mergeJob(it Item) {
 			r.log("%s parked: squash merge failed", tag(it))
 			return
 		}
+		r.stageHistory(it, fw)
 		subject, body := r.mergeMessage(it)
 		if _, clean := gitRun(fw, "diff", "--cached", "--quiet"); !clean {
 			if out, ok := gitRun(fw, "commit", "-q", "--no-verify", "-m", subject, "-m", body); !ok {
@@ -975,6 +976,25 @@ func (r *runner) mergeJob(it Item) {
 	_, cost, mins := itemUsage(r.s, it.ID, now())
 	r.merged = append(r.merged, fmt.Sprintf("%s %s: %s | %.0fm $%.2f", fid(it.ID), kindScope(it), it.Title, mins, cost))
 	r.mu.Unlock()
+}
+
+// stageHistory writes the item's history (as merged) and the project history
+// into the integration worktree fw and stages them for the squash commit.
+// Failures only warn: the merge still commits the code.
+func (r *runner) stageHistory(it Item, fw string) {
+	h := r.reload(it)
+	h.Status = "merged"
+	err := historyWriteItem(r.s, h, fw)
+	if err == nil {
+		err = historyWriteProject(r.s, fw)
+	}
+	if err != nil {
+		r.log("%s warning: history not written: %v", tag(it), err)
+		return
+	}
+	if out, ok := gitRun(fw, "add", "--", ".factory/history"); !ok {
+		r.log("%s warning: history not staged: %s", tag(it), firstLine(out))
+	}
 }
 
 // itemUsage sums an item's agent runs: count, cost, and wall minutes from the first run's start to end.
