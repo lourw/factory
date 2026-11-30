@@ -360,8 +360,8 @@ func cmdReview(a Args) {
 		}
 		it := s.item(id)
 		fmt.Println(reviewLine(s, it, parts[0]))
-		if st, err := gitOut(s.root, "show", "--shortstat", "--format=", parts[0]); err == nil && st != "" {
-			fmt.Println("  " + st)
+		if stat, err := gitOut(s.root, "show", "--shortstat", "--format=", parts[0]); err == nil && stat != "" {
+			fmt.Println("  " + st(tui.Gray, stat))
 		}
 		_, c, _ := itemUsage(s, it.ID, 0)
 		n, total = n+1, total+c
@@ -370,7 +370,7 @@ func cmdReview(a Args) {
 		fmt.Println("no unlanded commits")
 		return
 	}
-	fmt.Printf("total: %d item(s), $%.2f\n", n, total)
+	fmt.Println(st(tui.Bold, fmt.Sprintf("total: %d item(s), $%.2f", n, total)))
 }
 
 // reviewLine formats one unlanded item: commit, subject, id, ACs, tasks/fix rounds, agent runs + cost.
@@ -381,9 +381,9 @@ func reviewLine(s *Store, it Item, sha string) string {
 		fixes += t.Fixes
 	}
 	runs, cost, _ := itemUsage(s, it.ID, 0)
-	return fmt.Sprintf("%s %s: %s [%s] | %d ACs | %d tasks, %d fix rounds | %d runs $%.2f",
-		sha[:min(8, len(sha))], kindScope(it), it.Title, fid(it.ID), len(parseACs(s.getDoc("spec", it.ID, 0))),
-		len(ts), fixes, runs, cost)
+	return fmt.Sprintf("%s %s: %s %s | %d ACs | %d tasks, %d fix rounds | %d runs %s",
+		st(tui.Yellow, sha[:min(8, len(sha))]), kindScope(it), st(tui.Bold, it.Title), st(tui.Gray, "["+fid(it.ID)+"]"),
+		len(parseACs(s.getDoc("spec", it.ID, 0))), len(ts), fixes, runs, st(tui.Green, fmt.Sprintf("$%.2f", cost)))
 }
 
 // ---------------------------------------------------------------- set
