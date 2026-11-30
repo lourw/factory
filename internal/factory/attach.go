@@ -17,33 +17,54 @@ import (
 func cmdAttach(a Args) {
 	s := cur()
 	pid, log := activeRunLog(s.root)
-	w, flush := attachOut()
+	w, done := attachOut(s, pid)
 	switch {
 	case pid == 0:
 		attachIdle(s.root, w)
 	case log == "":
-		fmt.Println(st(tui.Gray, "factory run active (pid ") + st(tui.Bold, fmt.Sprint(pid)) +
+		fmt.Fprintln(w, st(tui.Gray, "factory run active (pid ")+st(tui.Bold, fmt.Sprint(pid))+
 			st(tui.Gray, ") but its log path is unknown"))
 	default:
-		fmt.Println(st(tui.Gray, "attached to factory run (pid ") + st(tui.Bold, fmt.Sprint(pid)) +
-			st(tui.Gray, "); Ctrl-C detaches, ") + st(tui.Cyan, "factory stop") + st(tui.Gray, " stops it"))
+		fmt.Fprintln(w, st(tui.Gray, "attached to factory run (pid ")+st(tui.Bold, fmt.Sprint(pid))+
+			st(tui.Gray, "); Ctrl-C detaches, ")+st(tui.Cyan, "factory stop")+st(tui.Gray, " stops it"))
 		check(followLog(log, w, func() bool {
 			p, _ := activeRunLog(s.root)
 			return p == pid
 		}, 250*time.Millisecond))
 	}
-	flush()
+	done()
 }
 
-// attachOut returns the writer for the attached view plus a flush func to
+// attachOut returns the writer for the attached view plus a cleanup func to
 // call when following ends. When styled, log lines pass through
-// styleLogLine; otherwise output goes straight to stdout.
-func attachOut() (io.Writer, func()) {
+// styleLogLine into a tui.Live and a status block from runStatusLines is
+// kept below them, refreshed once a second; the cleanup flushes pending
+// bytes and clears the block. Otherwise output goes straight to stdout.
+func attachOut(s *Store, pid int) (io.Writer, func()) {
 	if !styled {
 		return os.Stdout, func() {}
 	}
-	lw := &lineWriter{w: os.Stdout, fn: styleLogLine}
-	return lw, func() { lw.Flush() }
+	live := tui.NewLive(os.Stdout, termCols())
+	live.Set(runStatusLines(s, pid, time.Now()))
+	stop := make(chan struct{})
+	go func() {
+		tk := time.NewTicker(time.Second)
+		defer tk.Stop()
+		for {
+			select {
+			case <-tk.C:
+				live.Set(runStatusLines(s, pid, time.Now()))
+			case <-stop:
+				return
+			}
+		}
+	}()
+	lw := &lineWriter{fn: styleLogLine, emit: live.Log}
+	return lw, func() {
+		lw.Flush()
+		close(stop)
+		live.Stop()
+	}
 }
 
 // attachIdle reports that no run is active and prints the last 40 lines of
@@ -99,11 +120,13 @@ func followLog(path string, w io.Writer, alive func() bool, poll time.Duration) 
 
 // lineWriter wraps an io.Writer and passes each complete line through fn
 // before writing it, holding back a trailing partial line until its newline
-// arrives or Flush is called.
+// arrives or Flush is called. When emit is set it replaces writing to w:
+// each finished line is passed to emit instead.
 type lineWriter struct {
-	w   io.Writer
-	fn  func(string) string
-	buf []byte
+	w    io.Writer
+	fn   func(string) string
+	emit func(string)
+	buf  []byte
 }
 
 func (l *lineWriter) Write(p []byte) (int, error) {
@@ -113,7 +136,10 @@ func (l *lineWriter) Write(p []byte) (int, error) {
 		if i < 0 {
 			break
 		}
-		if _, err := io.WriteString(l.w, l.fn(string(l.buf[:i]))+"\n"); err != nil {
+		line := l.fn(string(l.buf[:i]))
+		if l.emit != nil {
+			l.emit(line)
+		} else if _, err := io.WriteString(l.w, line+"\n"); err != nil {
 			return len(p), err
 		}
 		l.buf = l.buf[i+1:]
@@ -126,7 +152,12 @@ func (l *lineWriter) Flush() error {
 	if len(l.buf) == 0 {
 		return nil
 	}
-	_, err := io.WriteString(l.w, l.fn(string(l.buf)))
+	line := l.fn(string(l.buf))
 	l.buf = l.buf[:0]
+	if l.emit != nil {
+		l.emit(line)
+		return nil
+	}
+	_, err := io.WriteString(l.w, line)
 	return err
 }

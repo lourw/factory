@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -115,7 +116,7 @@ func TestAttachIdle(t *testing.T) {
 
 func TestAttachOutPlain(t *testing.T) {
 	withStyled(t, false)
-	w, flush := attachOut()
+	w, flush := attachOut(newTestStore(t), 0)
 	if w != io.Writer(os.Stdout) {
 		t.Fatalf("plain: attachOut() writer = %v, want os.Stdout", w)
 	}
@@ -125,7 +126,7 @@ func TestAttachOutPlain(t *testing.T) {
 func TestAttachOutStyled(t *testing.T) {
 	withStyled(t, true)
 	out := captureStdout(t, func() {
-		w, flush := attachOut()
+		w, flush := attachOut(newTestStore(t), 42)
 		if _, err := io.WriteString(w, "12:00:01 [001 x] merged\n"); err != nil {
 			t.Error(err)
 		}
@@ -134,8 +135,31 @@ func TestAttachOutStyled(t *testing.T) {
 	if !strings.Contains(out, "\x1b[") {
 		t.Fatalf("styled: output has no escape codes: %q", out)
 	}
-	if got := tui.Strip(out); got != "12:00:01 [001 x] merged\n" {
-		t.Fatalf("styled: Strip(out) = %q, want %q", got, "12:00:01 [001 x] merged\n")
+	if got := tui.Strip(out); !strings.Contains(got, "12:00:01 [001 x] merged\n") {
+		t.Fatalf("styled: Strip(out) = %q, want it to contain %q", got, "12:00:01 [001 x] merged\n")
+	}
+}
+
+func TestAttachOutLive(t *testing.T) {
+	withStyled(t, true)
+	s := newTestStore(t)
+	s.setMeta("run_slots", "2")
+	s.setMeta("run_started", strconv.FormatInt(time.Now().Add(-5*time.Second).Unix(), 10))
+	out := captureStdout(t, func() {
+		w, done := attachOut(s, 42)
+		if _, err := io.WriteString(w, "12:00:01 x\n"); err != nil {
+			t.Error(err)
+		}
+		done()
+	})
+	if !strings.Contains(out, "x") {
+		t.Errorf("output missing the log line: %q", out)
+	}
+	if !strings.Contains(out, "slots busy") {
+		t.Errorf("output missing the run status block: %q", out)
+	}
+	if !strings.HasSuffix(out, "\r\x1b[J") {
+		t.Errorf("output does not end with the block erase sequence: %q", out)
 	}
 }
 
