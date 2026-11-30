@@ -19,6 +19,8 @@ import (
 	"sync/atomic"
 	"syscall"
 	"time"
+
+	"factory/internal/tui"
 )
 
 const defaultAgentCmd = "opencode run --agent {agent} --auto --archived --session {session} --title {title} {message}"
@@ -47,6 +49,7 @@ type runner struct {
 
 	mu          sync.Mutex
 	logFile     *os.File
+	live        *tui.Live // non-nil when stdout is styled
 	procs       map[*exec.Cmd]bool
 	mergePaused string
 	merged      []string
@@ -81,13 +84,21 @@ func newRunner(s *Store, slots, features int) *runner {
 		staleMode: "refresh", held: map[int]string{}, refreshed: map[string]bool{}, groomed: map[int]bool{}}
 }
 
+// tagRe matches "[NNN slug]" job tags in run log lines.
+var tagRe = regexp.MustCompile(`\[\d{3} [^\]]+\]`)
+
 func (r *runner) log(format string, a ...any) {
-	line := time.Now().Format("15:04:05") + " " + fmt.Sprintf(format, a...)
+	msg := fmt.Sprintf(format, a...)
+	ts := time.Now().Format("15:04:05")
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	fmt.Println(line)
+	if r.live != nil {
+		r.live.Log(st(tui.Gray, ts) + " " + tagRe.ReplaceAllStringFunc(msg, func(m string) string { return st(tui.Cyan, m) }))
+	} else {
+		fmt.Println(ts + " " + msg)
+	}
 	if r.logFile != nil {
-		fmt.Fprintln(r.logFile, line)
+		fmt.Fprintln(r.logFile, tui.Strip(ts+" "+msg))
 	}
 }
 
@@ -150,6 +161,10 @@ func cmdRun(a Args) {
 	check(err)
 	acquireRunLock(s.root, logPath)
 	defer releaseRunLock(s.root)
+	if styled {
+		r.live = tui.NewLive(os.Stdout, termCols())
+		defer r.live.Stop()
+	}
 	s.setMeta("run_slots", strconv.Itoa(r.slots))
 	s.setMeta("run_started", strconv.FormatFloat(now(), 'f', 0, 64))
 	r.log("run: slots=%d features=%d main=%s", r.slots, r.features, mainBranch(s))
