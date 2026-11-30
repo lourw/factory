@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"factory/internal/tui"
 )
 
 var (
@@ -332,10 +334,21 @@ func gateConfig(a Args) {
 
 // ---------------------------------------------------------------- reporting
 
+// passColor colors a gate pass rate by health.
+func passColor(p float64) tui.Style {
+	switch {
+	case p >= 0.95:
+		return tui.Green
+	case p >= 0.8:
+		return tui.Yellow
+	}
+	return tui.Red
+}
+
 func cmdStats(a Args) {
 	for _, p := range projectsFor(a.Bools["all"]) {
 		s := p.s
-		fmt.Printf("== %s\n", filepath.Base(p.root))
+		fmt.Println(st(tui.Bold, "== "+filepath.Base(p.root)))
 		items := s.items("")
 		by := map[string]int{}
 		for _, it := range items {
@@ -377,7 +390,7 @@ func cmdStats(a Args) {
 			var cnt int
 			var pass, secs float64
 			check(rows.Scan(&name, &cnt, &pass, &secs))
-			fmt.Printf("gate %-13s runs=%-4d pass=%.0f%%  avg=%.0fs\n", name, cnt, pass*100, secs)
+			fmt.Printf("gate %-13s runs=%-4d %s  avg=%.0fs\n", name, cnt, st(passColor(pass), fmt.Sprintf("pass=%.0f%%", pass*100)), secs)
 		}
 		rows.Close()
 		printAgentStats(s)
