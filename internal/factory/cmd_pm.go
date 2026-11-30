@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"factory/internal/tui"
 )
 
 var (
@@ -127,29 +129,29 @@ func projectsFor(all bool) []project {
 
 func showItem(s *Store, it Item, events int) {
 	ts := s.tasks(it)
-	fmt.Printf("%s %s: %s\n", fid(it.ID), kindScope(it), it.Title)
+	fmt.Printf("%s %s: %s\n", st(tui.Bold, fid(it.ID)), kindScope(it), st(tui.Bold, it.Title))
 	base := ""
 	if it.Base != "" {
 		base = " | base: " + it.Base[:min(10, len(it.Base))]
 	}
-	fmt.Printf("status: %s | p%d | branch: %s%s\n", it.Status, it.Priority, branchName(it), base)
+	fmt.Printf("%s %s | p%d | branch: %s%s\n", st(tui.Gray, "status:"), stStatus(it.Status), it.Priority, branchName(it), base)
 	if it.Status == "parked" && it.ParkReason != "" {
-		fmt.Printf("parked: %s\n", it.ParkReason)
+		fmt.Printf("%s %s\n", st(tui.Gray, "parked:"), st(tui.Red, it.ParkReason))
 	}
 	if wt := featureWorktree(s, it); dirExists(wt) {
-		fmt.Printf("worktree: %s\n", wt)
+		fmt.Printf("%s %s\n", st(tui.Gray, "worktree:"), wt)
 	}
 	var runs int
 	var cost, secs float64
 	if s.db.QueryRow("SELECT count(*), COALESCE(sum(cost_usd),0), COALESCE(sum(secs),0) FROM agent_runs WHERE item_id=?", it.ID).Scan(&runs, &cost, &secs) == nil && runs > 0 {
-		fmt.Printf("agents: %d runs, $%.2f, %.0fs\n", runs, cost, secs)
+		fmt.Printf("%s %d runs, $%.2f, %.0fs\n", st(tui.Gray, "agents:"), runs, cost, secs)
 	}
-	fmt.Printf("next: %s\n", nextFor(s, it))
+	fmt.Printf("%s %s\n", st(tui.Gray, "next:"), nextFor(s, it))
 	if n := s.staleCount(it); n > 0 {
-		fmt.Printf("stale: %d packet ref(s) need a refresh (factory stale %d)\n", n, it.ID)
+		fmt.Printf("%s %d packet ref(s) need a refresh (factory stale %d)\n", st(tui.Gray, "stale:"), n, it.ID)
 	}
 	if len(ts) > 0 {
-		fmt.Println("tasks:")
+		fmt.Println(st(tui.Gray, "tasks:"))
 		for _, t := range ts {
 			var extra []string
 			if t.Sha != "" {
@@ -162,9 +164,9 @@ func showItem(s *Store, it Item, events int) {
 				extra = append(extra, "(no packet)")
 			}
 			if t.Note != "" {
-				extra = append(extra, "— "+t.Note)
+				extra = append(extra, st(tui.Gray, "— "+t.Note))
 			}
-			fmt.Println(strings.TrimRight(fmt.Sprintf("  %s T%d: %s  %s", mark[t.Status], t.N, t.Title, strings.Join(extra, " ")), " "))
+			fmt.Println(strings.TrimRight(fmt.Sprintf("  %s T%d: %s  %s", stMark(t.Status), t.N, t.Title, strings.Join(extra, " ")), " "))
 		}
 	}
 	rows, err := s.db.Query("SELECT kind, task_n FROM docs WHERE item_id=? ORDER BY task_n, kind", it.ID)
@@ -181,7 +183,7 @@ func showItem(s *Store, it Item, events int) {
 	}
 	rows.Close()
 	if len(docs) > 0 {
-		fmt.Println("docs: " + strings.Join(docs, ", "))
+		fmt.Println(st(tui.Gray, "docs:") + " " + strings.Join(docs, ", "))
 	}
 	type ev struct {
 		ts        float64
@@ -198,14 +200,14 @@ func showItem(s *Store, it Item, events int) {
 	}
 	evRows.Close()
 	if len(evs) > 0 {
-		fmt.Println("recent:")
+		fmt.Println(st(tui.Gray, "recent:"))
 		for i := len(evs) - 1; i >= 0; i-- {
 			e := evs[i]
 			t := ""
 			if e.n > 0 {
 				t = fmt.Sprintf(" T%d", e.n)
 			}
-			fmt.Printf("  %s%s %s: %s\n", time.Unix(int64(e.ts), 0).Format("01-02 15:04"), t, e.kind, e.msg)
+			fmt.Printf("  %s%s %s: %s\n", st(tui.Gray, time.Unix(int64(e.ts), 0).Format("01-02 15:04")), t, e.kind, e.msg)
 		}
 	}
 }
