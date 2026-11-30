@@ -278,6 +278,40 @@ func specWarnings(s *Store, it Item) []string {
 	return out
 }
 
+var (
+	requiresLineRe = regexp.MustCompile(`(?i)^\s*-\s*requires items?\s+(\d+(?:\s*(?:,|and|&)\s*\d+)*)`)
+	requiresNumsRe = regexp.MustCompile(`\d+`)
+)
+
+// specRequires returns the item ids named by "- Requires item NNN ..." lines (the old
+// convention for cross-item dependencies) and the spec without those lines.
+func specRequires(spec string) (ids []int, rest string) {
+	lines := strings.Split(spec, "\n")
+	kept := make([]string, 0, len(lines))
+	seen := map[int]bool{}
+	found := false
+	for _, ln := range lines {
+		m := requiresLineRe.FindStringSubmatch(ln)
+		if m == nil {
+			kept = append(kept, ln)
+			continue
+		}
+		found = true
+		for _, d := range requiresNumsRe.FindAllString(m[1], -1) {
+			n, err := strconv.Atoi(d)
+			if err != nil || seen[n] {
+				continue
+			}
+			seen[n] = true
+			ids = append(ids, n)
+		}
+	}
+	if !found {
+		return nil, spec
+	}
+	return ids, strings.Join(kept, "\n")
+}
+
 // readyProblems lists what keeps an item from being picked up by `factory run`.
 func readyProblems(s *Store, it Item) []string {
 	var problems []string

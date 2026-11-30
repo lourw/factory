@@ -199,3 +199,62 @@ func TestGroomJobRetriesIncompletePlanOnce(t *testing.T) {
 		t.Fatalf("after second groom: park_reason=%q, want a planner: note", pr)
 	}
 }
+
+func TestReadyWithoutPlanning(t *testing.T) {
+	s := newTestStore(t)
+	a := addItem(s, "Base")
+	b := addItem(s, "Next")
+	s.putDoc("spec", "## Acceptance criteria\n- **AC1**: x\n## Assumptions\n- Requires item "+strconv.Itoa(a.ID)+" merged", b.ID, 0)
+	s.exec("INSERT INTO tasks(item_id,n,title,covers,status) VALUES(?,1,'t','AC1','todo')", b.ID)
+	r := newRunner(s, 1)
+	if r.readyWithoutPlanning(b, false) {
+		t.Fatal("want false while the todo task has no packet")
+	}
+	got := s.item(strconv.Itoa(b.ID))
+	if got.Status != "backlog" {
+		t.Fatalf("status = %q, want backlog", got.Status)
+	}
+	if got.Requires != strconv.Itoa(a.ID) {
+		t.Fatalf("requires = %q, want %q", got.Requires, strconv.Itoa(a.ID))
+	}
+	if spec := s.getDoc("spec", b.ID, 0); strings.Contains(spec, "Requires item") {
+		t.Fatalf("spec still has the Requires line:\n%s", spec)
+	}
+	s.putDoc("task", "## Goal\nx", b.ID, 1)
+	if !r.readyWithoutPlanning(b, true) {
+		t.Fatal("dry call = false, want true")
+	}
+	if st := s.item(strconv.Itoa(b.ID)).Status; st != "backlog" {
+		t.Fatalf("after dry call: status = %q, want backlog", st)
+	}
+	if !r.readyWithoutPlanning(b, false) {
+		t.Fatal("non-dry call = false, want true")
+	}
+	if st := s.item(strconv.Itoa(b.ID)).Status; st != "ready" {
+		t.Fatalf("status = %q, want ready", st)
+	}
+	if r.readyWithoutPlanning(a, false) {
+		t.Fatal("want false for an item with no spec")
+	}
+}
+
+func TestDryRunReadiesPlannedBacklog(t *testing.T) {
+	s := newTestStore(t)
+	a := addItem(s, "Planned")
+	s.putDoc("spec", "## Acceptance criteria\n- **AC1**: x", a.ID, 0)
+	s.exec("INSERT INTO tasks(item_id,n,title,covers,status) VALUES(?,1,'T1','AC1','todo')", a.ID)
+	s.putDoc("task", "## Goal\nx", a.ID, 1)
+	b := addItem(s, "Unplanned")
+	out := captureStdout(t, func() { newRunner(s, 1).dryRun() })
+	wantLine := "  " + tag(s.item(strconv.Itoa(a.ID))) + " backlog   would ready (no planning)\n"
+	if !strings.Contains(out, wantLine) {
+		t.Fatalf("dry run output missing %q:\n%s", wantLine, out)
+	}
+	wantOther := tag(s.item(strconv.Itoa(b.ID))) + " backlog   would plan"
+	if !strings.Contains(out, wantOther) {
+		t.Fatalf("dry run output missing %q:\n%s", wantOther, out)
+	}
+	if st := s.item(strconv.Itoa(a.ID)).Status; st != "backlog" {
+		t.Fatalf("after dry run: status = %q, want backlog", st)
+	}
+}

@@ -1,0 +1,216 @@
+{
+  "version": 1,
+  "id": 60,
+  "slug": "ready-a-fully-planned-backlog-item-witho",
+  "title": "Ready a fully planned backlog item without a planning job",
+  "kind": "feat",
+  "scope": "run",
+  "priority": 2,
+  "status": "merged",
+  "park_reason": "",
+  "base": "72cda227a48d046cb5282830b041f0ae16777335",
+  "created": 1796016057.1269553,
+  "updated": 1796049328.9833202,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Add specRequires to parse \"Requires item NNN\" lines out of a spec",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "2c47bc994ccacf7b08fccc9cf32de33c0fb29ff7",
+      "note": "specRequires parses \"- Requires item NNN ...\" lines into deduped ids and returns the spec without them; TestSpecRequires passes, gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Add runner.readyWithoutPlanning that readies a complete backlog item",
+      "covers": "AC1,AC2",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "b5c6b3079b8b4c07fa48d73314ac5e85a6747ab1",
+      "note": "readyWithoutPlanning added to run.go + TestReadyWithoutPlanning; focused test and full gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 3,
+      "title": "Call readyWithoutPlanning from activate and dry-run before backlog planning",
+      "covers": "AC2,AC3",
+      "deps": "T2",
+      "status": "verified",
+      "sha": "832bef0eb8efbb0da69e377d3ba3f06d397af18d",
+      "note": "readyPlanned wired into activate + dryRun; complete backlog items ready without a groom job, dry run prints \"would ready (no planning)\".",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 8,
+    "cost_usd": 0,
+    "secs": 4564.937232423,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796016057.1286862,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796016057.1941206,
+      "kind": "doc",
+      "msg": "imported plan (3 tasks)"
+    },
+    {
+      "ts": 1796016057.1975951,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796044763.1334991,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796044763.1456115,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/cmd_pm.go:232-276` → `internal/factory/cmd_pm.go:281-325`"
+    },
+    {
+      "ts": 1796044763.154771,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:290-322` → `internal/factory/store.go:296-328`"
+    },
+    {
+      "ts": 1796044763.1641543,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/factory_test.go:433-445` → `internal/factory/factory_test.go:473-485`"
+    },
+    {
+      "ts": 1796045179.3959434,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796045188.2750776,
+      "task": 1,
+      "kind": "commit",
+      "msg": "2c47bc99 2 files changed, 72 insertions(+)"
+    },
+    {
+      "ts": 1796045425.445716,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796045431.150607,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796045431.1664577,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/cmd_pm.go:232-276` → `internal/factory/cmd_pm.go:281-325`"
+    },
+    {
+      "ts": 1796045431.178102,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/cmd_human.go:435-441` → `internal/factory/cmd_human.go:433-439`"
+    },
+    {
+      "ts": 1796046294.6310513,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796046547.4780657,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796046562.5045338,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796046574.8319535,
+      "task": 2,
+      "kind": "commit",
+      "msg": "b5c6b307 2 files changed, 74 insertions(+)"
+    },
+    {
+      "ts": 1796047177.3846195,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796047319.2417395,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796047319.2547836,
+      "task": 3,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:281-292` → `internal/factory/run.go:366-377`"
+    },
+    {
+      "ts": 1796047319.262093,
+      "task": 3,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:534-581` → `internal/factory/run.go:715-762`"
+    },
+    {
+      "ts": 1796048127.7108195,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796048170.039147,
+      "task": 3,
+      "kind": "commit",
+      "msg": "832bef0e 2 files changed, 45 insertions(+)"
+    },
+    {
+      "ts": 1796048882.8245604,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796048988.3889942,
+      "task": 3,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796048988.3913755,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796049311.6411138,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796049328.984758,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

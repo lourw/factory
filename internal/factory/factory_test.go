@@ -584,6 +584,44 @@ func TestParseRefs(t *testing.T) {
 	}
 }
 
+func TestSpecRequires(t *testing.T) {
+	cases := []struct {
+		spec string
+		ids  []int
+		rest string
+	}{
+		{
+			spec: "## Assumptions\n- Requires item 006 (ui.go: styled, st) merged.\n- other",
+			ids:  []int{6},
+			rest: "## Assumptions\n- other",
+		},
+		{
+			spec: "- Requires items 040 and 041 merged",
+			ids:  []int{40, 41},
+			rest: "",
+		},
+		{
+			spec: "- requires item 7, 9 merged\n- Requires item 7 merged",
+			ids:  []int{7, 9},
+			rest: "",
+		},
+		{
+			spec: "No Requires item here",
+			ids:  nil,
+			rest: "No Requires item here",
+		},
+	}
+	for _, c := range cases {
+		ids, rest := specRequires(c.spec)
+		if !reflect.DeepEqual(ids, c.ids) {
+			t.Errorf("ids for %q: got %v, want %v", c.spec, ids, c.ids)
+		}
+		if rest != c.rest {
+			t.Errorf("rest for %q: got %q, want %q", c.spec, rest, c.rest)
+		}
+	}
+}
+
 func TestAgentsLabel(t *testing.T) {
 	s := newTestStore(t)
 	t.Setenv("FACTORY_AGENT_CMD", "")

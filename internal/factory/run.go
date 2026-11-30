@@ -365,6 +365,7 @@ func (r *runner) inFlightCount() int {
 
 // activate moves ready features into building (worktree + setup) while under --slots.
 func (r *runner) activate() {
+	r.readyPlanned(false)
 	for _, it := range r.s.itemsWithStatus([]string{"ready"}) {
 		if !r.startable(it) {
 			continue
@@ -724,6 +725,7 @@ func (r *runner) dryRun() {
 		fmt.Printf("  %s %-9s next: %s\n", tag(it), it.Status, label)
 	}
 	free := r.slots - len(inflight)
+	r.readyPlanned(true)
 	for _, it := range r.s.itemsWithStatus([]string{"ready"}) {
 		if !r.startable(it) {
 			fmt.Printf("  %s ready     waits on %s\n", tag(it), fids(r.s.unmetRequires(it)))
@@ -759,6 +761,64 @@ func (r *runner) groomCandidate() (Item, bool) {
 		return it, true
 	}
 	return Item{}, false
+}
+
+// readyWithoutPlanning readies a backlog item whose plan is already complete, so it needs no
+// groom job. Unless dry, it first moves "Requires item NNN" spec lines into requires.
+func (r *runner) readyWithoutPlanning(it Item, dry bool) bool {
+	ids, rest := specRequires(r.s.getDoc("spec", it.ID, 0))
+	if len(ids) > 0 && !dry {
+		strs := make([]string, len(ids))
+		for i, n := range ids {
+			strs[i] = strconv.Itoa(n)
+		}
+		req, err := parseRequires(r.s, it.ID, it.Requires+","+strings.Join(strs, ","))
+		if err == nil {
+			r.s.exec("UPDATE items SET requires=?, updated=? WHERE id=?", req, now(), it.ID)
+			r.s.putDoc("spec", rest, it.ID, 0)
+			r.s.event(it.ID, "doc", "requires from spec: "+req, 0)
+			it = r.reload(it)
+		}
+	}
+	if len(readyProblems(r.s, it)) > 0 || r.s.staleCount(it) > 0 {
+		return false
+	}
+	for _, t := range r.s.tasks(it) {
+		if t.Status == "todo" && r.s.getDoc("task", it.ID, t.N) == "" {
+			return false
+		}
+	}
+	if dry {
+		return true
+	}
+	r.s.setStatus(it, "ready", "readied without planning")
+	r.mu.Lock()
+	r.planned = append(r.planned, fid(it.ID)+" "+it.Title)
+	r.mu.Unlock()
+	r.log("%s ready without planning (%d tasks)", tag(it), len(r.s.tasks(it)))
+	return true
+}
+
+// readyPlanned readies every backlog item whose plan is complete (readyWithoutPlanning), or
+// when dry prints them. Either way it marks them groomed so groomCandidate skips them.
+func (r *runner) readyPlanned(dry bool) {
+	if r.s.cfg("plan_backlog", "on") == "off" {
+		return
+	}
+	for _, it := range r.s.itemsWithStatus([]string{"backlog"}) {
+		if it.ParkReason != "" || r.groomed[it.ID] {
+			continue
+		}
+		if _, busy := r.running[it.ID]; busy {
+			continue
+		}
+		if r.readyWithoutPlanning(it, dry) {
+			r.groomed[it.ID] = true
+			if dry {
+				fmt.Printf("  %s backlog   would ready (no planning)\n", tag(it))
+			}
+		}
+	}
 }
 
 // ---------------------------------------------------------------- agents
