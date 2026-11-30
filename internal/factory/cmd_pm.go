@@ -75,6 +75,7 @@ func cmdInit(a Args) {
 	ensureExclude(root)
 	register(root)
 	fmt.Printf("initialized %s/.factory (excluded from git, registered)\n", root)
+	initImportHistory(s, root)
 	fmt.Println("next: set up gate commands + code map: \"init factory\" with the factory-feature skill in Claude Code, or /factory-init in opencode,")
 	fmt.Println("      then write features with /factory-feature and run `factory run`")
 }
