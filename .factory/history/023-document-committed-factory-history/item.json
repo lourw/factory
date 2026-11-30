@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "id": 23,
+  "slug": "document-committed-factory-history",
+  "title": "Document committed factory history",
+  "kind": "docs",
+  "scope": "history",
+  "priority": 3,
+  "status": "merged",
+  "park_reason": "",
+  "base": "d6d0bda6325e510d19590e1f4fa6d7d04bfce36e",
+  "created": 1795852277.0994995,
+  "updated": 1796058770.78223,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Add README section and fix the package doc",
+      "covers": "AC1,AC2",
+      "deps": "",
+      "status": "verified",
+      "sha": "9a40bf2c9d36de79c914035a70249ca7187a451e",
+      "note": "README gained a \"History in git\" section, main.go package doc corrected, and TestReadmeDocumentsHistory guards both; gate PASS.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 4,
+    "cost_usd": 0.1798556,
+    "secs": 645.4364556740001,
+    "input_tokens": 18,
+    "output_tokens": 3005
+  },
+  "events": [
+    {
+      "ts": 1795852277.1010623,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1795852277.119899,
+      "kind": "doc",
+      "msg": "imported plan (1 tasks)"
+    },
+    {
+      "ts": 1796013815.7104058,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/factory_test.go:31-52` → `internal/factory/factory_test.go:36-57`"
+    },
+    {
+      "ts": 1796013838.0577807,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796013838.0866652,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796013842.036135,
+      "kind": "doc",
+      "msg": "wrote spec"
+    },
+    {
+      "ts": 1796016026.4636106,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `README.md:104-109` → `README.md:105-110`"
+    },
+    {
+      "ts": 1796016026.4735985,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/main.go:167` → `internal/factory/main.go:168`"
+    },
+    {
+      "ts": 1796058161.987507,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796058161.998215,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `README.md:105-110` → `README.md:106-111`"
+    },
+    {
+      "ts": 1796058162.0095732,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/main.go:168` → `internal/factory/main.go:170`"
+    },
+    {
+      "ts": 1796058395.839367,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796058406.6715167,
+      "task": 1,
+      "kind": "commit",
+      "msg": "9a40bf2c 3 files changed, 31 insertions(+), 1 deletion(-)"
+    },
+    {
+      "ts": 1796058667.3565924,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796058674.4234865,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796058674.426403,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796058764.543311,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796058770.7836304,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

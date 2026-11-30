@@ -1,7 +1,8 @@
 // Package factory is the local work tracker and context assembler for the personal software factory.
 //
 // State (items, tasks, docs, events, gate config and runs) lives in <repo>/.factory/factory.db,
-// which is excluded from git via .git/info/exclude. Only code gets committed.
+// which is excluded from git via .git/info/exclude. Finished items and project setup are also
+// written as text to .factory/history/ and committed with each squash merge.
 // Agents read assembled context (`factory brief ...`, `factory cat ...`) and write bodies
 // (`factory write ...`); headers and metadata are injected from the DB.
 package factory

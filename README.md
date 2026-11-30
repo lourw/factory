@@ -109,6 +109,15 @@ factory run
 - **The integration worktree is transient.** It exists only while a run is active (created at start, removed at exit, and any leftover from a crash is removed at the next start). Between runs you can `git switch factory` normally. `run` refuses to start while `factory` is checked out anywhere.
 - **`factory land`** is the only thing that moves main, and it is never automatic. If you committed on main in the meantime, it rebases `factory` onto main in a temporary worktree and runs the gate before fast-forwarding. On conflict it aborts and tells you to `factory run` (the overseer resolves conflicts in its pre-merge rebase) or to resolve manually.
 
+## History in git
+
+- **`.factory/history/` is committed history in text form.** One `<NNN>-<slug>/` directory per finished item (spec, task packets, reports, usage, events, `item.json`), plus `_project/` with the code map, lessons, gate commands and shared config.
+- **It travels with the code.** The item's history files are written into each squash commit on `factory`, so they land on main with the code when the item merges.
+- **A fresh clone rebuilds the DB.** `factory init` loads `.factory/history/` into the database; items already in the DB are skipped.
+- **Backfill and manual load.** `factory internal history export [--all]` writes existing items out as history files (commit the result); `factory internal history import` loads it into the DB manually.
+- **Stays local:** `.factory/factory.db`, logs, the cache, gate env and machine paths (`worktree_root`, `cache_dir`) are never committed.
+- **Caveat:** item ids can collide if two clones create items independently.
+
 ## Priorities and bugs
 
 - Priority runs from `-p 1` (urgent) to `-p 4` (someday). Ready features are picked by priority, then id. Change it with `factory set <id> -p 1`.
