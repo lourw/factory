@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "id": 55,
+  "slug": "tell-agents-which-shell-commands-they-ma",
+  "title": "Tell agents which shell commands they may run",
+  "kind": "fix",
+  "scope": "agents",
+  "priority": 2,
+  "status": "merged",
+  "park_reason": "",
+  "base": "16ded428d5cfe9021c51a813562fa1fc495c6fac",
+  "created": 1796016008.5905807,
+  "updated": 1796038981.343688,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Add shellRule in backend.go rendering the allowed-commands rule from frontmatter",
+      "covers": "AC2",
+      "deps": "",
+      "status": "verified",
+      "sha": "dbc2f69a9dc3c1d19f2208a2183315767850db2f",
+      "note": "shellRule renders allowed Bash patterns, no-cd, edit-only-with-Edit/Write (or \"can't edit files\") and factory test/gate bullets; TestShellRule passes, gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Append the rendered shell rule to each agents/*.md body with a drift test",
+      "covers": "AC1",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "e8c8245e22a42059a921dae75c3ff411170c1a22",
+      "note": "Added TestAgentPromptsListAllowedCommands (saw it fail) and appended the exact rendered shell rule to all three agents/*.md; focused test and full gate pass.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 5,
+    "cost_usd": 0,
+    "secs": 1213.031555687,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796016008.5919847,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796016008.6275382,
+      "kind": "doc",
+      "msg": "imported plan (2 tasks)"
+    },
+    {
+      "ts": 1796016008.630232,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796016024.2252705,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796037767.7595112,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796037767.7736928,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/factory_test.go:299-342` → `internal/factory/factory_test.go:302-345`"
+    },
+    {
+      "ts": 1796037950.721987,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796037956.9738116,
+      "task": 1,
+      "kind": "commit",
+      "msg": "dbc2f69a 2 files changed, 57 insertions(+)"
+    },
+    {
+      "ts": 1796038204.6221845,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796038209.0195873,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796038209.034218,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/factory_test.go:377-385` → `internal/factory/factory_test.go:380-388`"
+    },
+    {
+      "ts": 1796038550.5346286,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796038565.6338773,
+      "task": 2,
+      "kind": "commit",
+      "msg": "e8c8245e 4 files changed, 32 insertions(+)"
+    },
+    {
+      "ts": 1796038843.5915313,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796038845.9710891,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796038845.973578,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796038966.495276,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796038981.3447971,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

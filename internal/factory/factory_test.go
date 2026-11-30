@@ -342,6 +342,43 @@ func TestClaudeAllowedTools(t *testing.T) {
 	}
 }
 
+func TestShellRule(t *testing.T) {
+	front := "permission:\n  edit: allow\n  bash:\n    \"*\": deny\n    \"factory *\": allow\n    \"rg *\": allow\n    \"git push*\": deny\n"
+	got := shellRule(front)
+	for _, want := range []string{"`factory *`", "`rg *`", "Edit/Write", "cd", "factory test", "factory gate"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, "git push") || strings.Contains(got, "`*`") {
+		t.Fatalf("denied pattern leaked into:\n%s", got)
+	}
+	if !strings.HasSuffix(got, "\n") {
+		t.Fatalf("does not end with newline:\n%q", got)
+	}
+	noEdit := shellRule("permission:\n  edit: deny\n  bash:\n    \"*\": deny\n    \"rg *\": allow\n")
+	if strings.Contains(noEdit, "Edit/Write") {
+		t.Fatalf("edit rule present with edit: deny:\n%s", noEdit)
+	}
+	if !strings.Contains(noEdit, "can't edit files") {
+		t.Fatalf("missing can't-edit line:\n%s", noEdit)
+	}
+}
+
+func TestAgentPromptsListAllowedCommands(t *testing.T) {
+	for _, name := range []string{"builder", "verifier", "overseer"} {
+		b, err := opencodeFS.ReadFile("agents/factory-" + name + ".md")
+		if err != nil {
+			t.Fatal(err)
+		}
+		front, body := splitFrontmatter(string(b))
+		want := shellRule(front)
+		if !strings.HasSuffix(body, "\n"+want) {
+			t.Errorf("agents/factory-%s.md must end with the rendered shell rule:\n%s", name, want)
+		}
+	}
+}
+
 func TestBuilderCanRemoveFiles(t *testing.T) {
 	b, err := opencodeFS.ReadFile("agents/factory-builder.md")
 	if err != nil {

@@ -44,3 +44,9 @@ Your message names a `factory brief plan|groom|judge|resolve|rescope ...` comman
 - Change state only through `factory ...` commands (and git in resolve jobs). Never push, reset, or abort.
 - When a human is needed, return needs-human with a one-line reason. Don't guess.
 - Always end with the exact return block from the brief (`DECISION: ...` / `REASON: ...`).
+
+## Shell commands (generated from the permission list; keep in sync)
+- Allowed Bash commands, nothing else: `factory *`, `rg *`, `grep *`, `ls*`, `wc *`, `find *`, `sed -n *`, `git status*`, `git diff*`, `git log*`, `git show*`, `git add *`, `git commit*`, `git merge --continue*`, `git rebase --continue*`
+- Run commands from your working directory as-is; never prefix them with `cd <dir> &&` or `cd <dir>;`.
+- Edit files only with the Edit/Write tools, never with redirection, heredocs, `sed -i` or scripts. Batch independent edits in one turn.
+- Run tests and checks only via `factory test <file>` and `factory gate`, never by calling the test runner, formatter or linter directly.

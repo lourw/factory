@@ -337,6 +337,40 @@ func claudeAllowedTools(front string) []string {
 	return tools
 }
 
+// shellRule renders the same permission block as a prompt section telling the
+// agent which Bash commands it may run, how to edit files and how to run tests.
+// It derives everything from claudeAllowedTools so the prompt and the enforced
+// allowlist can never disagree. TestAgentPromptsListAllowedCommands keeps the
+// hand-written copies in agents/*.md in sync.
+func shellRule(front string) string {
+	var allowed []string
+	canEdit := false
+	for _, t := range claudeAllowedTools(front) {
+		if t == "Edit" {
+			canEdit = true
+			continue
+		}
+		if strings.HasPrefix(t, "Bash(") && strings.HasSuffix(t, ")") {
+			allowed = append(allowed, "`"+t[len("Bash("):len(t)-1]+"`")
+		}
+	}
+	var b strings.Builder
+	b.WriteString("## Shell commands (generated from the permission list; keep in sync)\n")
+	if len(allowed) == 0 {
+		b.WriteString("- You can't run Bash commands.\n")
+	} else {
+		b.WriteString("- Allowed Bash commands, nothing else: " + strings.Join(allowed, ", ") + "\n")
+	}
+	b.WriteString("- Run commands from your working directory as-is; never prefix them with `cd <dir> &&` or `cd <dir>;`.\n")
+	if canEdit {
+		b.WriteString("- Edit files only with the Edit/Write tools, never with redirection, heredocs, `sed -i` or scripts. Batch independent edits in one turn.\n")
+	} else {
+		b.WriteString("- You can't edit files.\n")
+	}
+	b.WriteString("- Run tests and checks only via `factory test <file>` and `factory gate`, never by calling the test runner, formatter or linter directly.\n")
+	return b.String()
+}
+
 // splitKV splits a `key: value` YAML line, unquoting a double-quoted key.
 func splitKV(s string) (key, val string, ok bool) {
 	if strings.HasPrefix(s, `"`) {
