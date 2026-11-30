@@ -50,6 +50,12 @@ type runner struct {
 	exeDir    string
 	factoryWT string
 
+	exePath         string    // resolved path of this executable (for version checks and re-exec)
+	version         string    // selfVersion() at start
+	exeMod          time.Time // mtime of exePath at start (catches +dirty rebuilds)
+	reloadTo        string    // newly installed version to re-exec into after draining
+	reloadOffLogged bool      // "reload off" logged once
+
 	mu          sync.Mutex
 	logFile     *os.File
 	live        *tui.Live // non-nil when stdout is styled
@@ -86,9 +92,33 @@ func newRunner(s *Store, slots int) *runner {
 	if r, err := filepath.EvalSymlinks(exe); err == nil {
 		exe = r
 	}
-	return &runner{s: s, root: s.root, slots: slots, exeDir: filepath.Dir(exe),
+	r := &runner{s: s, root: s.root, slots: slots, exeDir: filepath.Dir(exe), exePath: exe, version: selfVersion(),
 		procs: map[*exec.Cmd]bool{}, running: map[int]string{}, started: map[int]time.Time{}, runTag: map[int]string{}, done: make(chan int, 16),
 		staleMode: "refresh", held: map[int]string{}, refreshed: map[string]bool{}, groomed: map[int]bool{}, crashes: map[int]int{}, deaths: map[string]int{}}
+	if fi, err := os.Stat(exe); err == nil {
+		r.exeMod = fi.ModTime()
+	}
+	return r
+}
+
+// installedVersion reports the version at r.exePath when the binary there is no
+// longer the one this process started as: a different version, or a rebuild of
+// the same +dirty revision (its mtime changed). Clean rebuilds of the same
+// revision are indistinguishable and never trigger.
+func (r *runner) installedVersion() (string, bool) {
+	v, err := fileVersion(r.exePath)
+	if err != nil {
+		return "", false
+	}
+	if v != r.version {
+		return v, true
+	}
+	if strings.HasSuffix(v, "+dirty") {
+		if fi, err := os.Stat(r.exePath); err == nil && !fi.ModTime().Equal(r.exeMod) {
+			return v + " (rebuilt)", true
+		}
+	}
+	return "", false
 }
 
 // tagRe matches "[NNN slug]" job tags in run log lines.
@@ -166,6 +196,17 @@ func cmdRun(a Args) {
 		detachRun(s)
 		return
 	}
+	if v := r.runLoop(); v != "" {
+		reexec(r.exePath)
+	}
+}
+
+// runLoop runs the scheduling loop until nothing is in flight. It returns the
+// version of a newly installed binary when the run drained to reload into it
+// (and cmdRun re-execs); all per-run cleanup (log close, run lock, live UI,
+// integration worktree, signals, ticker) runs before it returns.
+func (r *runner) runLoop() (reloadTo string) {
+	s := r.s
 	check(os.MkdirAll(filepath.Join(s.root, ".factory", "logs", "jobs"), 0o755))
 	lf, err := os.Create(filepath.Join(s.root, ".factory", "logs", "run-"+time.Now().Format("20060102-150405")+".log"))
 	check(err)
@@ -182,7 +223,7 @@ func cmdRun(a Args) {
 	}
 	s.setMeta("run_slots", strconv.Itoa(r.slots))
 	s.setMeta("run_started", strconv.FormatFloat(now(), 'f', 0, 64))
-	r.log("run: slots=%d main=%s", r.slots, mainBranch(s))
+	r.log("run: version %s slots=%d main=%s", selfVersion(), r.slots, mainBranch(s))
 	if n := gc(s, false, true); n > 0 {
 		r.log("clean: removed %d stale worktree(s)", n)
 	}
@@ -204,8 +245,24 @@ func cmdRun(a Args) {
 	}
 	for {
 		if !r.stopping.Load() {
-			r.activate()
-			r.launch()
+			if r.reloadTo == "" {
+				if v, ok := r.installedVersion(); ok {
+					if s.cfg("reload", "on") == "off" {
+						if !r.reloadOffLogged {
+							r.reloadOffLogged = true
+							r.log("factory %s → %s installed; reload off", r.version, v)
+						}
+					} else {
+						r.reloadTo = v
+						r.stopping.Store(true)
+						r.log("factory %s → %s installed; reloading once %d running job(s) finish", r.version, v, len(r.running))
+					}
+				}
+			}
+			if !r.stopping.Load() {
+				r.activate()
+				r.launch()
+			}
 		}
 		r.refresh()
 		if len(r.running) == 0 {
@@ -232,7 +289,22 @@ func cmdRun(a Args) {
 	if r.live != nil {
 		r.live.Set(nil)
 	}
+	if r.reloadTo != "" && !r.killed.Load() {
+		r.log("reloading into %s", r.reloadTo)
+		return r.reloadTo
+	}
 	r.summary()
+	return ""
+}
+
+// execFn is the process-replacement syscall, a var so tests could stub it.
+var execFn = syscall.Exec
+
+// reexec replaces this process with the binary at path, same args and env.
+func reexec(path string) {
+	if err := execFn(path, os.Args, os.Environ()); err != nil {
+		die("reload failed: %v", err)
+	}
 }
 
 // fmtElapsed renders a job's running time compactly: 42s, 1m05s, 1h02m.
@@ -252,7 +324,9 @@ func fmtElapsed(d time.Duration) string {
 func (r *runner) statusLines(now time.Time) []string {
 	head := st(tui.Bold, fmt.Sprintf("%d/%d slots", len(r.running), r.slots)) +
 		fmt.Sprintf(" · %d in flight · %d merged", r.inFlightCount(), len(r.merged))
-	if r.stopping.Load() {
+	if r.reloadTo != "" {
+		head = st(tui.Yellow, fmt.Sprintf("reloading into %s: waiting for %d job(s)", r.reloadTo, len(r.running)))
+	} else if r.stopping.Load() {
 		head = st(tui.Yellow, fmt.Sprintf("stopping: waiting for %d job(s)", len(r.running)))
 	}
 	ids := make([]int, 0, len(r.running))

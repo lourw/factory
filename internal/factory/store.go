@@ -232,6 +232,7 @@ var configKeys = map[string]string{
 	"gate_cache":             "on | off: skip gate checks that already passed on an identical tree + command (default on)",
 	"claude_max_usd":         "per-job spend cap for the claude backend (claude --max-budget-usd; default none)",
 	"plan_backlog":           "on | off: during factory run, plan backlog items with a free slot and ready them (default on)",
+	"reload":                 "on | off: re-exec factory run into a newly installed version once running jobs finish (default on)",
 }
 
 func (s *Store) cfg(key, def string) string {

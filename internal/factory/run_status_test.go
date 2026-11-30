@@ -42,4 +42,9 @@ func TestStatusLines(t *testing.T) {
 	if got := tui.Strip(lines[0]); got != "stopping: waiting for 1 job(s)" {
 		t.Errorf("stopping head = %q", got)
 	}
+	r.reloadTo = "v9.9.9"
+	lines = r.statusLines(now)
+	if got := tui.Strip(lines[0]); got != "reloading into v9.9.9: waiting for 1 job(s)" {
+		t.Errorf("reloading head = %q", got)
+	}
 }
