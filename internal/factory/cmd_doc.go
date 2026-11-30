@@ -538,6 +538,51 @@ func briefJudge(s *Store, it Item) string {
 	})
 }
 
+func briefRescope(s *Store, it Item) string {
+	var lines []string
+	var blocked []Task
+	for _, t := range s.tasks(it) {
+		lines = append(lines, fmt.Sprintf("- T%d %s | covers %s | deps %s | %s | fix rounds: %d | %s",
+			t.N, t.Title, orDash(t.Covers), orDash(t.Deps), t.Status, t.Fixes, orDash(t.Note)))
+		if t.Status == "blocked" {
+			blocked = append(blocked, t)
+		}
+	}
+	stat, _ := gitRun(s.root, "diff", "--stat=120", integrationBranch+"..."+branchName(it))
+	if ls := strings.Split(stat, "\n"); len(ls) > 40 {
+		stat = strings.Join(append(append(ls[:35:35], "  ..."), ls[len(ls)-1]), "\n")
+	}
+	parts := []string{
+		fmt.Sprintf("# Rescope brief: %s %s: %s", fid(it.ID), kindScope(it), it.Title),
+		"Budget: " + budgetFor(s).Reading,
+		worktreeLine(s, it),
+		acBlock(s, it, ""),
+		section("Tasks", strings.Join(lines, "\n")),
+	}
+	for _, t := range blocked {
+		parts = append(parts,
+			optSection(fmt.Sprintf("T%d packet", t.N), s.getDoc("task", it.ID, t.N)),
+			optSection(fmt.Sprintf("T%d last findings", t.N), s.getDoc("verify", it.ID, t.N)))
+	}
+	return joinParts(append(parts,
+		optSection("Diffstat vs factory", stat),
+		optSection("Code map", stripComments(s.getDoc("map", 0, 0))),
+		optSection("Project lessons", stripComments(s.getDoc("lessons", 0, 0))),
+		"## Your job\nThe blocked task(s) failed repeatedly. Read the findings and the code they touch, decide why, then "+
+			"replace the remaining work with tasks small enough to pass: split the task into smaller ones, or add a "+
+			"preparatory refactor task the original depends on, or rewrite its packet if it was just wrong. "+
+			"Every AC must stay covered. Keep verified tasks as they are.",
+		fmt.Sprintf("## Commands\n- split: `factory task-add %[1]d \"<title>\" --covers ACn [--deps Tn] --body <<'EOF'` (packet on stdin)\n"+
+			"- rewrite a packet: `factory write task %[1]d T<n>`\n"+
+			"- task replaced: `factory internal task-set %[1]d T<n> --status dropped`\n"+
+			"- task kept with a new packet: `factory internal task-set %[1]d T<n> --status todo --note ''`\n"+
+			"- check: `factory cat plan %[1]d`\n"+
+			"- Rule: when you're done, no task may still be `blocked`.\n\n"+
+			"## Return (end your reply with exactly)\nDECISION: rescoped | needs-human\nREASON: <one line>\n"+
+			"needs-human only when the spec itself is wrong or ambiguous.", it.ID),
+	))
+}
+
 func briefResolve(s *Store, it Item, phase string) string {
 	dir, how := featureWorktree(s, it), ""
 	switch phase {
@@ -612,7 +657,7 @@ func briefGroom(s *Store, it Item) string {
 
 func cmdBrief(a Args) {
 	s := cur()
-	kind := a.need(0, "build|verify|plan|groom|judge|resolve")
+	kind := a.need(0, "build|verify|plan|groom|judge|rescope|resolve")
 	ref := a.need(1, "item")
 	var it Item
 	if kind == "resolve" && ref == "-" {
@@ -631,6 +676,8 @@ func cmdBrief(a Args) {
 		fmt.Println(briefGroom(s, it))
 	case "judge":
 		fmt.Println(briefJudge(s, it))
+	case "rescope":
+		fmt.Println(briefRescope(s, it))
 	case "refresh":
 		fmt.Println(briefRefresh(s, it, s.task(it, a.need(2, "task"))))
 	case "resolve":
@@ -640,6 +687,6 @@ func cmdBrief(a Args) {
 		}
 		fmt.Println(briefResolve(s, it, phase))
 	default:
-		die("brief kind must be build, verify, plan, judge, refresh or resolve")
+		die("brief kind must be build, verify, plan, judge, refresh, rescope or resolve")
 	}
 }

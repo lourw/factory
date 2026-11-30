@@ -570,15 +570,16 @@ func (r *runner) nextAction(it Item, dry bool) *action {
 		if len(missing) > 0 {
 			return &action{prio: 0, it: it, label: "plan " + strings.Join(missing, ","), fn: func() { r.planJob(it) }}
 		}
-		for _, t := range ts {
+		for i := range ts {
+			t := ts[i]
 			if t.Status == "failed" {
 				if t.Fixes >= 2 {
 					if !dry {
 						r.s.exec("UPDATE tasks SET status='blocked' WHERE item_id=? AND n=?", it.ID, t.N)
 					}
-					return park(fmt.Sprintf("T%d still failing after %d fix rounds", t.N, t.Fixes))
+					ts[i].Status = "blocked"
+					continue
 				}
-				t := t
 				return &action{prio: 2, it: it, label: fmt.Sprintf("fix T%d", t.N), fn: func() { r.buildJob(it, t, true) }}
 			}
 		}
@@ -597,7 +598,16 @@ func (r *runner) nextAction(it Item, dry bool) *action {
 		}
 		for _, t := range ts {
 			if t.Status == "blocked" {
-				return park(fmt.Sprintf("T%d blocked: %s", t.N, orDash(t.Note)))
+				if it.Rescopes >= maxRescopes {
+					reason := fmt.Sprintf("T%d still blocked after %d rescopes: %s", t.N, it.Rescopes, orDash(t.Note))
+					if dry {
+						return &action{label: "needs you: " + reason, it: it}
+					}
+					r.s.needsYou(it, reason)
+					r.log("%s needs you: %s", tag(it), reason)
+					return nil
+				}
+				return &action{prio: 0, it: it, label: "rescope", fn: func() { r.rescopeJob(it) }}
 			}
 		}
 		if len(ts) == 0 {
@@ -988,7 +998,7 @@ func (r *runner) buildJob(it Item, t Task, fix bool) {
 	switch firstWord(out["STATUS"]) {
 	case "done":
 	case "blocked", "failed":
-		r.blockAndPark(it, t, fmt.Sprintf("builder %s: %s", firstWord(out["STATUS"]), orDash(out["NOTE"])))
+		r.block(it, t, fmt.Sprintf("builder %s: %s", firstWord(out["STATUS"]), orDash(out["NOTE"])))
 		return
 	default:
 		if st, _ := gitRun(wt, "status", "--short"); st != "" {
@@ -1002,7 +1012,7 @@ func (r *runner) buildJob(it Item, t Task, fix bool) {
 		if r.agentDied(it, label) {
 			return
 		}
-		r.blockAndPark(it, t, "builder returned no STATUS block (see .factory/logs/jobs)")
+		r.block(it, t, "builder returned no STATUS block (see .factory/logs/jobs)")
 		return
 	}
 	ok, summary := runGate(r.s, wt, it.ID, t.N, nil)
@@ -1017,7 +1027,7 @@ func (r *runner) buildJob(it Item, t Task, fix bool) {
 	}
 	gitRun(wt, "add", "-A")
 	if o, ok := gitRun(wt, "commit", "-q", "--allow-empty", "--no-verify", "-m", subject); !ok {
-		r.blockAndPark(it, t, "commit failed: "+firstLine(o))
+		r.block(it, t, "commit failed: "+firstLine(o))
 		return
 	}
 	sha, _ := gitRun(wt, "rev-parse", "HEAD")
@@ -1069,24 +1079,63 @@ func (r *runner) verifyJob(it Item, t Task) {
 	r.failRound(it, t, orDash(reason), r.s.getDoc("verify", it.ID, t.N) == "")
 }
 
-// failRound records a failed attempt: back to the builder in fix mode, or blocked + parked after 2 fix rounds.
+// failRound records a failed attempt: back to the builder in fix mode, or blocked after 2 fix rounds.
 func (r *runner) failRound(it Item, t Task, findings string, writeDoc bool) {
 	if writeDoc {
 		r.s.putDoc("verify", "Verdict: FAIL\n\n## Findings\n- [blocking] "+findings, it.ID, t.N)
 	}
 	if t.Fixes >= 2 {
-		r.blockAndPark(it, t, fmt.Sprintf("still failing after %d fix rounds: %s", t.Fixes, firstLine(findings)))
+		r.block(it, t, fmt.Sprintf("still failing after %d fix rounds: %s", t.Fixes, firstLine(findings)))
 		return
 	}
 	r.s.exec("UPDATE tasks SET status='failed', note=?, updated=? WHERE item_id=? AND n=?", firstLine(findings), now(), it.ID, t.N)
 	r.s.event(it.ID, "task", "failed: "+firstLine(findings), t.N)
 }
 
-func (r *runner) blockAndPark(it Item, t Task, reason string) {
+// block marks a task blocked; nextAction then schedules a rescope (or needs-you).
+func (r *runner) block(it Item, t Task, reason string) {
 	r.s.exec("UPDATE tasks SET status='blocked', note=?, updated=? WHERE item_id=? AND n=?", reason, now(), it.ID, t.N)
 	r.s.event(it.ID, "task", "blocked: "+reason, t.N)
-	r.s.park(r.reload(it), fmt.Sprintf("T%d %s", t.N, reason))
-	r.log("%s parked: T%d %s", tag(it), t.N, reason)
+	r.log("%s T%d blocked: %s", tag(it), t.N, reason)
+}
+
+// maxRescopes is how many times an item may be sent to the overseer for a rescope
+// before it goes back to backlog as "needs you".
+const maxRescopes = 2
+
+// rescopeJob asks the overseer to replan an item whose task ran out of retries.
+// On a clean rescope the todo tasks get a fresh fix budget; anything else (no
+// rescoped DECISION, or a task still blocked) sends the item back to backlog.
+func (r *runner) rescopeJob(it Item) {
+	out, alive := r.agent("factory-overseer", it, "rescope", fmt.Sprintf("rescope %d", it.ID), featureWorktree(r.s, it))
+	if !alive {
+		return
+	}
+	if out["DECISION"] == "" {
+		if r.agentDied(it, "rescope") {
+			return // retry next tick; the rescope isn't counted yet
+		}
+	} else {
+		r.agentAnswered(it, "rescope")
+	}
+	r.s.exec("UPDATE items SET rescopes=rescopes+1 WHERE id=?", it.ID)
+	it = r.reload(it)
+	reason := orDash(out["REASON"])
+	still := false
+	for _, t := range r.s.tasks(it) {
+		if t.Status == "blocked" {
+			still = true
+			break
+		}
+	}
+	if firstWord(out["DECISION"]) != "rescoped" || still {
+		r.s.needsYou(it, "rescope: "+reason)
+		r.log("%s needs you: rescope: %s", tag(it), reason)
+		return
+	}
+	r.s.exec("UPDATE tasks SET fixes=0 WHERE item_id=? AND status='todo'", it.ID)
+	r.s.event(it.ID, "item", "rescoped: "+reason, 0)
+	r.log("%s rescoped (%d/%d): %s", tag(it), it.Rescopes, maxRescopes, reason)
 }
 
 func (r *runner) judgeJob(it Item) {

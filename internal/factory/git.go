@@ -65,6 +65,8 @@ func featureWorktree(s *Store, it Item) string {
 		return slotPath(s, it.Slot)
 	case it.Status == "parked":
 		return parkedPath(s, it)
+	case it.Slot == 0 && it.Status == "backlog" && strings.HasPrefix(it.ParkReason, "needs you:"):
+		return parkedPath(s, it)
 	}
 	return filepath.Join(worktreesBase(s), featureDirName(it))
 }

@@ -390,7 +390,7 @@ func reviewLine(s *Store, it Item, sha string) string {
 
 // clearPlannerNote drops the overseer's note on a backlog item so the next run grooms it again.
 func clearPlannerNote(s *Store, id int) {
-	s.exec("UPDATE items SET park_reason='' WHERE id=? AND status='backlog'", id)
+	s.exec("UPDATE items SET park_reason='', rescopes=0 WHERE id=? AND status='backlog'", id)
 }
 
 func cmdSet(a Args) {

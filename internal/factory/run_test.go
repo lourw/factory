@@ -1,6 +1,9 @@
 package factory
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestAgentDiedRetriesThenGivesUp(t *testing.T) {
 	s := newTestStore(t)
@@ -30,5 +33,31 @@ func TestAgentDiedRetriesThenGivesUp(t *testing.T) {
 	}
 	if r.agentDied(it, "verify T1") || r.agentDied(it, "judge") {
 		t.Fatal("want give-up on the 3rd consecutive death for verify T1 and judge")
+	}
+}
+
+func TestNextActionRescopesBlocked(t *testing.T) {
+	s := newTestStore(t)
+	r := newRunner(s, 1)
+	it := addItem(s, "Stuck feature")
+	s.setStatus(it, "building", "")
+	s.exec("INSERT INTO tasks(item_id,n,title,status,note) VALUES(?,1,'a','blocked','builder blocked: no')", it.ID)
+
+	it = s.item("1")
+	if a := r.nextAction(it, true); a == nil || a.label != "rescope" {
+		t.Fatalf("blocked task, rescopes=0: want rescope, got %+v", a)
+	}
+
+	s.exec("UPDATE items SET rescopes=2 WHERE id=?", it.ID)
+	it = s.item("1")
+	if a := r.nextAction(it, true); a == nil || !strings.HasPrefix(a.label, "needs you") {
+		t.Fatalf("after 2 rescopes: want needs you, got %+v", a)
+	}
+
+	s.exec("UPDATE items SET rescopes=0 WHERE id=?", it.ID)
+	s.exec("UPDATE tasks SET status='failed', fixes=2 WHERE item_id=? AND n=1", it.ID)
+	it = s.item("1")
+	if a := r.nextAction(it, true); a == nil || a.label != "rescope" {
+		t.Fatalf("failed with fixes=2 (dry): want rescope, got %+v", a)
 	}
 }

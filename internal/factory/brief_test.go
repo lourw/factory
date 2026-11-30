@@ -86,3 +86,19 @@ func TestBriefGroom(t *testing.T) {
 		}
 	}
 }
+
+func TestBriefRescope(t *testing.T) {
+	s := newTestStore(t)
+	it := addItem(s, "Thing")
+	s.putDoc("spec", "## Acceptance criteria\n- **AC1**: x", it.ID, 0)
+	s.exec("INSERT INTO tasks(item_id,n,title,covers,status) VALUES(?,1,'a','AC1','verified')", it.ID)
+	s.exec("INSERT INTO tasks(item_id,n,title,covers,status,fixes,note) VALUES(?,2,'b','AC1','blocked',2,'stuck')", it.ID)
+	s.putDoc("task", "## Goal\nDo b.", it.ID, 2)
+	s.putDoc("verify", "- [blocking] boom", it.ID, 2)
+	got := briefRescope(s, it)
+	for _, w := range []string{"Rescope brief", "**AC1**: x", "fix rounds: 2", "boom", "--status dropped", "DECISION: rescoped | needs-human"} {
+		if !strings.Contains(got, w) {
+			t.Errorf("rescope brief missing %q:\n%s", w, got)
+		}
+	}
+}

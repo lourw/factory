@@ -1,0 +1,204 @@
+{
+  "version": 1,
+  "id": 44,
+  "slug": "rescope-an-item-with-an-overseer-job-whe",
+  "title": "Rescope an item with an overseer job when its retries run out",
+  "kind": "feat",
+  "scope": "run",
+  "priority": 2,
+  "status": "merged",
+  "park_reason": "",
+  "base": "aa9f01db82052c1ff848283e2b6d6b2a045b2c86",
+  "created": 1796015266.216131,
+  "updated": 1796030430.856521,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Add `factory brief rescope` in internal/factory/cmd_doc.go",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "5b95e6d87a922ccacfdfd81d5b5548af2e0970a2",
+      "note": "briefRescope + cmdBrief case + overseer doc bullet; TestBriefRescope passes, gate PASS (format/lint/test/build).",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Add items.rescopes and a Store.needsYou helper that sends an item back to backlog",
+      "covers": "AC3",
+      "deps": "",
+      "status": "verified",
+      "sha": "8b1f521cc28fc39ae5a70e9b74a6e8460450172f",
+      "note": "Added rescopes column/field + needsYou helper (slot freed, worktree kept, backlog \"needs you:\" note respected by nextFor/groom) and clearPlannerNote resets rescopes; TestNeedsYou + gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 3,
+      "title": "Run the rescope job from nextAction instead of parking blocked tasks",
+      "covers": "AC2,AC3",
+      "deps": "T1,T2",
+      "status": "verified",
+      "sha": "351336eae4a682f898305585f7d7afa9108bc775",
+      "note": "rescope job scheduled from nextAction on blocked tasks; give-up paths no longer park; needsYou after 2 rescopes; gate PASS.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 9,
+    "cost_usd": 0,
+    "secs": 4963.088841727,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796015266.2184036,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796015266.2938585,
+      "kind": "doc",
+      "msg": "imported plan (3 tasks)"
+    },
+    {
+      "ts": 1796015266.297179,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796025466.7937465,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796026000.090909,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796026011.865837,
+      "task": 1,
+      "kind": "commit",
+      "msg": "5b95e6d8 3 files changed, 67 insertions(+), 3 deletions(-)"
+    },
+    {
+      "ts": 1796026344.17686,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796026356.7502792,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796026356.7605262,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:172-185` → `internal/factory/store.go:174-187`"
+    },
+    {
+      "ts": 1796026356.7674901,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:274-290` → `internal/factory/store.go:276-292`"
+    },
+    {
+      "ts": 1796026356.7755516,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:634-639` → `internal/factory/store.go:659-664`"
+    },
+    {
+      "ts": 1796026749.7922516,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796027151.7171457,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796027160.726433,
+      "task": 2,
+      "kind": "commit",
+      "msg": "8b1f521c 4 files changed, 42 insertions(+), 4 deletions(-)"
+    },
+    {
+      "ts": 1796027615.5177007,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796027631.450404,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796027631.4607363,
+      "task": 3,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:399-470` → `internal/factory/run.go:538-609`"
+    },
+    {
+      "ts": 1796027631.4729786,
+      "task": 3,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:895-913` → `internal/factory/run.go:1057-1075`"
+    },
+    {
+      "ts": 1796028697.7596323,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796029438.1242101,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796029445.4612505,
+      "task": 3,
+      "kind": "commit",
+      "msg": "351336ea 2 files changed, 91 insertions(+), 13 deletions(-)"
+    },
+    {
+      "ts": 1796030190.1110144,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796030213.1574242,
+      "task": 3,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796030213.159868,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796030413.8414502,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796030430.8576763,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

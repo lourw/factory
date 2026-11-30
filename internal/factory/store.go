@@ -74,6 +74,7 @@ type Item struct {
 	Slug, Title, Kind, Status, Base, Scope, ParkReason, MergedSha string
 	Requires                                                      string // comma-separated item ids, e.g. "4,6"
 	Created, Updated                                              float64
+	Rescopes                                                      int
 }
 
 type Task struct {
@@ -178,7 +179,7 @@ func (s *Store) migrate() {
 		{"items", "scope", "TEXT DEFAULT ''"}, {"items", "park_reason", "TEXT DEFAULT ''"}, {"items", "merged_sha", "TEXT DEFAULT ''"},
 		{"items", "slot", "INTEGER DEFAULT 0"}, {"agent_runs", "tools", "TEXT DEFAULT ''"},
 		{"gate_runs", "tree", "TEXT DEFAULT ''"}, {"items", "rerun_from", "TEXT DEFAULT ''"},
-		{"items", "requires", "TEXT DEFAULT ''"},
+		{"items", "requires", "TEXT DEFAULT ''"}, {"items", "rescopes", "INTEGER DEFAULT 0"},
 	} {
 		if !s.hasColumn(c[0], c[1]) {
 			s.exec("ALTER TABLE " + c[0] + " ADD COLUMN " + c[1] + " " + c[2])
@@ -279,14 +280,14 @@ func (s *Store) exec(q string, args ...any) sql.Result {
 // ---------------------------------------------------------------- items
 
 const itemCols = "id,slug,title,kind,priority,status,COALESCE(base,''),COALESCE(created,0),COALESCE(updated,0)," +
-	"COALESCE(scope,''),COALESCE(park_reason,''),COALESCE(merged_sha,''),COALESCE(slot,0),COALESCE(requires,'')"
+	"COALESCE(scope,''),COALESCE(park_reason,''),COALESCE(merged_sha,''),COALESCE(slot,0),COALESCE(requires,''),COALESCE(rescopes,0)"
 
 type scanner interface{ Scan(...any) error }
 
 func scanItem(r scanner) (Item, error) {
 	var it Item
 	err := r.Scan(&it.ID, &it.Slug, &it.Title, &it.Kind, &it.Priority, &it.Status, &it.Base, &it.Created, &it.Updated,
-		&it.Scope, &it.ParkReason, &it.MergedSha, &it.Slot, &it.Requires)
+		&it.Scope, &it.ParkReason, &it.MergedSha, &it.Slot, &it.Requires, &it.Rescopes)
 	return it, err
 }
 
@@ -515,6 +516,10 @@ func nextFor(s *Store, it Item) string {
 			reason := strings.TrimSpace(strings.TrimPrefix(it.ParkReason, "planner:"))
 			return fmt.Sprintf("needs you: %s; edit the spec, then `factory set %d --replan`", reason, it.ID)
 		}
+		if strings.HasPrefix(it.ParkReason, "needs you:") {
+			reason := strings.TrimSpace(strings.TrimPrefix(it.ParkReason, "needs you:"))
+			return fmt.Sprintf("needs you: %s; inspect the worktree (`factory show %d`), then `factory set %d --replan`", reason, it.ID, it.ID)
+		}
 		if s.cfg("plan_backlog", "on") != "off" && it.Title != "" {
 			return "`factory run` plans it (or finish it with /factory-feature)"
 		}
@@ -662,6 +667,14 @@ func (s *Store) park(it Item, reason string) {
 	parkWorktree(s, it)
 	s.exec("UPDATE items SET park_reason=?, slot=0 WHERE id=?", reason, it.ID)
 	s.setStatus(it, "parked", reason)
+}
+
+// needsYou frees an item's slot (worktree kept, see parkWorktree) and puts it back in
+// backlog with a "needs you:" note; backlog planning skips it until the note is cleared.
+func (s *Store) needsYou(it Item, reason string) {
+	parkWorktree(s, it)
+	s.exec("UPDATE items SET park_reason=?, slot=0 WHERE id=?", "needs you: "+reason, it.ID)
+	s.setStatus(it, "backlog", "needs you: "+reason)
 }
 
 // ---------------------------------------------------------------- docs

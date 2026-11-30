@@ -17,6 +17,29 @@ func TestSetReplanClearsNote(t *testing.T) {
 	}
 }
 
+func TestNeedsYou(t *testing.T) {
+	s := newTestStore(t)
+	it := addItem(s, "Rescope me")
+	s.exec("UPDATE items SET status='building', rescopes=2 WHERE id=?", it.ID)
+	it = s.item(strconv.Itoa(it.ID))
+	s.needsYou(it, "x")
+	got := s.item(strconv.Itoa(it.ID))
+	if got.Status != "backlog" || got.ParkReason != "needs you: x" || got.Slot != 0 {
+		t.Fatalf("got status=%q park_reason=%q slot=%d, want backlog / \"needs you: x\" / 0", got.Status, got.ParkReason, got.Slot)
+	}
+	if c, ok := newRunner(s, 1).groomCandidate(); ok && c.ID == got.ID {
+		t.Fatalf("groomCandidate picked needs-you item %d", c.ID)
+	}
+	if nf := nextFor(s, got); !strings.Contains(nf, "needs you: x") {
+		t.Fatalf("nextFor = %q, want the needs-you note", nf)
+	}
+	clearPlannerNote(s, got.ID)
+	got = s.item(strconv.Itoa(got.ID))
+	if got.ParkReason != "" || got.Rescopes != 0 {
+		t.Fatalf("after clearPlannerNote: park_reason=%q rescopes=%d, want empty and 0", got.ParkReason, got.Rescopes)
+	}
+}
+
 func TestGroomCandidate(t *testing.T) {
 	s := newTestStore(t)
 	a := addItem(s, "Alpha")
