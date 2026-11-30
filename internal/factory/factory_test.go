@@ -1076,3 +1076,9 @@ func TestRunStopSignalsIncludeHangup(t *testing.T) {
 		}
 	}
 }
+
+func TestTaggingKeyRemoved(t *testing.T) {
+	if _, ok := configKeys["tagging"]; ok {
+		t.Errorf("configKeys still has tagging key")
+	}
+}

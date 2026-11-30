@@ -555,9 +555,6 @@ func cmdConfig(a Args) {
 	if _, ok := configKeys[key]; !ok {
 		die("unknown key %q (keys: %s)", key, strings.Join(keys, ", "))
 	}
-	if key == "tagging" && val != "off" && val != "semver" && val != "-" {
-		die("tagging must be off or semver")
-	}
 	if key == "gate_cache" && val != "on" && val != "off" && val != "-" {
 		die("gate_cache must be on or off")
 	}

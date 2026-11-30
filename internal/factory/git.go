@@ -354,9 +354,6 @@ func landFactory(s *Store, logf func(string, ...any)) error {
 		nf := git(tmp, "rev-parse", "HEAD")
 		git(s.root, "update-ref", "refs/heads/"+integrationBranch, nf, f)
 		f = nf
-		if s.cfg("tagging", "off") == "semver" {
-			syncTags(s, s.root, logf)
-		}
 	}
 	n := git(s.root, "rev-list", "--count", m+".."+f)
 	if mainOut {
@@ -406,7 +403,7 @@ func cmdLand(a Args) {
 	if a.Bools["push"] {
 		mb := mainBranch(s)
 		remote := s.cfg("remote", "origin")
-		if out, ok := gitRun(s.root, "push", "--follow-tags", remote, mb); !ok {
+		if out, ok := gitRun(s.root, "push", remote, mb); !ok {
 			die("git push %s %s failed: %s", remote, mb, out)
 		}
 		fmt.Printf("pushed %s to %s\n", mb, remote)

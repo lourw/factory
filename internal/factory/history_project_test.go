@@ -12,7 +12,7 @@ func TestHistoryWriteProject(t *testing.T) {
 	s := newTestStore(t)
 	s.putDoc("map", "# map\n", 0, 0)
 	s.exec("INSERT INTO gate(name, cmd, ord, known_failing) VALUES('test','go test ./...',0,1)")
-	s.setCfg("tagging", "semver")
+	s.setCfg("post_land", "echo hi")
 	s.setCfg("worktree_root", "/tmp/x")
 	s.setMeta("env.SECRET", "shh")
 
@@ -46,8 +46,8 @@ func TestHistoryWriteProject(t *testing.T) {
 	if err := json.Unmarshal(b, &cfg); err != nil {
 		t.Fatal(err)
 	}
-	if cfg["tagging"] != "semver" {
-		t.Errorf("config.json missing tagging: %v", cfg)
+	if cfg["post_land"] != "echo hi" {
+		t.Errorf("config.json missing post_land: %v", cfg)
 	}
 	if _, ok := cfg["worktree_root"]; ok {
 		t.Errorf("config.json has worktree_root: %v", cfg)
@@ -68,13 +68,13 @@ func TestHistoryProjectRoundTrip(t *testing.T) {
 	a := newTestStore(t)
 	a.putDoc("map", "# map\n", 0, 0)
 	a.exec("INSERT INTO gate(name, cmd, ord, known_failing) VALUES('test','go test ./...',0,1)")
-	a.setCfg("tagging", "semver")
+	a.setCfg("post_land", "echo hi")
 	dir := t.TempDir()
 	if err := historyWriteProject(a, dir); err != nil {
 		t.Fatal(err)
 	}
 	cfgPath := filepath.Join(dir, ".factory", "history", "_project", "config.json")
-	cfgJSON := `{"tagging":"semver","backend":"opencode","worktree_root":"/x","bogus":"y"}`
+	cfgJSON := `{"post_land":"echo hi","backend":"opencode","worktree_root":"/x","bogus":"y"}`
 	if err := os.WriteFile(cfgPath, []byte(cfgJSON), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -99,8 +99,8 @@ func TestHistoryProjectRoundTrip(t *testing.T) {
 	if name != "test" || cmd != "go test ./..." || kf != 1 {
 		t.Errorf("gate = %s %q %d", name, cmd, kf)
 	}
-	if got := b.cfg("tagging", ""); got != "semver" {
-		t.Errorf("tagging = %q", got)
+	if got := b.cfg("post_land", ""); got != "echo hi" {
+		t.Errorf("post_land = %q", got)
 	}
 	if got := b.cfg("backend", ""); got != "claude" {
 		t.Errorf("backend = %q", got)

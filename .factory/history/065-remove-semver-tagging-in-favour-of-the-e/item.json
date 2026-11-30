@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "id": 65,
+  "slug": "remove-semver-tagging-in-favour-of-the-e",
+  "title": "Remove semver tagging in favour of the embedded build version",
+  "kind": "refactor",
+  "scope": "land",
+  "priority": 3,
+  "status": "merged",
+  "park_reason": "",
+  "base": "79c9e11e551d16f9b50ed33fcdd8b0f9220e8dac",
+  "created": 1796016180.5455644,
+  "updated": 1796072458.6818771,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Delete tags.go and its call sites in run.go, git.go and the config",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "9d53bf432e871f996c90f0a8ba833fa5ec68d067",
+      "note": "Removed tags.go/tags_test.go and all tagging call sites + config key; new TestTaggingKeyRemoved passes, gate PASS (format/lint/test/build).",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Drop --follow-tags from land --push and remove tagging from docs and e2e",
+      "covers": "AC2",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "101ae06c69158a4b620e3435533d8fa623a64fef",
+      "note": "Push flag, README tagging docs, tags.sh and phase3.sh mention all removed; gate PASS; residual \"tagging\" match is T1's guard test, noted in follow-ups.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 7,
+    "cost_usd": 0,
+    "secs": 3984.599808379,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796016180.547401,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796016180.603143,
+      "kind": "doc",
+      "msg": "imported plan (2 tasks)"
+    },
+    {
+      "ts": 1796016180.606309,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796068473.2996655,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796068473.3172088,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:1055-1066` → `internal/factory/run.go:1469-1480`"
+    },
+    {
+      "ts": 1796068473.3278399,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:213-220` → `internal/factory/store.go:284-291`"
+    },
+    {
+      "ts": 1796068473.3352556,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/cmd_human.go:544-548` → `internal/factory/cmd_human.go:556-560`"
+    },
+    {
+      "ts": 1796068473.3423767,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/main.go:168` → `internal/factory/main.go:171`"
+    },
+    {
+      "ts": 1796069486.3797238,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796069521.4074712,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `README.md:136-142` → `README.md:146-152`"
+    },
+    {
+      "ts": 1796069966.1018534,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796069974.6669197,
+      "task": 1,
+      "kind": "commit",
+      "msg": "9d53bf43 9 files changed, 14 insertions(+), 185 deletions(-)"
+    },
+    {
+      "ts": 1796070391.9020529,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796070400.6114333,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796070934.3589187,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796071260.50697,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796071270.6417553,
+      "task": 2,
+      "kind": "commit",
+      "msg": "101ae06c 4 files changed, 3 insertions(+), 54 deletions(-)"
+    },
+    {
+      "ts": 1796071703.2429242,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796071718.952935,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796071718.9553723,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796072385.0623577,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796072458.6832922,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}
