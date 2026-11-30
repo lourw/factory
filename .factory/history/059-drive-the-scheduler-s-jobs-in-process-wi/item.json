@@ -1,0 +1,276 @@
+{
+  "version": 1,
+  "id": 59,
+  "slug": "drive-the-scheduler-s-jobs-in-process-wi",
+  "title": "Drive the scheduler's jobs in-process with the stub agent",
+  "kind": "test",
+  "scope": "run",
+  "priority": 2,
+  "status": "merged",
+  "park_reason": "",
+  "base": "9b08310c7a0b43b8ed157e34049cd2e6df8126bf",
+  "created": 1796016049.983951,
+  "updated": 1796058157.7927644,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Add an in-process run-repo test helper that builds the factory binary",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "dcc755961698368dfbfef494b9bc8d33ef38a862",
+      "note": "Helpers + smoke test green (focused test PASS, gate PASS format/lint/test/build); blocking finding was verifier-side, report documents correct verify invocation and T2 scoping.",
+      "fixes": 2
+    },
+    {
+      "n": 2,
+      "title": "Test a 2-task feature going from ready to merged via in-process cmdRun",
+      "covers": "AC1",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "de79f075f78b83ca47f5d8a790281f6abe330121",
+      "note": "AC1 test passes uncached (merged, 1 squash `feat(core): Two tasks`, main unmoved); gate PASS; verifier finding was a missing VERDICT block, not a code defect.",
+      "fixes": 2
+    },
+    {
+      "n": 3,
+      "title": "Table-test nextAction's dry-run decisions",
+      "covers": "AC2",
+      "deps": "",
+      "status": "verified",
+      "sha": "d88a2e58bca457152f863380ab5e89321c486a07",
+      "note": "New TestNextActionDry tables nextAction's dry labels (plan/build/verify/fix/rescope/judge/merge/needs-you) and asserts no DB side effects; gate PASS.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 17,
+    "cost_usd": 0,
+    "secs": 15000.781956382,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796016049.9855647,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796016050.0557177,
+      "kind": "doc",
+      "msg": "imported plan (3 tasks)"
+    },
+    {
+      "ts": 1796016050.0589893,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796043155.1744277,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796043155.188115,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/factory_test.go:422-431` → `internal/factory/factory_test.go:462-471`"
+    },
+    {
+      "ts": 1796043155.1947098,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/cmd_pm.go:43-45` → `internal/factory/cmd_pm.go:44-46`"
+    },
+    {
+      "ts": 1796044025.843517,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796044033.7046046,
+      "task": 1,
+      "kind": "commit",
+      "msg": "5c1ef8b2 1 file changed, 122 insertions(+)"
+    },
+    {
+      "ts": 1796044881.7749228,
+      "task": 1,
+      "kind": "task",
+      "msg": "failed: verifier returned no VERDICT block"
+    },
+    {
+      "ts": 1796045112.7951846,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796045123.8659024,
+      "task": 1,
+      "kind": "commit",
+      "msg": "ce374cbb"
+    },
+    {
+      "ts": 1796045808.4250045,
+      "task": 1,
+      "kind": "task",
+      "msg": "failed: verifier returned no VERDICT block"
+    },
+    {
+      "ts": 1796046204.5322073,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796046214.9629662,
+      "task": 1,
+      "kind": "commit",
+      "msg": "dcc75596"
+    },
+    {
+      "ts": 1796047062.475844,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796047072.8256164,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796049099.4158652,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796049455.0194705,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796049461.620075,
+      "task": 2,
+      "kind": "commit",
+      "msg": "cedc5c63 1 file changed, 83 insertions(+)"
+    },
+    {
+      "ts": 1796050513.797394,
+      "task": 2,
+      "kind": "task",
+      "msg": "failed: verifier returned no VERDICT block"
+    },
+    {
+      "ts": 1796051828.730157,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796051851.8990052,
+      "task": 2,
+      "kind": "commit",
+      "msg": "9b932743 1 file changed, 3 insertions(+)"
+    },
+    {
+      "ts": 1796052938.568388,
+      "task": 2,
+      "kind": "task",
+      "msg": "failed: verifier returned no VERDICT block"
+    },
+    {
+      "ts": 1796053867.8633835,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796053905.7192988,
+      "task": 2,
+      "kind": "commit",
+      "msg": "de79f075 1 file changed, 3 insertions(+)"
+    },
+    {
+      "ts": 1796055229.2023952,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796055249.9994,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796055250.0138462,
+      "task": 3,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:482-500` → `internal/factory/run.go:653-671`"
+    },
+    {
+      "ts": 1796055250.0209339,
+      "task": 3,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/factory_test.go:422-431` → `internal/factory/factory_test.go:462-471`"
+    },
+    {
+      "ts": 1796055250.0279384,
+      "task": 3,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/factory_test.go:433-447` → `internal/factory/factory_test.go:473-487`"
+    },
+    {
+      "ts": 1796056329.1870422,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796057084.2545063,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796057170.4704714,
+      "task": 3,
+      "kind": "commit",
+      "msg": "d88a2e58 1 file changed, 95 insertions(+)"
+    },
+    {
+      "ts": 1796057851.517957,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796057863.7585952,
+      "task": 3,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796057863.7609637,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796058141.2785082,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796058157.7941782,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}
