@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "id": 68,
+  "slug": "return-errors-from-store-lookups-and-lis",
+  "title": "Return errors from Store lookups and list queries, keeping the exiting forms in cmd_must.go",
+  "kind": "refactor",
+  "scope": "store",
+  "priority": 3,
+  "status": "merged",
+  "park_reason": "",
+  "base": "ceb17f0f1c87382f85864a68c042bf80cb987bdb",
+  "created": 1796016706.0100775,
+  "updated": 1796112276.7881718,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Add itemErr, taskErr, taskNErr, setStatusErr, eventErr and execErr, and move the exiting forms to cmd_must.go",
+      "covers": "AC1,AC3",
+      "deps": "",
+      "status": "verified",
+      "sha": "c6c782cad944e856b7f824a571c1ba546743c3d2",
+      "note": "Err forms added in store.go, exiting forms + wrappers in new cmd_must.go; new test passes, gate PASS (format/lint/test/build).",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Add Err forms of the Store list queries",
+      "covers": "AC2,AC3",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "f971755b464411b95207d4e928d551c864244bbf",
+      "note": "List queries converted to Err forms with exiting wrappers in cmd_must.go; TestStoreListsReturnErrors added; gate PASS (format, lint, test, build).",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 6,
+    "cost_usd": 0,
+    "secs": 2599.240082831,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796016706.0114076,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796016706.0569568,
+      "kind": "doc",
+      "msg": "imported plan (2 tasks)"
+    },
+    {
+      "ts": 1796016706.059591,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796103362.9431136,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:135-139` → `internal/factory/store.go:137-141`"
+    },
+    {
+      "ts": 1796103362.9508224,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:270-274` → `internal/factory/store.go:342-346`"
+    },
+    {
+      "ts": 1796103362.9589798,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:341-353` → `internal/factory/store.go:413-425`"
+    },
+    {
+      "ts": 1796103362.967003,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:381-383` → `internal/factory/store.go:453-455`"
+    },
+    {
+      "ts": 1796103362.974817,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:460-473` → `internal/factory/store.go:539-552`"
+    },
+    {
+      "ts": 1796103362.9823773,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:515-531` → `internal/factory/store.go:621-637`"
+    },
+    {
+      "ts": 1796103362.9967146,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:355-379` → `internal/factory/store.go:427-451`"
+    },
+    {
+      "ts": 1796103363.0045266,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:403-453` → `internal/factory/store.go:482-532`"
+    },
+    {
+      "ts": 1796103363.0117924,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:533-544` → `internal/factory/store.go:639-650`"
+    },
+    {
+      "ts": 1796103363.019334,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:661-665` → `internal/factory/store.go:774-778`"
+    },
+    {
+      "ts": 1796109676.8656561,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796110050.469353,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796110939.0893047,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796110951.1292193,
+      "task": 1,
+      "kind": "commit",
+      "msg": "c6c782ca 3 files changed, 113 insertions(+), 42 deletions(-)"
+    },
+    {
+      "ts": 1796111420.691295,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796111430.4331222,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796111737.3222055,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796111744.616155,
+      "task": 2,
+      "kind": "commit",
+      "msg": "f971755b 3 files changed, 103 insertions(+), 27 deletions(-)"
+    },
+    {
+      "ts": 1796112140.4809968,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796112151.2263756,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796112151.2293634,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796112263.3578522,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796112276.789592,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

@@ -95,19 +95,6 @@ func set(xs ...string) map[string]bool {
 	return m
 }
 
-// dieError is what die panics with; Main and run jobs recover it.
-type dieError struct{ msg string }
-
-func die(format string, a ...any) {
-	panic(dieError{fmt.Sprintf(format, a...)})
-}
-
-func check(err error) {
-	if err != nil {
-		die("%v", err)
-	}
-}
-
 func now() float64 { return float64(time.Now().UnixNano()) / 1e9 }
 
 func fid(n int) string { return fmt.Sprintf("%03d", n) }
@@ -132,12 +119,6 @@ func gitOut(dir string, args ...string) (string, error) {
 		return "", err
 	}
 	return strings.TrimSpace(string(out)), nil
-}
-
-func git(dir string, args ...string) string {
-	out, err := gitOut(dir, args...)
-	check(err)
-	return out
 }
 
 // findRoot returns the main repo root (shared by worktrees), else the cwd.
@@ -339,10 +320,8 @@ func (s *Store) setMeta(key, val string) {
 
 func cur() *Store { return openStore(findRoot(), false) }
 
-func (s *Store) exec(q string, args ...any) sql.Result {
-	r, err := s.db.Exec(q, args...)
-	check(err)
-	return r
+func (s *Store) execErr(q string, args ...any) (sql.Result, error) {
+	return s.db.Exec(q, args...)
 }
 
 // ---------------------------------------------------------------- items
@@ -410,31 +389,34 @@ func (s *Store) unmetRequires(it Item) []int {
 	return unmet
 }
 
-func (s *Store) item(ref string) Item {
+func (s *Store) itemErr(ref string) (Item, error) {
 	ref = strings.TrimSpace(ref)
 	if n, err := strconv.Atoi(ref); err == nil {
 		if it, err := scanItem(s.db.QueryRow("SELECT "+itemCols+" FROM items WHERE id=?", n)); err == nil {
-			return it
+			return it, nil
 		}
 	}
 	if it, err := scanItem(s.db.QueryRow("SELECT "+itemCols+" FROM items WHERE slug=?", ref)); err == nil {
-		return it
+		return it, nil
 	}
-	die("no item '%s'", ref)
-	return Item{}
+	return Item{}, fmt.Errorf("no item '%s'", ref)
 }
 
-func (s *Store) items(where string, args ...any) []Item {
+func (s *Store) itemsErr(where string, args ...any) ([]Item, error) {
 	rows, err := s.db.Query("SELECT "+itemCols+" FROM items "+where, args...)
-	check(err)
+	if err != nil {
+		return nil, err
+	}
 	defer rows.Close()
 	var out []Item
 	for rows.Next() {
 		it, err := scanItem(rows)
-		check(err)
+		if err != nil {
+			return nil, err
+		}
 		out = append(out, it)
 	}
-	return out
+	return out, rows.Err()
 }
 
 func inClause(xs []string) (string, []any) {
@@ -445,13 +427,14 @@ func inClause(xs []string) (string, []any) {
 	return "(" + strings.TrimSuffix(strings.Repeat("?,", len(xs)), ",") + ")", args
 }
 
-func (s *Store) itemsWithStatus(sts []string) []Item {
+func (s *Store) itemsWithStatusErr(sts []string) ([]Item, error) {
 	in, args := inClause(sts)
-	return s.items("WHERE status IN "+in+" ORDER BY priority, id", args...)
+	return s.itemsErr("WHERE status IN "+in+" ORDER BY priority, id", args...)
 }
 
-func (s *Store) event(itemID int, kind, msg string, n int) {
-	s.exec("INSERT INTO events(ts,item_id,task_n,kind,msg) VALUES(?,?,?,?,?)", now(), itemID, n, kind, msg)
+func (s *Store) eventErr(itemID int, kind, msg string, n int) error {
+	_, err := s.execErr("INSERT INTO events(ts,item_id,task_n,kind,msg) VALUES(?,?,?,?,?)", now(), itemID, n, kind, msg)
+	return err
 }
 
 // lastEvent returns the newest message of kind for an item and how many such events exist.
@@ -480,18 +463,21 @@ func (s *Store) removeAgentSession(id string) {
 }
 
 // agentSessions lists the recorded session ids, oldest first.
-func (s *Store) agentSessions() []string {
+func (s *Store) agentSessionsErr() ([]string, error) {
 	rows, err := s.db.Query("SELECT id FROM agent_sessions ORDER BY ts, id")
-	check(err)
+	if err != nil {
+		return nil, err
+	}
 	defer rows.Close()
 	var ids []string
 	for rows.Next() {
 		var id string
-		check(rows.Scan(&id))
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
 		ids = append(ids, id)
 	}
-	check(rows.Err())
-	return ids
+	return ids, rows.Err()
 }
 
 // runningJob is one agent job currently running under factory run.
@@ -502,13 +488,13 @@ type runningJob struct {
 }
 
 // addRunningJob records a started agent job and returns its row id.
-func (s *Store) addRunningJob(itemID int, label, agent string) int64 {
+func (s *Store) addRunningJobErr(itemID int, label, agent string) (int64, error) {
 	res, err := s.db.Exec("INSERT INTO running_jobs(item_id,label,agent,started) VALUES(?,?,?,?)",
 		itemID, label, agent, now())
-	check(err)
-	id, err := res.LastInsertId()
-	check(err)
-	return id
+	if err != nil {
+		return 0, err
+	}
+	return res.LastInsertId()
 }
 
 // removeRunningJob forgets a job once its process has ended.
@@ -517,18 +503,21 @@ func (s *Store) removeRunningJob(id int64) {
 }
 
 // runningJobs lists the running jobs ordered by item id, then start time.
-func (s *Store) runningJobs() []runningJob {
+func (s *Store) runningJobsErr() ([]runningJob, error) {
 	rows, err := s.db.Query("SELECT item_id,label,agent,started FROM running_jobs ORDER BY item_id, started")
-	check(err)
+	if err != nil {
+		return nil, err
+	}
 	defer rows.Close()
 	var jobs []runningJob
 	for rows.Next() {
 		var j runningJob
-		check(rows.Scan(&j.ItemID, &j.Label, &j.Agent, &j.Started))
+		if err := rows.Scan(&j.ItemID, &j.Label, &j.Agent, &j.Started); err != nil {
+			return nil, err
+		}
 		jobs = append(jobs, j)
 	}
-	check(rows.Err())
-	return jobs
+	return jobs, rows.Err()
 }
 
 // clearRunningJobs removes every recorded job (leftovers from a dead run).
@@ -536,19 +525,21 @@ func (s *Store) clearRunningJobs() {
 	s.exec("DELETE FROM running_jobs")
 }
 
-func (s *Store) setStatus(it Item, status, why string) {
+func (s *Store) setStatusErr(it Item, status, why string) error {
 	if !contains(statuses, status) {
-		die("bad status '%s' (one of: %s)", status, strings.Join(statuses, ", "))
+		return fmt.Errorf("bad status '%s' (one of: %s)", status, strings.Join(statuses, ", "))
 	}
 	if it.Status == status {
-		return
+		return nil
 	}
-	s.exec("UPDATE items SET status=?, updated=? WHERE id=?", status, now(), it.ID)
+	if _, err := s.execErr("UPDATE items SET status=?, updated=? WHERE id=?", status, now(), it.ID); err != nil {
+		return err
+	}
 	msg := status
 	if why != "" {
 		msg += " (" + why + ")"
 	}
-	s.event(it.ID, "status", msg, 0)
+	return s.eventErr(it.ID, "status", msg, 0)
 }
 
 func branchName(it Item) string { return fmt.Sprintf("factory-wip/%s-%s", fid(it.ID), it.Slug) }
@@ -618,35 +609,42 @@ func scanTask(r scanner) (Task, error) {
 	return t, err
 }
 
-func taskN(ref string) int {
+func taskNErr(ref string) (int, error) {
 	m := taskRe.FindStringSubmatch(strings.TrimSpace(ref))
 	if m == nil {
-		die("bad task ref '%s' (use T3 or 3)", ref)
+		return 0, fmt.Errorf("bad task ref '%s' (use T3 or 3)", ref)
 	}
 	n, _ := strconv.Atoi(m[1])
-	return n
+	return n, nil
 }
 
-func (s *Store) task(it Item, ref string) Task {
-	n := taskN(ref)
+func (s *Store) taskErr(it Item, ref string) (Task, error) {
+	n, err := taskNErr(ref)
+	if err != nil {
+		return Task{}, err
+	}
 	t, err := scanTask(s.db.QueryRow("SELECT "+taskCols+" FROM tasks WHERE item_id=? AND n=?", it.ID, n))
 	if err != nil {
-		die("no task T%d in %s", n, fid(it.ID))
+		return Task{}, fmt.Errorf("no task T%d in %s", n, fid(it.ID))
 	}
-	return t
+	return t, nil
 }
 
-func (s *Store) tasks(it Item) []Task {
+func (s *Store) tasksErr(it Item) ([]Task, error) {
 	rows, err := s.db.Query("SELECT "+taskCols+" FROM tasks WHERE item_id=? ORDER BY n", it.ID)
-	check(err)
+	if err != nil {
+		return nil, err
+	}
 	defer rows.Close()
 	var out []Task
 	for rows.Next() {
 		t, err := scanTask(rows)
-		check(err)
+		if err != nil {
+			return nil, err
+		}
 		out = append(out, t)
 	}
-	return out
+	return out, rows.Err()
 }
 
 func progress(ts []Task) string {
@@ -772,8 +770,8 @@ func (s *Store) docUpdated(kind string, itemID, n int) float64 {
 }
 
 // mergedSince lists merged items whose latest merge status event is after ts.
-func (s *Store) mergedSince(ts float64) []Item {
-	return s.items(`WHERE status='merged' AND (SELECT max(ts) FROM events e
+func (s *Store) mergedSinceErr(ts float64) ([]Item, error) {
+	return s.itemsErr(`WHERE status='merged' AND (SELECT max(ts) FROM events e
 	  WHERE e.item_id=items.id AND e.kind='status' AND e.msg LIKE 'merged%') > ? ORDER BY id`, ts)
 }
 
