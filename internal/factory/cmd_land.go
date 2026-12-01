@@ -11,7 +11,9 @@ func cmdLand(a Args) {
 	landed := false
 	if pid := activeRun(s.root); pid != 0 {
 		fmt.Printf("a factory run is active (pid %d); queued the land, waiting for it to finish its current merge (up to 30m)\n", pid)
-		msg, err := waitLand(s, requestLand(s), 30*time.Minute, time.Second, func() bool { return activeRun(s.root) != 0 })
+		nonce, rerr := requestLand(s)
+		check(rerr)
+		msg, err := waitLand(s, nonce, 30*time.Minute, time.Second, func() bool { return activeRun(s.root) != 0 })
 		switch {
 		case errors.Is(err, errRunEnded):
 			fmt.Println("the run ended; landing directly")

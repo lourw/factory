@@ -9,13 +9,20 @@ import (
 
 func TestLandRequestServed(t *testing.T) {
 	s := newTestStore(t)
-	n := requestLand(s)
+	n, err := requestLand(s)
+	if err != nil {
+		t.Fatalf("requestLand err = %v, want nil", err)
+	}
 	called := false
-	if !serveLandRequest(s, func(logf func(string, ...any)) error {
+	served, err := serveLandRequest(s, func(logf func(string, ...any)) error {
 		called = true
 		logf("landed %d", 3)
 		return nil
-	}) {
+	})
+	if err != nil {
+		t.Fatalf("serveLandRequest err = %v, want nil", err)
+	}
+	if !served {
 		t.Fatal("serveLandRequest = false, want true")
 	}
 	if !called {
@@ -32,10 +39,17 @@ func TestLandRequestServed(t *testing.T) {
 		t.Fatalf("msg = %q, want to contain %q", msg, "landed 3")
 	}
 
-	n = requestLand(s)
-	if !serveLandRequest(s, func(logf func(string, ...any)) error {
+	n, err = requestLand(s)
+	if err != nil {
+		t.Fatalf("requestLand err = %v, want nil", err)
+	}
+	served, err = serveLandRequest(s, func(logf func(string, ...any)) error {
 		return errors.New("boom")
-	}) {
+	})
+	if err != nil {
+		t.Fatalf("serveLandRequest err = %v, want nil", err)
+	}
+	if !served {
 		t.Fatal("serveLandRequest = false, want true")
 	}
 	_, err = waitLand(s, n, time.Second, time.Millisecond, func() bool { return true })
@@ -44,10 +58,14 @@ func TestLandRequestServed(t *testing.T) {
 	}
 
 	called = false
-	if serveLandRequest(s, func(logf func(string, ...any)) error {
+	served, err = serveLandRequest(s, func(logf func(string, ...any)) error {
 		called = true
 		return nil
-	}) {
+	})
+	if err != nil {
+		t.Fatalf("serveLandRequest err = %v, want nil", err)
+	}
+	if served {
 		t.Fatal("serveLandRequest with no request = true, want false")
 	}
 	if called {
@@ -57,7 +75,9 @@ func TestLandRequestServed(t *testing.T) {
 
 func TestMaybeServeLandSkipsWhileMerging(t *testing.T) {
 	r := newRunner(newTestStore(t), 1)
-	requestLand(r.s)
+	if _, err := requestLand(r.s); err != nil {
+		t.Fatalf("requestLand err = %v, want nil", err)
+	}
 	r.running[1] = "merge"
 	if r.maybeServeLand() {
 		t.Fatal("maybeServeLand = true while a merge is running, want false")
@@ -69,8 +89,11 @@ func TestMaybeServeLandSkipsWhileMerging(t *testing.T) {
 
 func TestLandRequestTimeoutAndRunEnded(t *testing.T) {
 	s := newTestStore(t)
-	n := requestLand(s)
-	_, err := waitLand(s, n, 20*time.Millisecond, time.Millisecond, func() bool { return true })
+	n, err := requestLand(s)
+	if err != nil {
+		t.Fatalf("requestLand err = %v, want nil", err)
+	}
+	_, err = waitLand(s, n, 20*time.Millisecond, time.Millisecond, func() bool { return true })
 	if !errors.Is(err, errLandTimeout) {
 		t.Fatalf("err = %v, want errLandTimeout", err)
 	}
@@ -78,7 +101,10 @@ func TestLandRequestTimeoutAndRunEnded(t *testing.T) {
 		t.Fatalf("land_request = %q, want cleared after timeout", got)
 	}
 
-	n = requestLand(s)
+	n, err = requestLand(s)
+	if err != nil {
+		t.Fatalf("requestLand err = %v, want nil", err)
+	}
 	_, err = waitLand(s, n, time.Second, time.Millisecond, func() bool { return false })
 	if !errors.Is(err, errRunEnded) {
 		t.Fatalf("err = %v, want errRunEnded", err)

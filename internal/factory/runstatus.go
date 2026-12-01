@@ -20,7 +20,11 @@ func runStatusLines(s *Store, pid int, now time.Time) []string {
 	if sec == 0 {
 		started = now
 	}
-	jobs := s.runningJobs()
+	jobs, err := s.runningJobsErr()
+	if err != nil {
+		return []string{st(tui.Bold, "factory run") +
+			fmt.Sprintf(" · pid %d · ", pid) + st(tui.Yellow, "store error: "+err.Error())}
+	}
 	lines := []string{st(tui.Bold, "factory run") +
 		fmt.Sprintf(" · pid %d · %d/%d slots busy · up %s", pid, len(jobs), slots, fmtElapsed(now.Sub(started)))}
 	if len(jobs) == 0 {
@@ -30,7 +34,12 @@ func runStatusLines(s *Store, pid int, now time.Time) []string {
 	for _, j := range jobs {
 		it := retroItem // the overseer's retro job has no item row (id 0)
 		if j.ItemID != 0 {
-			it = s.item(strconv.Itoa(j.ItemID))
+			li, err := s.itemErr(strconv.Itoa(j.ItemID))
+			if err != nil {
+				lines = append(lines, "  "+st(tui.Yellow, j.Label+" · item lookup failed: "+err.Error()))
+				continue
+			}
+			it = li
 		}
 		js := time.Unix(0, int64(j.Started*1e9))
 		lines = append(lines, "  "+st(tui.Cyan, frame)+" "+st(tui.Cyan, tag(it))+" "+j.Label+

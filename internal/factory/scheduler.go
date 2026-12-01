@@ -133,7 +133,7 @@ func (r *runner) maybeServeLand() bool {
 	if r.mergeRunning() {
 		return false
 	}
-	return serveLandRequest(r.s, func(logf func(string, ...any)) error {
+	served, err := serveLandRequest(r.s, func(logf func(string, ...any)) error {
 		both := func(f string, a ...any) {
 			r.log("land: "+f, a...)
 			logf(f, a...)
@@ -144,6 +144,8 @@ func (r *runner) maybeServeLand() bool {
 		}
 		return landFactory(r.s, both)
 	})
+	r.storeErr(retroItem, "serve land request", err)
+	return served
 }
 
 // runJob runs a job function, recovering die panics so one crashing job

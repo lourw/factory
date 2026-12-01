@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "id": 73,
+  "slug": "enforce-that-only-command-files-and-main",
+  "title": "Enforce that only command files and main.go exit the process",
+  "kind": "test",
+  "scope": "store",
+  "priority": 3,
+  "status": "merged",
+  "park_reason": "",
+  "base": "263131ab12af20c89f3a17af56e14780aac798a6",
+  "created": 1796016706.3472676,
+  "updated": 1796136589.7299685,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Replace the per-file exit tests with TestOnlyCommandsExit",
+      "covers": "AC1,AC2",
+      "deps": "",
+      "status": "verified",
+      "sha": "5482f9ba227b465d6fcd5eeda5ec09f706f48972",
+      "note": "TestOnlyCommandsExit replaces the 3 per-file tests and passes; stragglers fixed by moving cmdAttach/detachRun to cmd_*.go and converting land_request.go/runstatus.go to Err forms; gate PASS.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 3,
+    "cost_usd": 0,
+    "secs": 1733.1535782150002,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796016706.3484912,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796016706.3585207,
+      "kind": "doc",
+      "msg": "imported plan (1 tasks)"
+    },
+    {
+      "ts": 1796016706.3610644,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796134856.2555902,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796136043.7208476,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796136052.9884713,
+      "task": 1,
+      "kind": "commit",
+      "msg": "5482f9ba 10 files changed, 185 insertions(+), 125 deletions(-)"
+    },
+    {
+      "ts": 1796136458.3042836,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796136463.812438,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796136463.815439,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796136577.1460977,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796136589.7314372,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

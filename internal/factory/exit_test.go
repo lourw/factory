@@ -5,6 +5,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -55,24 +56,19 @@ func exitingCalls(t *testing.T, file string) []string {
 	return hits
 }
 
-func TestStoreGoDoesNotExit(t *testing.T) {
-	if hits := exitingCalls(t, "store.go"); len(hits) > 0 {
-		t.Errorf("store.go must not call exiting functions, found:\n%s", strings.Join(hits, "\n"))
+func TestOnlyCommandsExit(t *testing.T) {
+	files, err := filepath.Glob("*.go")
+	if err != nil {
+		t.Fatalf("glob *.go: %v", err)
 	}
-}
-
-func TestLibraryGitFilesDoNotExit(t *testing.T) {
-	for _, file := range []string{"git.go", "stale.go", "install.go", "history.go", "history_project.go"} {
-		if hits := exitingCalls(t, file); len(hits) > 0 {
-			t.Errorf("%s must not call exiting functions, found:\n%s", file, strings.Join(hits, "\n"))
+	var hits []string
+	for _, file := range files {
+		if strings.HasSuffix(file, "_test.go") || strings.HasPrefix(file, "cmd_") || file == "main.go" {
+			continue
 		}
+		hits = append(hits, exitingCalls(t, file)...)
 	}
-}
-
-func TestRunnerFilesDoNotExit(t *testing.T) {
-	for _, file := range []string{"runner.go", "scheduler.go", "agent.go", "jobs.go", "merge.go", "recover.go", "integration.go"} {
-		if hits := exitingCalls(t, file); len(hits) > 0 {
-			t.Errorf("%s must not call exiting functions, found:\n%s", file, strings.Join(hits, "\n"))
-		}
+	if len(hits) > 0 {
+		t.Errorf("only command files and main.go may exit the process, found:\n%s", strings.Join(hits, "\n"))
 	}
 }
