@@ -92,6 +92,14 @@ func TestOpenStoreErrMissingDB(t *testing.T) {
 	}
 }
 
+func TestCheckTaskErrClosedDB(t *testing.T) {
+	s := newTestStore(t)
+	s.db.Close()
+	if _, err := s.checkTaskErr(1, 1, false); err == nil {
+		t.Fatal("checkTaskErr on closed db: err = nil, want non-nil")
+	}
+}
+
 func TestItemStateHelpersReturnErrors(t *testing.T) {
 	s := newTestStore(t)
 	if err := s.refreshItemStatusErr(999); err == nil || err.Error() != "no item '999'" {

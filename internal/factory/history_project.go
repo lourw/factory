@@ -94,7 +94,9 @@ func historyImportProject(s *Store, root string) (changed []string, err error) {
 		if err != nil || s.getDoc(kind, 0, 0) != "" {
 			continue
 		}
-		s.putDoc(kind, string(b), 0, 0)
+		if err := s.putDocErr(kind, string(b), 0, 0); err != nil {
+			return changed, err
+		}
 		changed = append(changed, kind)
 	}
 	var n int
@@ -109,8 +111,10 @@ func historyImportProject(s *Store, root string) (changed []string, err error) {
 				if g.KnownFailing {
 					kf = 1
 				}
-				s.exec(`INSERT INTO gate(name,cmd,ord,known_failing) VALUES(?,?,?,?)
-				        ON CONFLICT(name) DO UPDATE SET cmd=excluded.cmd, known_failing=excluded.known_failing`, g.Name, g.Cmd, g.Ord, kf)
+				if _, err := s.execErr(`INSERT INTO gate(name,cmd,ord,known_failing) VALUES(?,?,?,?)
+				        ON CONFLICT(name) DO UPDATE SET cmd=excluded.cmd, known_failing=excluded.known_failing`, g.Name, g.Cmd, g.Ord, kf); err != nil {
+					return changed, err
+				}
 			}
 			changed = append(changed, "gate")
 		}
@@ -120,7 +124,9 @@ func historyImportProject(s *Store, root string) (changed []string, err error) {
 		if json.Unmarshal(b, &cfg) == nil {
 			for _, k := range historyConfigKeys() {
 				if v := cfg[k]; v != "" && s.cfg(k, "") == "" {
-					s.setCfg(k, v)
+					if err := s.setCfgErr(k, v); err != nil {
+						return changed, err
+					}
 					changed = append(changed, "config:"+k)
 				}
 			}

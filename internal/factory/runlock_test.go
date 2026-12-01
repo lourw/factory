@@ -1,6 +1,7 @@
 package factory
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -8,6 +9,32 @@ import (
 	"syscall"
 	"testing"
 )
+
+func TestAcquireRunLockErrActive(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, ".factory"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("sleep", "30")
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+	}()
+	if err := os.WriteFile(lockPath(root), []byte(strconv.Itoa(cmd.Process.Pid)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	err := acquireRunLockErr(root, "x")
+	if err == nil {
+		t.Fatal("acquireRunLockErr = nil; want busy error")
+	}
+	want := fmt.Sprintf("a factory run is already active (pid %d)", cmd.Process.Pid)
+	if err.Error() != want {
+		t.Fatalf("acquireRunLockErr = %q; want %q", err.Error(), want)
+	}
+}
 
 func TestStopRunSignalsLockedPid(t *testing.T) {
 	root := t.TempDir()

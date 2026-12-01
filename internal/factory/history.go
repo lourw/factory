@@ -45,9 +45,13 @@ func historyImportItems(s *Store, root string) (imported, skipped int, err error
 			status = "ready"
 		}
 		if branch == "" {
-			// mainBranch dies when HEAD can't be resolved; only ask inside a git checkout.
+			// mainBranchErr errors when HEAD can't be resolved; only ask inside a git checkout.
 			if _, gerr := gitOut(s.root, "symbolic-ref", "--short", "HEAD"); gerr == nil {
-				branch = mainBranch(s)
+				b, merr := mainBranchErr(s)
+				if merr != nil {
+					return imported, skipped, merr
+				}
+				branch = b
 			}
 		}
 		sha := ""
@@ -58,7 +62,7 @@ func historyImportItems(s *Store, root string) (imported, skipped int, err error
 		if err != nil {
 			return imported, skipped, err
 		}
-		exec := func(q string, args ...any) {
+		txExec := func(q string, args ...any) {
 			if err == nil {
 				_, err = tx.Exec(q, args...)
 			}
@@ -67,7 +71,7 @@ func historyImportItems(s *Store, root string) (imported, skipped int, err error
 		if parked {
 			reason = ""
 		}
-		exec(`INSERT INTO items(id,slug,title,kind,scope,priority,status,base,created,updated,park_reason,merged_sha)
+		txExec(`INSERT INTO items(id,slug,title,kind,scope,priority,status,base,created,updated,park_reason,merged_sha)
 		      VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`, h.ID, h.Slug, h.Title, h.Kind, h.Scope, h.Priority, status, h.Base,
 			h.Created, h.Updated, reason, sha)
 		for _, t := range h.Tasks {
@@ -75,14 +79,14 @@ func historyImportItems(s *Store, root string) (imported, skipped int, err error
 			if parked && (tStatus == "blocked" || tStatus == "failed") {
 				tStatus, fixes, note = "todo", 0, ""
 			}
-			exec(`INSERT INTO tasks(item_id,n,title,covers,deps,status,sha,fixes,note,updated) VALUES(?,?,?,?,?,?,?,?,?,?)`,
+			txExec(`INSERT INTO tasks(item_id,n,title,covers,deps,status,sha,fixes,note,updated) VALUES(?,?,?,?,?,?,?,?,?,?)`,
 				h.ID, t.N, t.Title, t.Covers, t.Deps, tStatus, t.Sha, fixes, note, h.Updated)
 		}
 		for _, e := range h.Events {
-			exec("INSERT INTO events(ts,item_id,task_n,kind,msg) VALUES(?,?,?,?,?)", e.TS, h.ID, e.Task, e.Kind, e.Msg)
+			txExec("INSERT INTO events(ts,item_id,task_n,kind,msg) VALUES(?,?,?,?,?)", e.TS, h.ID, e.Task, e.Kind, e.Msg)
 		}
 		if u := h.Usage; u.Runs > 0 {
-			exec(`INSERT INTO agent_runs(ts,item_id,label,agent,secs,cost_usd,input_tokens,output_tokens) VALUES(?,?,?,?,?,?,?,?)`,
+			txExec(`INSERT INTO agent_runs(ts,item_id,label,agent,secs,cost_usd,input_tokens,output_tokens) VALUES(?,?,?,?,?,?,?,?)`,
 				h.Updated, h.ID, "imported", "history", u.Secs, u.CostUSD, u.InputTokens, u.OutputTokens)
 		}
 		mds, _ := filepath.Glob(filepath.Join(idir, "*.md"))
@@ -100,7 +104,7 @@ func historyImportItems(s *Store, root string) (imported, skipped int, err error
 			} else {
 				kind = strings.TrimSuffix(name, ".md")
 			}
-			exec(`INSERT INTO docs(item_id,task_n,kind,body,updated) VALUES(?,?,?,?,?)
+			txExec(`INSERT INTO docs(item_id,task_n,kind,body,updated) VALUES(?,?,?,?,?)
 			      ON CONFLICT(item_id,task_n,kind) DO UPDATE SET body=excluded.body, updated=excluded.updated`,
 				h.ID, n, kind, string(body), now())
 		}
@@ -172,7 +176,11 @@ func historyWriteItem(s *Store, it Item, dir string) error {
 	h := historyItem{Version: 1, ID: it.ID, Slug: it.Slug, Title: it.Title, Kind: it.Kind, Scope: it.Scope,
 		Priority: it.Priority, Status: it.Status, ParkReason: it.ParkReason, Base: it.Base,
 		Created: it.Created, Updated: it.Updated, Tasks: []historyTask{}, Events: []historyEvent{}}
-	for _, t := range s.tasks(it) {
+	ts, err := s.tasksErr(it)
+	if err != nil {
+		return err
+	}
+	for _, t := range ts {
 		h.Tasks = append(h.Tasks, historyTask{N: t.N, Title: t.Title, Covers: t.Covers, Deps: t.Deps,
 			Status: t.Status, Sha: t.Sha, Note: t.Note, Fixes: t.Fixes})
 	}

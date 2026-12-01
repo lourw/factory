@@ -177,10 +177,10 @@ func conflictedFiles(dir string) []string {
 	return strings.Split(out, "\n")
 }
 
-// mainBranch returns the branch factory treats as main (meta main_branch, else main/master/current).
-func mainBranch(s *Store) string {
+// mainBranchErr returns the branch factory treats as main (meta main_branch, else main/master/current).
+func mainBranchErr(s *Store) (string, error) {
 	if b := s.meta("main_branch"); b != "" {
-		return b
+		return b, nil
 	}
 	b := ""
 	switch {
@@ -191,33 +191,44 @@ func mainBranch(s *Store) string {
 	default:
 		cur, err := gitOut(s.root, "symbolic-ref", "--short", "HEAD")
 		if err != nil || cur == "" {
-			die("can't determine the main branch; pass --main <branch>")
+			return "", errors.New("can't determine the main branch; pass --main <branch>")
 		}
 		b = cur
 	}
-	s.setMeta("main_branch", b)
-	return b
+	if err := s.setMetaErr("main_branch", b); err != nil {
+		return "", err
+	}
+	return b, nil
 }
 
-// ensureIntegration creates the `factory` branch (from main) if missing and a fresh, transient
+// ensureIntegrationErr creates the `factory` branch (from main) if missing and a fresh, transient
 // worktree for it. Any leftover worktree from a crashed run is removed first.
-func ensureIntegration(s *Store) string {
+func ensureIntegrationErr(s *Store) (string, error) {
 	ensureExclude(s.root)
-	mb := mainBranch(s)
+	mb, err := mainBranchErr(s)
+	if err != nil {
+		return "", err
+	}
 	if !branchExists(s.root, integrationBranch) {
-		git(s.root, "branch", integrationBranch, mb)
+		if _, err := gitOut(s.root, "branch", integrationBranch, mb); err != nil {
+			return "", err
+		}
 	}
 	wt := integrationWorktree(s)
 	if owner, ok := worktreeOwners(s.root)[integrationBranch]; ok && owner != wt {
-		die("the factory branch is checked out in %s; switch away from the factory branch first", owner)
+		return "", fmt.Errorf("the factory branch is checked out in %s; switch away from the factory branch first", owner)
 	}
 	if dirExists(wt) {
 		removeWorktree(s.root, wt)
 	}
 	gitRun(s.root, "worktree", "prune")
-	check(os.MkdirAll(filepath.Dir(wt), 0o755))
-	git(s.root, "worktree", "add", "-q", wt, integrationBranch)
-	return wt
+	if err := os.MkdirAll(filepath.Dir(wt), 0o755); err != nil {
+		return "", err
+	}
+	if _, err := gitOut(s.root, "worktree", "add", "-q", wt, integrationBranch); err != nil {
+		return "", err
+	}
+	return wt, nil
 }
 
 func teardownIntegration(s *Store) {
@@ -255,11 +266,11 @@ func activeRunLog(root string) (int, string) {
 	return pid, logPath
 }
 
-func acquireRunLock(root, logPath string) {
+func acquireRunLockErr(root, logPath string) error {
 	if pid := activeRun(root); pid != 0 {
-		die("a factory run is already active (pid %d)", pid)
+		return fmt.Errorf("a factory run is already active (pid %d)", pid)
 	}
-	check(os.WriteFile(lockPath(root), []byte(strconv.Itoa(os.Getpid())+"\n"+logPath+"\n"), 0o644))
+	return os.WriteFile(lockPath(root), []byte(strconv.Itoa(os.Getpid())+"\n"+logPath+"\n"), 0o644)
 }
 
 func releaseRunLock(root string) { os.Remove(lockPath(root)) }
@@ -327,7 +338,10 @@ func upToDateLine(mb, sha string) string {
 // to the factory branch, reporting progress through logf. It returns an error
 // instead of exiting, so other callers can land without dying on failure.
 func landFactory(s *Store, logf func(string, ...any)) error {
-	mb := mainBranch(s)
+	mb, err := mainBranchErr(s)
+	if err != nil {
+		return err
+	}
 	if !branchExists(s.root, integrationBranch) {
 		return fmt.Errorf("no `factory` branch yet (nothing has been merged)")
 	}
@@ -342,8 +356,14 @@ func landFactory(s *Store, logf func(string, ...any)) error {
 	if mainOut && !isClean(mainWT) {
 		return fmt.Errorf("%s is checked out in %s with uncommitted changes; commit or stash them first", mb, mainWT)
 	}
-	f := git(s.root, "rev-parse", integrationBranch)
-	m := git(s.root, "rev-parse", mb)
+	f, err := gitOut(s.root, "rev-parse", integrationBranch)
+	if err != nil {
+		return fmt.Errorf("read the factory branch: %w", err)
+	}
+	m, err := gitOut(s.root, "rev-parse", mb)
+	if err != nil {
+		return fmt.Errorf("read %s: %w", mb, err)
+	}
 	if f == m {
 		logf("%s", upToDateLine(mb, f[:8]))
 		return nil
@@ -356,8 +376,12 @@ func landFactory(s *Store, logf func(string, ...any)) error {
 		tmp := integrationWorktree(s) // slot "int": same path as during runs, so caches stay valid
 		removeWorktree(s.root, tmp)
 		gitRun(s.root, "worktree", "prune")
-		check(os.MkdirAll(filepath.Dir(tmp), 0o755))
-		git(s.root, "worktree", "add", "-q", "--detach", tmp, integrationBranch)
+		if err := os.MkdirAll(filepath.Dir(tmp), 0o755); err != nil {
+			return fmt.Errorf("create the worktree directory: %w", err)
+		}
+		if _, err := gitOut(s.root, "worktree", "add", "-q", "--detach", tmp, integrationBranch); err != nil {
+			return fmt.Errorf("add the rebase worktree: %w", err)
+		}
 		defer teardownLand(s, tmp)
 		if out, ok := gitRun(tmp, "rebase", "-q", mb); !ok {
 			gitRun(tmp, "rebase", "--abort")
@@ -371,17 +395,27 @@ func landFactory(s *Store, logf func(string, ...any)) error {
 		if !ok {
 			return fmt.Errorf("gate failed on factory rebased onto %s; not landing", mb)
 		}
-		nf := git(tmp, "rev-parse", "HEAD")
-		git(s.root, "update-ref", "refs/heads/"+integrationBranch, nf, f)
+		nf, err := gitOut(tmp, "rev-parse", "HEAD")
+		if err != nil {
+			return fmt.Errorf("read the rebased factory tip: %w", err)
+		}
+		if _, err := gitOut(s.root, "update-ref", "refs/heads/"+integrationBranch, nf, f); err != nil {
+			return fmt.Errorf("move the factory ref: %w", err)
+		}
 		f = nf
 	}
-	n := git(s.root, "rev-list", "--count", m+".."+f)
+	n, err := gitOut(s.root, "rev-list", "--count", m+".."+f)
+	if err != nil {
+		return err
+	}
 	if mainOut {
 		if out, ok := gitRun(mainWT, "merge", "--ff-only", "-q", integrationBranch); !ok {
 			return fmt.Errorf("fast-forward failed: %s", out)
 		}
 	} else {
-		git(s.root, "update-ref", "refs/heads/"+mb, f, m)
+		if _, err := gitOut(s.root, "update-ref", "refs/heads/"+mb, f, m); err != nil {
+			return fmt.Errorf("fast-forward %s: %w", mb, err)
+		}
 	}
 	logf("%s", landedLine(mb, f[:8], n))
 	dir := s.root
@@ -397,42 +431,6 @@ func landFactory(s *Store, logf func(string, ...any)) error {
 		}
 	}
 	return nil
-}
-
-func cmdLand(a Args) {
-	s := cur()
-	landed := false
-	if pid := activeRun(s.root); pid != 0 {
-		fmt.Printf("a factory run is active (pid %d); queued the land, waiting for it to finish its current merge (up to 30m)\n", pid)
-		msg, err := waitLand(s, requestLand(s), 30*time.Minute, time.Second, func() bool { return activeRun(s.root) != 0 })
-		switch {
-		case errors.Is(err, errRunEnded):
-			fmt.Println("the run ended; landing directly")
-		case err != nil:
-			die("land via the active run failed: %v", err)
-		default:
-			fmt.Println(msg)
-			landed = true
-		}
-	}
-	if !landed {
-		if err := landFactory(s, func(format string, a ...any) { fmt.Printf(format+"\n", a...) }); err != nil {
-			die("%v", err)
-		}
-	}
-	if a.Bools["push"] {
-		mb := mainBranch(s)
-		remote := s.cfg("remote", "origin")
-		if out, ok := gitRun(s.root, "push", remote, mb); !ok {
-			die("git push %s %s failed: %s", remote, mb, out)
-		}
-		fmt.Println(pushedLine(mb, remote))
-	}
-}
-
-func teardownLand(s *Store, tmp string) {
-	removeWorktree(s.root, tmp)
-	gitRun(s.root, "worktree", "prune")
 }
 
 // ---------------------------------------------------------------- gc
@@ -456,7 +454,8 @@ func gc(s *Store, needsYou bool, quiet bool) int {
 		if strings.HasPrefix(name, "slot-") {
 			// a slot belongs to whichever in-flight item holds that slot number
 			n, _ := strconv.Atoi(strings.TrimPrefix(name, "slot-"))
-			if rows := s.items("WHERE slot=? AND status IN ('building','judging','merging')", n); len(rows) > 0 {
+			rows, err := s.itemsErr("WHERE slot=? AND status IN ('building','judging','merging')", n)
+			if err != nil || len(rows) > 0 {
 				continue
 			}
 			reason = "free slot"
@@ -464,7 +463,11 @@ func gc(s *Store, needsYou bool, quiet bool) int {
 			name = strings.TrimPrefix(name, "parked-")
 			if m := dirIDRe.FindStringSubmatch(name); m != nil {
 				id, _ := strconv.Atoi(m[1])
-				if rows := s.items("WHERE id=?", id); len(rows) == 1 && featureDirName(rows[0]) == name {
+				rows, err := s.itemsErr("WHERE id=?", id)
+				if err != nil {
+					continue // keep the worktree when the item can't be read
+				}
+				if len(rows) == 1 && featureDirName(rows[0]) == name {
 					it = &rows[0]
 				}
 			}
@@ -504,7 +507,11 @@ func gc(s *Store, needsYou bool, quiet bool) int {
 		keep := false
 		if m != nil {
 			id, _ := strconv.Atoi(m[1])
-			if rows := s.items("WHERE id=?", id); len(rows) == 1 && branchName(rows[0]) == b {
+			rows, err := s.itemsErr("WHERE id=?", id)
+			if err != nil {
+				continue // keep the branch when the item can't be read
+			}
+			if len(rows) == 1 && branchName(rows[0]) == b {
 				keep = rows[0].Status != "merged" && rows[0].Status != "dropped"
 			}
 		}
@@ -516,10 +523,4 @@ func gc(s *Store, needsYou bool, quiet bool) int {
 		}
 	}
 	return removed
-}
-
-func cmdGC(a Args) {
-	s := cur()
-	n := gc(s, a.Bools["needs-you"], false)
-	fmt.Printf("gc: %d worktree(s) removed\n", n)
 }

@@ -604,7 +604,11 @@ func nextFor(s *Store, it Item) string {
 	if it.Status != "merged" {
 		return next(it)
 	}
-	if isAncestor(s.root, it.MergedSha, mainBranch(s)) {
+	mb, err := mainBranchErr(s)
+	if err != nil {
+		return next(it)
+	}
+	if isAncestor(s.root, it.MergedSha, mb) {
 		return "-"
 	}
 	return next(it)

@@ -167,3 +167,41 @@ func writeRegistry(paths []string) {
 func register(root string) {
 	check(registerErr(root))
 }
+
+func mainBranch(s *Store) string {
+	b, err := mainBranchErr(s)
+	check(err)
+	return b
+}
+
+func ensureIntegration(s *Store) string {
+	wt, err := ensureIntegrationErr(s)
+	check(err)
+	return wt
+}
+
+func acquireRunLock(root, logPath string) {
+	check(acquireRunLockErr(root, logPath))
+}
+
+func refBase(s *Store) string {
+	b, err := refBaseErr(s)
+	check(err)
+	return b
+}
+
+func (s *Store) storeRefs(itemID, n int, body string) {
+	check(s.storeRefsErr(itemID, n, body))
+}
+
+func (s *Store) refs(itemID, n int) []packetRef {
+	refs, err := s.refsErr(itemID, n)
+	check(err)
+	return refs
+}
+
+func (s *Store) checkTask(itemID, n int, fix bool) []refResult {
+	rs, err := s.checkTaskErr(itemID, n, fix)
+	check(err)
+	return rs
+}

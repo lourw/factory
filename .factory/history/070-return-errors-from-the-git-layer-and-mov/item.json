@@ -1,0 +1,222 @@
+{
+  "version": 1,
+  "id": 70,
+  "slug": "return-errors-from-the-git-layer-and-mov",
+  "title": "Return errors from the git layer and move commands out of library files",
+  "kind": "refactor",
+  "scope": "git",
+  "priority": 3,
+  "status": "merged",
+  "park_reason": "",
+  "base": "0bc6547262e1dcdf0add6e2e2512514705108b8a",
+  "created": 1796016706.1353343,
+  "updated": 1796123313.5763457,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Add mainBranchErr, ensureIntegrationErr and acquireRunLockErr",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "4006235dcdb94a5adc1a6feadc0837d570840b24",
+      "note": "Err forms added with byte-identical messages, wrappers in cmd_must.go, gc/nextFor use Err forms; TestAcquireRunLockErrActive passes, gate PASS (format, lint, test, build).",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Move cmdLand, cmdGC, cmdInstall and cmdStale into cmd files",
+      "covers": "AC2",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "101aa41ef7f8087c15642e6c68d7befed3591f8d",
+      "note": "Added TestLibraryGitFilesDoNotExit and stripped all 27 exiting calls (check/git/exec/putDoc/setCfg/event/tasks/mainBranch wrappers) from git.go, stale.go, history.go, history_project.go via the T1 Err-forms+wrappers pattern; full package suite and gate PASS.",
+      "fixes": 1
+    },
+    {
+      "n": 3,
+      "title": "Return errors from packet-ref, tag and history helpers and guard the library files",
+      "covers": "AC2",
+      "deps": "T2",
+      "status": "verified",
+      "sha": "28f79e2dc1132c71b6f0133bcc6bc13a12e5908c",
+      "note": "Added TestCheckTaskErrClosedDB; packet's refactor items were already landed by T2 — exit guard test and full gate (format/lint/test/build) pass.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 12,
+    "cost_usd": 0,
+    "secs": 5887.390098107,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796016706.1365626,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796016706.218994,
+      "kind": "doc",
+      "msg": "imported plan (3 tasks)"
+    },
+    {
+      "ts": 1796016706.221585,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796103363.112555,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/git.go:177-223` → `internal/factory/git.go:180-226`"
+    },
+    {
+      "ts": 1796103363.120037,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/git.go:255-260` → `internal/factory/git.go:258-263`"
+    },
+    {
+      "ts": 1796103363.2260232,
+      "task": 3,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/history.go:158-166` → `internal/factory/history.go:170-178`"
+    },
+    {
+      "ts": 1796117424.775928,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796117881.1181955,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796118323.708356,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796118330.6225388,
+      "task": 1,
+      "kind": "commit",
+      "msg": "4006235d 4 files changed, 88 insertions(+), 21 deletions(-)"
+    },
+    {
+      "ts": 1796118790.3407626,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796118797.4685133,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796119233.3497674,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796119934.4579797,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796119941.3426235,
+      "task": 2,
+      "kind": "commit",
+      "msg": "d3888d7f 6 files changed, 225 insertions(+), 205 deletions(-)"
+    },
+    {
+      "ts": 1796120382.7139242,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796120389.8214827,
+      "task": 2,
+      "kind": "task",
+      "msg": "failed: AC2's required `TestLibraryGitFilesDoNotExit` is missing from exit_test.go, and would fail if added (check() calls at git.go:370, stale.go:144/149; nonexistent tags.go)"
+    },
+    {
+      "ts": 1796121311.4281347,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796121323.1258416,
+      "task": 2,
+      "kind": "commit",
+      "msg": "101aa41e 6 files changed, 141 insertions(+), 46 deletions(-)"
+    },
+    {
+      "ts": 1796121875.1671126,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796121894.2620184,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796122318.52563,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796122550.5481787,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796122555.8177786,
+      "task": 3,
+      "kind": "commit",
+      "msg": "28f79e2d 1 file changed, 8 insertions(+)"
+    },
+    {
+      "ts": 1796122959.440813,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796122964.8033497,
+      "task": 3,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796122964.8057477,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796123304.4681425,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796123313.5774965,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

@@ -60,3 +60,11 @@ func TestStoreGoDoesNotExit(t *testing.T) {
 		t.Errorf("store.go must not call exiting functions, found:\n%s", strings.Join(hits, "\n"))
 	}
 }
+
+func TestLibraryGitFilesDoNotExit(t *testing.T) {
+	for _, file := range []string{"git.go", "stale.go", "install.go", "history.go", "history_project.go"} {
+		if hits := exitingCalls(t, file); len(hits) > 0 {
+			t.Errorf("%s must not call exiting functions, found:\n%s", file, strings.Join(hits, "\n"))
+		}
+	}
+}
