@@ -1,0 +1,250 @@
+{
+  "version": 1,
+  "id": 66,
+  "slug": "split-run-go-into-runner-scheduler-agent",
+  "title": "Split run.go into runner, scheduler, agent, jobs, merge, recover and cmd_run files",
+  "kind": "refactor",
+  "scope": "run",
+  "priority": 3,
+  "status": "merged",
+  "park_reason": "",
+  "base": "9707b816c31fb0e48b08495e1c444fc79073720b",
+  "created": 1796016699.6778412,
+  "updated": 1796109672.5060022,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Move agent process code from run.go to agent.go",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "41aabecaa0212221d2da90aedc0ff4ed39231f22",
+      "note": "Verified committed split — 12 agent declarations live only in agent.go; split test passes, gate PASS (format/lint/test/build), tree clean.",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Move job functions from run.go to jobs.go and merge.go",
+      "covers": "AC1",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "bc8b54bc4893d0ef00c84a9aad24ce4be6b8d1cb",
+      "note": "Moved jobs (14 decls + divider) to jobs.go and merge/rebase (8 decls) to merge.go verbatim; run.go −498 lines, gate PASS (format/lint/test/build), no test edits.",
+      "fixes": 0
+    },
+    {
+      "n": 3,
+      "title": "Move runner type, cmdRun and recovery out of run.go and rename the rest to scheduler.go",
+      "covers": "AC1,AC2",
+      "deps": "T2",
+      "status": "verified",
+      "sha": "c0e6919bd8395ff48417350627707e346a4d7fd8",
+      "note": "run.go split into runner/scheduler/cmd_run/recover (verbatim moves, 0 logic changes); new TestRunnerFilesStaySmall green; gate PASS on all checks.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 17,
+    "cost_usd": 0,
+    "secs": 9926.925368376,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796016699.6794388,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796016699.721282,
+      "kind": "doc",
+      "msg": "imported plan (3 tasks)"
+    },
+    {
+      "ts": 1796016699.7242045,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796072462.9483676,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796072462.9639506,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:583-748` → `internal/factory/run.go:858-1023`"
+    },
+    {
+      "ts": 1796073124.141493,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796074262.74204,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796074270.057627,
+      "task": 1,
+      "kind": "commit",
+      "msg": "2bbce5e7 2 files changed, 201 insertions(+), 188 deletions(-)"
+    },
+    {
+      "ts": 1796074596.0335875,
+      "task": 1,
+      "kind": "task",
+      "msg": "failed: verifier returned no VERDICT block"
+    },
+    {
+      "ts": 1796074811.8155394,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796074817.0684915,
+      "task": 1,
+      "kind": "commit",
+      "msg": "88ced84c"
+    },
+    {
+      "ts": 1796075227.4456656,
+      "task": 1,
+      "kind": "task",
+      "msg": "failed: verifier returned no VERDICT block"
+    },
+    {
+      "ts": 1796075741.8038518,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796075750.013702,
+      "task": 1,
+      "kind": "commit",
+      "msg": "9707b816 1 file changed, 58 insertions(+)"
+    },
+    {
+      "ts": 1796076181.2216623,
+      "task": 1,
+      "kind": "task",
+      "msg": "blocked: still failing after 2 fix rounds: verifier returned no VERDICT block"
+    },
+    {
+      "ts": 1796076181.2278337,
+      "kind": "status",
+      "msg": "parked (T1 still failing after 2 fix rounds: verifier returned no VERDICT block)"
+    },
+    {
+      "ts": 1796103413.9453332,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796103852.2172213,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796103866.9638674,
+      "task": 1,
+      "kind": "commit",
+      "msg": "41aabeca"
+    },
+    {
+      "ts": 1796104770.6405172,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796104775.713672,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796105540.3203018,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796106662.062347,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796106673.837542,
+      "task": 2,
+      "kind": "commit",
+      "msg": "bc8b54bc 3 files changed, 512 insertions(+), 498 deletions(-)"
+    },
+    {
+      "ts": 1796107348.9734216,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796107357.7679987,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796108275.6472545,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796109156.4746473,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796109163.0340607,
+      "task": 3,
+      "kind": "commit",
+      "msg": "c0e6919b 7 files changed, 1016 insertions(+), 961 deletions(-)"
+    },
+    {
+      "ts": 1796109570.0383177,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796109574.5953522,
+      "task": 3,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796109574.597732,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796109662.0899627,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796109672.5074131,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

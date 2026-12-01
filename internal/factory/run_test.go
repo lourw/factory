@@ -64,7 +64,7 @@ func TestNextActionRescopesBlocked(t *testing.T) {
 }
 
 func TestNoParkInRunner(t *testing.T) {
-	for _, name := range []string{"run.go", "integration.go"} {
+	for _, name := range []string{"scheduler.go", "integration.go"} {
 		b, err := os.ReadFile(name)
 		if err != nil {
 			t.Fatalf("read %s: %v", name, err)
