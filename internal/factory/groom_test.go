@@ -277,7 +277,7 @@ func TestNextActionIsPure(t *testing.T) {
 	s.exec("UPDATE items SET status='building', rerun_from='abc' WHERE id=?", it.ID)
 	s.exec("INSERT INTO tasks(item_id,n,title,status) VALUES(?,1,'T1','verified')", it.ID)
 	r := newRunner(s, 2)
-	d := r.nextAction(r.reload(it))
+	d, _ := r.nextAction(r.reload(it))
 	if got := s.item(strconv.Itoa(it.ID)).Status; got != "building" {
 		t.Fatalf("status after nextAction = %q, want building", got)
 	}
@@ -296,7 +296,8 @@ func TestApplyMovesToJudging(t *testing.T) {
 	s.exec("INSERT INTO tasks(item_id,n,title,status) VALUES(?,1,'T1','verified')", it.ID)
 	r := newRunner(s, 2)
 	it = r.reload(it)
-	a := r.apply(it, r.nextAction(it))
+	nd, _ := r.nextAction(it)
+	a, _ := r.apply(it, nd)
 	if got := s.item(strconv.Itoa(it.ID)).Status; got != "judging" {
 		t.Fatalf("status after apply = %q, want judging", got)
 	}
@@ -310,13 +311,13 @@ func TestApplyHoldsStaleItem(t *testing.T) {
 	it := addItem(s, "Hold me")
 	r := newRunner(s, 2)
 	r.staleMode = "hold"
-	if a := r.apply(it, decision{hold: "T1 packet stale: x"}); a != nil {
+	if a, _ := r.apply(it, decision{hold: "T1 packet stale: x"}); a != nil {
 		t.Fatalf("apply hold = %+v, want nil", a)
 	}
 	if r.held[it.ID] != "T1 packet stale: x" {
 		t.Fatalf("held = %q, want %q", r.held[it.ID], "T1 packet stale: x")
 	}
-	if a := r.apply(it, decision{unhold: true}); a != nil {
+	if a, _ := r.apply(it, decision{unhold: true}); a != nil {
 		t.Fatalf("apply unhold = %+v, want nil", a)
 	}
 	if r.held[it.ID] != "" {

@@ -136,13 +136,32 @@ func (r *runner) runLoop() (reloadTo string) {
 					}
 				}
 			}
-			if !r.stopping.Load() {
+			if !r.stopping.Load() && !r.backingOff() {
 				r.activate()
 				r.launch()
 			}
 		}
 		r.refresh()
 		if len(r.running) == 0 {
+			if r.backingOff() && !r.stopping.Load() {
+				// Store errors paused the scheduler: wait out the backoff instead of exiting.
+				r.mu.Lock()
+				until := r.backoffUntil
+				r.mu.Unlock()
+				select {
+				case <-time.After(time.Until(until)):
+				case <-sigc:
+					if !r.stopping.Load() {
+						r.stopping.Store(true)
+						r.log("stopping: waiting for %d running job(s); Ctrl-C again to kill them", len(r.running))
+					} else {
+						r.killed.Store(true)
+						r.log("killing %d running job(s)", len(r.running))
+						r.killAll()
+					}
+				}
+				continue
+			}
 			break
 		}
 		select {

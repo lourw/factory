@@ -68,7 +68,7 @@ func TestNextActionDry(t *testing.T) {
 			}
 			r := newRunner(s, 2)
 			id := strconv.Itoa(it.ID)
-			d := r.nextAction(s.item(id))
+			d, _ := r.nextAction(s.item(id))
 			label := d.label
 			if label == "" {
 				label = "-"

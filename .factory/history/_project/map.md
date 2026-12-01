@@ -6,9 +6,11 @@ Go 1.27 single module `factory` (go.mod at root). Deps: modernc.org/sqlite (pure
 - `assets.go` (root package `factory`): go:embed of `templates/`, `agents/`, `commands/`, `skills/`.
 - `internal/factory/`: the whole CLI (package `factory`).
   - `main.go`: hand-rolled arg parser (`parseArgs`, `Args`) and the `commands` table (name → fn, bool flags, group, usage).
-  - `store.go`: SQLite `Store`, schema as a numbered `migrations` slice run in transactions, `Item`/`Task`, status lists (`statuses`, `openStatuses`, `mark`), helpers `die`, `check`, `fid`, `progress`, `ago`, `orDash`, `nextFor`.
-  - `cmd_human.go`: board, show, review, set, clean, config, stop. `cmd_pm.go`: add/ready/`showItem`. `cmd_gate.go`: gate + `cmdStats` + `exportItem`.
-  - `run.go`: the scheduler (`runner`, `runner.log`, `summary`). `backend.go`: agent command templates. `integration.go`, `git.go` (also `cmdLand`), `tags.go`, `stale.go`, `budget.go`, `inline.go`, `install.go`.
+  - `store.go`: SQLite `Store`, schema as a numbered `migrations` slice run in transactions, `Item`/`Task`, status lists (`statuses`, `openStatuses`, `mark`), helpers `fid`, `progress`, `ago`, `orDash`, `nextFor`. Fallible methods return errors under `Err` names (`itemErr`, `itemsErr`, `execErr`, `setStatusErr`, `openStoreErr`).
+  - `cmd_must.go`: exiting wrappers over the `Err` forms for command code — `die`, `check`, `openStore`, `item`, `items`, `tasks`, `exec`, `git`.
+  - `cmd_human.go`: board, show, review, set, clean, config, stop. `cmd_pm.go`: add/ready/`showItem`. `cmd_gate.go`: gate + `cmdStats` + `exportItem`. `cmd_land.go`: land + gc. `cmd_install.go`: install. `cmd_stale.go`: stale + `briefRefresh`.
+  - Run pipeline (split from the old `run.go`): `cmd_run.go` (`cmdRun`, live `runLoop`), `runner.go` (`runner` struct, `runner.log`, `dryRun`), `scheduler.go` (slots, `launch`, `nextAction`), `decision.go` (`decision` struct + `apply`), `agent.go` (agent launches, return parsing), `jobs.go` (plan/groom/build/verify/judge/rescope/retro job bodies), `merge.go` (merge job, history staging), `recover.go` (`recover`, `summary`).
+  - `backend.go`: agent command templates. `integration.go`, `git.go` (worktrees, run lock, `landFactory`, `gc`), `stale.go` (packet-ref staleness), `budget.go`, `inline.go`, `install.go` (helpers).
   - `cmd_doc.go`: write/cat/brief. `cmd_import.go`: `factory import`. `cmd_task.go`: task-add/task-set. `cmd_retro.go`: `factory retro`. `version.go`: version.
   - `ui.go`: styling gate — `styled` (true on a TTY) plus plain-or-styled helpers `st`, `stStatus`, `stMark`, `taskBar`, `stKind`, `styleLogLine`, `termCols`. `errstyle.go`: `errLine`/`warnLine` for stderr.
   - `detach.go`, `attach.go`, `runstatus.go`, `land_request.go`: `run` backgrounds itself on a terminal (detached `--foreground` child); `attach` follows the log, `stop` halts; live status block; land requests served by the active run.
@@ -18,11 +20,12 @@ Go 1.27 single module `factory` (go.mod at root). Deps: modernc.org/sqlite (pure
 - `test/e2e/*.sh`: bash e2e scripts with a stub agent; they grep plain CLI output (e.g. `factory show N | grep 'status: merged'`).
 
 ## Key patterns (copy these)
-- New command: add an entry to `commands` in `internal/factory/main.go` and a `cmdX(a Args)` func.
+- New command: add an entry to `commands` in `internal/factory/main.go` and a `cmdX(a Args)` func in a `cmd_*.go` file.
 - Printing: commands print with `fmt.Printf/Println` straight to stdout; errors via `die(format, ...)`.
 - Styling: wrap text in `st(style, s)` (ui.go) — it returns `s` unchanged off a terminal, so plain output stays byte-identical; stderr lines via `errLine`/`warnLine`.
 - Formatting helpers return strings so tests can check them: `boardLine`, `reviewLine` (cmd_human.go).
-- DB access: `s.db.QueryRow(...)`, `s.exec(...)`, `s.items(...)`, `s.itemsWithStatus(sts)`, `s.tasks(it)`.
+- DB access: command code calls the exiting wrappers in `cmd_must.go` (`s.item`, `s.items`, `s.itemsWithStatus`, `s.tasks`, `s.exec`); the runner and other libraries call the `Err` forms in `store.go` and return the error.
+- Scheduling decisions: `nextAction`/`staleGate` (scheduler.go) compute a `decision` with no side effects; the live loop performs it via `apply` (decision.go), `dryRun` only prints `d.label`.
 
 ## Testing
 - `go test ./...`; tests live beside code as `internal/factory/*_test.go`, package `factory` (white-box).

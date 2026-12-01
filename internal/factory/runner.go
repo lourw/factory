@@ -19,6 +19,11 @@ import (
 // return block before the runner gives up on it.
 const maxAgentRetries = 3
 
+const (
+	storeBackoff   = 5 * time.Second // scheduler pause after a store error
+	maxStoreErrors = 5               // consecutive store errors that end the run
+)
+
 var retroItem = Item{Slug: "retro", Title: "retro"} // id 0: the retro job's key in runner maps
 
 type runner struct {
@@ -52,12 +57,14 @@ type runner struct {
 	held      map[int]string  // item id → reason (stale packets, --stale=hold) (main goroutine only)
 	refreshed map[string]bool // "item:task" refreshed once this run; guarded by mu (refreshJob writes from a job goroutine)
 
-	running  map[int]string    // item id → job label (main goroutine only)
-	started  map[int]time.Time // item id → job start (main goroutine only)
-	runTag   map[int]string    // item id → tag(it) (main goroutine only)
-	done     chan int
-	stopping atomic.Bool
-	killed   atomic.Bool
+	running      map[int]string    // item id → job label (main goroutine only)
+	started      map[int]time.Time // item id → job start (main goroutine only)
+	runTag       map[int]string    // item id → tag(it) (main goroutine only)
+	done         chan int
+	stopping     atomic.Bool
+	killed       atomic.Bool
+	backoffUntil time.Time // scheduler pauses until then after a store error; guarded by mu
+	storeErrs    int       // consecutive store errors this run; guarded by mu
 
 	rebaseGaveUp atomic.Bool // an unresolved rebase onto main this run; don't retry
 }
@@ -103,6 +110,43 @@ func (r *runner) log(format string, a ...any) {
 
 func tag(it Item) string { return fmt.Sprintf("[%s %s]", fid(it.ID), it.Slug) }
 
+// storeErr logs a store error and backs the scheduler off; after maxStoreErrors in a row it
+// stops the run. It returns err != nil, so callers write: if r.storeErr(it, "what", err) { return }.
+func (r *runner) storeErr(it Item, what string, err error) bool {
+	if err == nil {
+		return false
+	}
+	r.mu.Lock()
+	r.storeErrs++
+	n := r.storeErrs
+	r.backoffUntil = time.Now().Add(storeBackoff)
+	r.mu.Unlock()
+	if it.ID != 0 {
+		r.log("%s store error (%s): %v; backing off 5s", tag(it), what, err)
+	} else {
+		r.log("store error (%s): %v; backing off 5s", what, err)
+	}
+	if n >= maxStoreErrors && !r.stopping.Load() {
+		r.stopping.Store(true)
+		r.log("stopping: %d store errors in a row", maxStoreErrors)
+	}
+	return true
+}
+
+// backingOff reports whether the scheduler is paused after a recent store error.
+func (r *runner) backingOff() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return time.Now().Before(r.backoffUntil)
+}
+
+// storeOK resets the consecutive store-error count after a clean scheduling pass.
+func (r *runner) storeOK() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.storeErrs = 0
+}
+
 // fids formats ids as "004, 006".
 func fids(ids []int) string {
 	out := make([]string, len(ids))
@@ -119,9 +163,16 @@ func (r *runner) reload(it Item) Item { return r.s.item(strconv.Itoa(it.ID)) }
 
 func (r *runner) dryRun() {
 	fmt.Printf("dry run: slots=%d\n", r.slots)
-	inflight := r.s.itemsWithStatus(inFlight)
+	inflight, err := r.s.itemsWithStatusErr(inFlight)
+	if err != nil {
+		fmt.Printf("error: %v\n", err)
+	}
 	for _, it := range inflight {
-		d := r.nextAction(it)
+		d, err := r.nextAction(it)
+		if err != nil {
+			fmt.Printf("error: %v\n", err)
+			continue
+		}
 		label := d.label
 		if label == "" {
 			label = "-"
@@ -130,7 +181,11 @@ func (r *runner) dryRun() {
 	}
 	free := r.slots - len(inflight)
 	r.readyPlanned(true)
-	for _, it := range r.s.itemsWithStatus([]string{"ready"}) {
+	ready, err := r.s.itemsWithStatusErr([]string{"ready"})
+	if err != nil {
+		fmt.Printf("error: %v\n", err)
+	}
+	for _, it := range ready {
 		if !r.startable(it) {
 			fmt.Printf("  %s ready     waits on %s\n", tag(it), fids(r.s.unmetRequires(it)))
 			continue
@@ -161,7 +216,11 @@ func (r *runner) groomCandidate() (Item, bool) {
 			return Item{}, false
 		}
 	}
-	for _, it := range r.s.itemsWithStatus([]string{"backlog"}) {
+	its, err := r.s.itemsWithStatusErr([]string{"backlog"})
+	if r.storeErr(Item{}, "list backlog", err) {
+		return Item{}, false
+	}
+	for _, it := range its {
 		if _, busy := r.running[it.ID]; busy || it.ParkReason != "" || r.groomed[it.ID] {
 			continue
 		}
@@ -230,7 +289,11 @@ func (r *runner) readyPlanned(dry bool) {
 	if r.s.cfg("plan_backlog", "on") == "off" {
 		return
 	}
-	for _, it := range r.s.itemsWithStatus([]string{"backlog"}) {
+	its, err := r.s.itemsWithStatusErr([]string{"backlog"})
+	if r.storeErr(Item{}, "list backlog", err) {
+		return
+	}
+	for _, it := range its {
 		if it.ParkReason != "" || r.groomed[it.ID] {
 			continue
 		}

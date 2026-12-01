@@ -2,6 +2,7 @@ package factory
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"factory/internal/tui"
@@ -11,19 +12,38 @@ import (
 
 // recover repairs state left by an interrupted run: aborted rebases/merges, stray squashes, missing worktrees.
 func (r *runner) recover() {
-	r.s.clearRunningJobs()
-	if ids := r.s.agentSessions(); len(ids) > 0 {
+	if err := r.s.clearRunningJobsErr(); r.storeErr(Item{}, "recover", err) {
+		return
+	}
+	ids, err := r.s.agentSessionsErr()
+	if r.storeErr(Item{}, "recover", err) {
+		return
+	}
+	if len(ids) > 0 {
 		for _, id := range ids {
 			r.deleteSession(id)
 		}
 		r.log("recover: deleted %d leftover agent session(s)", len(ids))
 	}
-	for _, it := range r.s.itemsWithStatus(inFlight) {
+	its, err := r.s.itemsWithStatusErr(inFlight)
+	if r.storeErr(Item{}, "recover", err) {
+		return
+	}
+	for _, it := range its {
 		if it.Slot == 0 { // from an older factory version: move into a slot
 			legacy := featureWorktree(r.s, it)
-			slot := r.freeSlot()
-			r.s.exec("UPDATE items SET slot=? WHERE id=?", slot, it.ID)
-			it = r.reload(it)
+			slot, err := r.freeSlot()
+			if r.storeErr(it, "find free slot", err) {
+				continue
+			}
+			if _, err := r.s.execErr("UPDATE items SET slot=? WHERE id=?", slot, it.ID); r.storeErr(it, "recover", err) {
+				continue
+			}
+			reloaded, err := r.s.itemErr(strconv.Itoa(it.ID))
+			if r.storeErr(it, "recover", err) {
+				continue
+			}
+			it = reloaded
 			if dirExists(legacy) {
 				gitRun(r.root, "worktree", "move", legacy, slotPath(r.s, slot))
 			}
@@ -39,9 +59,15 @@ func (r *runner) recover() {
 				gitRun(r.root, "worktree", "add", "-q", wt, branchName(it))
 				r.log("recover: %s recreated worktree", tag(it))
 			} else {
-				r.s.exec("UPDATE tasks SET status='todo', sha='', fixes=0 WHERE item_id=?", it.ID)
-				r.s.exec("UPDATE items SET slot=0 WHERE id=?", it.ID)
-				r.s.setStatus(it, "ready", "worktree and branch missing; restarting")
+				if _, err := r.s.execErr("UPDATE tasks SET status='todo', sha='', fixes=0 WHERE item_id=?", it.ID); r.storeErr(it, "recover", err) {
+					continue
+				}
+				if _, err := r.s.execErr("UPDATE items SET slot=0 WHERE id=?", it.ID); r.storeErr(it, "recover", err) {
+					continue
+				}
+				if err := r.s.setStatusErr(it, "ready", "worktree and branch missing; restarting"); r.storeErr(it, "recover", err) {
+					continue
+				}
 				r.log("recover: %s worktree and branch missing; back to ready", tag(it))
 			}
 			continue
@@ -76,9 +102,14 @@ func (r *runner) summary() {
 		}
 	}
 	var needs []Item
-	for _, it := range r.s.itemsWithStatus([]string{"backlog"}) {
-		if strings.HasPrefix(it.ParkReason, "planner:") {
-			needs = append(needs, it)
+	backlog, err := r.s.itemsWithStatusErr([]string{"backlog"})
+	if err != nil {
+		r.log("summary: %v", err)
+	} else {
+		for _, it := range backlog {
+			if strings.HasPrefix(it.ParkReason, "planner:") {
+				needs = append(needs, it)
+			}
 		}
 	}
 	if len(needs) > 0 {
@@ -88,9 +119,14 @@ func (r *runner) summary() {
 		}
 	}
 	var you []Item
-	for _, it := range r.s.itemsWithStatus([]string{"backlog"}) {
-		if isNeedsYou(it) {
-			you = append(you, it)
+	youBacklog, err := r.s.itemsWithStatusErr([]string{"backlog"})
+	if err != nil {
+		r.log("summary: %v", err)
+	} else {
+		for _, it := range youBacklog {
+			if isNeedsYou(it) {
+				you = append(you, it)
+			}
 		}
 	}
 	if len(you) > 0 {
@@ -100,9 +136,14 @@ func (r *runner) summary() {
 		}
 	}
 	var waiting []Item
-	for _, it := range r.s.itemsWithStatus([]string{"ready"}) {
-		if waitingNote(r.s, it) != "" {
-			waiting = append(waiting, it)
+	ready, err := r.s.itemsWithStatusErr([]string{"ready"})
+	if err != nil {
+		r.log("summary: %v", err)
+	} else {
+		for _, it := range ready {
+			if waitingNote(r.s, it) != "" {
+				waiting = append(waiting, it)
+			}
 		}
 	}
 	if len(waiting) > 0 {
@@ -112,11 +153,16 @@ func (r *runner) summary() {
 		}
 	}
 	counts := map[string]int{}
-	for _, it := range r.s.itemsWithStatus([]string{"backlog", "ready", "building", "judging", "merging"}) {
-		counts[it.Status]++
+	all, err := r.s.itemsWithStatusErr([]string{"backlog", "ready", "building", "judging", "merging"})
+	if err != nil {
+		r.log("summary: %v", err)
+	} else {
+		for _, it := range all {
+			counts[it.Status]++
+		}
+		r.log("remaining: ready=%d building=%d judging=%d merging=%d backlog=%d",
+			counts["ready"], counts["building"], counts["judging"], counts["merging"], counts["backlog"])
 	}
-	r.log("remaining: ready=%d building=%d judging=%d merging=%d backlog=%d",
-		counts["ready"], counts["building"], counts["judging"], counts["merging"], counts["backlog"])
 	if len(r.held) > 0 {
 		r.log("%s", st(tui.Yellow, fmt.Sprintf("held (%d), stale packets; refresh with the factory-feature skill or rerun without --stale=hold:", len(r.held))))
 		for id, reason := range r.held {

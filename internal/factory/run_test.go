@@ -45,20 +45,20 @@ func TestNextActionRescopesBlocked(t *testing.T) {
 	s.exec("INSERT INTO tasks(item_id,n,title,status,note) VALUES(?,1,'a','blocked','builder blocked: no')", it.ID)
 
 	it = s.item("1")
-	if d := r.nextAction(it); d.label != "rescope" {
+	if d, _ := r.nextAction(it); d.label != "rescope" {
 		t.Fatalf("blocked task, rescopes=0: want rescope, got %+v", d)
 	}
 
 	s.exec("UPDATE items SET rescopes=2 WHERE id=?", it.ID)
 	it = s.item("1")
-	if d := r.nextAction(it); !strings.HasPrefix(d.label, "needs you") {
+	if d, _ := r.nextAction(it); !strings.HasPrefix(d.label, "needs you") {
 		t.Fatalf("after 2 rescopes: want needs you, got %+v", d)
 	}
 
 	s.exec("UPDATE items SET rescopes=0 WHERE id=?", it.ID)
 	s.exec("UPDATE tasks SET status='failed', fixes=2 WHERE item_id=? AND n=1", it.ID)
 	it = s.item("1")
-	if d := r.nextAction(it); d.label != "rescope" {
+	if d, _ := r.nextAction(it); d.label != "rescope" {
 		t.Fatalf("failed with fixes=2 (dry): want rescope, got %+v", d)
 	}
 }

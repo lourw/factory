@@ -1,0 +1,180 @@
+{
+  "version": 1,
+  "id": 71,
+  "slug": "log-store-errors-in-the-scheduler-and-ba",
+  "title": "Log store errors in the scheduler and back off instead of exiting",
+  "kind": "refactor",
+  "scope": "run",
+  "priority": 3,
+  "status": "merged",
+  "park_reason": "",
+  "base": "dd815b4606efe33272403012e0a926f72374d0e1",
+  "created": 1796016706.2350364,
+  "updated": 1796129369.5960271,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Add storeErr backoff to the runner and honour it in the run loop",
+      "covers": "AC1,AC2",
+      "deps": "",
+      "status": "verified",
+      "sha": "a3c734c3fd52484c34c1cea57955fe1729db0e5d",
+      "note": "storeErr/storeBackoff/maxStoreErrors + backingOff/storeOK added; runLoop waits out backoff instead of exiting; TestStoreErrBacksOffAndStops PASS; gate PASS (format/lint/test/build).",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Use Store Err forms in scheduler.go and apply storeErr",
+      "covers": "AC1,AC2",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "5639563e7114f6a991b464a7dc3e33f0cbea514b",
+      "note": "All scheduler store calls use Err forms routed to storeErr/storeOK; closed-DB test proves activate/launch back off instead of exiting; gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 3,
+      "title": "Use Store Err forms in recover, summary, dryRun and groomCandidate",
+      "covers": "AC3",
+      "deps": "T2",
+      "status": "verified",
+      "sha": "388b9c4c8682630ef110d1ecbe6b38ea465a1185",
+      "note": "recover/summary/dryRun/groomCandidate use *Err store forms with storeErr/log handling; TestRecoverAndSummaryLogStoreErrors passes; gate PASS (format, lint, test, build).",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 9,
+    "cost_usd": 0,
+    "secs": 6050.629660372,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796016706.2362928,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796016706.279422,
+      "kind": "doc",
+      "msg": "imported plan (3 tasks)"
+    },
+    {
+      "ts": 1796016706.285046,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796103363.2504537,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:91-104` → `internal/factory/run.go:134-147`"
+    },
+    {
+      "ts": 1796103363.2641704,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/groom_test.go:45-60` → `internal/factory/groom_test.go:93-108`"
+    },
+    {
+      "ts": 1796123317.973567,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796123806.1760228,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796125525.7765028,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796125532.8898954,
+      "task": 1,
+      "kind": "commit",
+      "msg": "a3c734c3 3 files changed, 129 insertions(+), 7 deletions(-)"
+    },
+    {
+      "ts": 1796125773.0818322,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796125778.94995,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796127121.9270039,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796127133.0447943,
+      "task": 2,
+      "kind": "commit",
+      "msg": "5639563e 8 files changed, 278 insertions(+), 171 deletions(-)"
+    },
+    {
+      "ts": 1796127606.2987134,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796127614.950192,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796128041.7132149,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796128047.4698348,
+      "task": 3,
+      "kind": "commit",
+      "msg": "388b9c4c 3 files changed, 108 insertions(+), 25 deletions(-)"
+    },
+    {
+      "ts": 1796129183.4211986,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796129189.1252842,
+      "task": 3,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796129189.1282456,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796129365.8031027,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796129369.5974371,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}
