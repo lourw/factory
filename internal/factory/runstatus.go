@@ -28,7 +28,10 @@ func runStatusLines(s *Store, pid int, now time.Time) []string {
 	}
 	frame := spinFrames[now.UnixMilli()/250%10]
 	for _, j := range jobs {
-		it := s.item(strconv.Itoa(j.ItemID))
+		it := retroItem // the overseer's retro job has no item row (id 0)
+		if j.ItemID != 0 {
+			it = s.item(strconv.Itoa(j.ItemID))
+		}
 		js := time.Unix(0, int64(j.Started*1e9))
 		lines = append(lines, "  "+st(tui.Cyan, frame)+" "+st(tui.Cyan, tag(it))+" "+j.Label+
 			st(tui.Gray, " · "+j.Agent+" · "+fmtElapsed(now.Sub(js))))

@@ -35,4 +35,10 @@ func TestRunStatusLines(t *testing.T) {
 	if !strings.Contains(lines[1], "[001 demo] build T1 · builder · ") {
 		t.Errorf("job line = %q, want it to contain %q", lines[1], "[001 demo] build T1 · builder · ")
 	}
+
+	s.addRunningJob(0, "retro", "overseer")
+	lines = runStatusLines(s, 42, time.Now())
+	if len(lines) != 3 || !strings.Contains(lines[1], "[000 retro] retro · overseer · ") {
+		t.Errorf("retro job lines = %q, want a [000 retro] line", lines)
+	}
 }
