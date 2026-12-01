@@ -349,7 +349,9 @@ func landFactory(s *Store, logf func(string, ...any)) error {
 		if !isAncestor(s.root, mb, integrationBranch) {
 			return fmt.Errorf("%s; run `factory run` to retry the resolve or rebase factory onto %s manually, then land", note, mb)
 		}
-		s.setFactoryConflict("")
+		if err := s.setFactoryConflictErr(""); err != nil {
+			return err
+		}
 	}
 	owners := worktreeOwners(s.root)
 	mainWT, mainOut := owners[mb]

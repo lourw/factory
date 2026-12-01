@@ -1033,6 +1033,26 @@ func TestAgentDeletesSession(t *testing.T) {
 	}
 }
 
+func TestAgentSurvivesClosedDB(t *testing.T) {
+	s := newTestStore(t)
+	r := &runner{s: s, root: s.root, backend: "opencode", procs: map[*exec.Cmd]bool{}}
+	if err := os.MkdirAll(filepath.Join(s.root, ".factory", "logs", "jobs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("FACTORY_AGENT_CMD", "echo 'STATUS: done'")
+	t.Setenv("FACTORY_SESSION_DELETE_CMD", "true")
+	if err := s.db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	out, alive := r.agent("factory-builder", Item{ID: 1, Slug: "x"}, "build T1", "build 1 T1", s.root)
+	if !alive {
+		t.Fatal("agent did not stay alive with the DB closed")
+	}
+	if out["STATUS"] != "done" {
+		t.Fatalf("STATUS = %q, want done", out["STATUS"])
+	}
+}
+
 func TestRecoverDeletesLeftoverSessions(t *testing.T) {
 	s := newTestStore(t)
 	r := &runner{s: s, root: s.root, backend: "opencode", procs: map[*exec.Cmd]bool{}}

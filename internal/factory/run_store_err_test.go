@@ -83,6 +83,32 @@ func TestRecoverAndSummaryLogStoreErrors(t *testing.T) {
 	}
 }
 
+func TestJobsLogStoreErrors(t *testing.T) {
+	s := newTestStore(t)
+	it := addItem(s, "Log store errors")
+	s.exec("INSERT INTO tasks(item_id,n,title,covers,status) VALUES(?,1,'a','AC1','built')", it.ID)
+	r := newRunner(s, 2)
+	f, err := os.CreateTemp(t.TempDir(), "log")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.logFile = f
+	if err := s.db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	tk := Task{ItemID: it.ID, N: 1}
+	r.failRound(it, tk, "boom", true) // must return, not exit
+	r.block(it, tk, "nope")           // must return, not exit
+	f.Close()
+	b, err := os.ReadFile(f.Name())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), "store error") {
+		t.Errorf("log missing %q:\n%s", "store error", b)
+	}
+}
+
 func TestSchedulerBacksOffOnClosedDB(t *testing.T) {
 	s := newTestStore(t)
 	it := addItem(s, "Rate limit")

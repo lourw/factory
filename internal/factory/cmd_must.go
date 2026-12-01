@@ -205,3 +205,9 @@ func (s *Store) checkTask(itemID, n int, fix bool) []refResult {
 	check(err)
 	return rs
 }
+
+func (s *Store) envFor(c execCtx) []string {
+	env, err := s.envForErr(c)
+	check(err)
+	return env
+}

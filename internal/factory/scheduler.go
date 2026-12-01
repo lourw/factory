@@ -71,7 +71,9 @@ func (r *runner) startFeature(it Item) bool {
 		return false
 	}
 	wt := slotPath(r.s, slot)
-	check(os.MkdirAll(filepath.Dir(wt), 0o755))
+	if err := os.MkdirAll(filepath.Dir(wt), 0o755); r.storeErr(it, "slots dir", err) {
+		return false
+	}
 	if dirExists(wt) { // leftover from a crash or an earlier occupant
 		removeWorktree(r.root, wt)
 	}
@@ -98,7 +100,10 @@ func (r *runner) startFeature(it Item) bool {
 	if r.storeErr(it, "save slot", err) {
 		return false
 	}
-	it = r.reload(it)
+	it, err = r.reload(it)
+	if r.storeErr(it, "reload", err) {
+		return false
+	}
 	if ok, summary := runSetup(r.s, wt, it.ID); !ok {
 		if r.storeErr(it, "needs you", r.s.needsYouErr(it, "setup failed")) {
 			return false

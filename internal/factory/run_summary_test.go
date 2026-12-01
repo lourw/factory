@@ -68,7 +68,9 @@ func TestSummaryNeedsYou(t *testing.T) {
 
 func TestSummaryShowsFactoryConflict(t *testing.T) {
 	r := newRunner(newTestStore(t), 1)
-	r.s.setFactoryConflict("factory conflicts with main: a.go")
+	if err := r.s.setFactoryConflictErr("factory conflicts with main: a.go"); err != nil {
+		t.Fatal(err)
+	}
 	f, err := os.CreateTemp(t.TempDir(), "run.log")
 	if err != nil {
 		t.Fatal(err)

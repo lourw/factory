@@ -37,7 +37,11 @@ func (r *runner) apply(it Item, d decision) (*action, error) {
 		if err := r.s.setStatusErr(it, "judging", "all tasks verified"); err != nil {
 			return nil, err
 		}
-		it = r.reload(it)
+		var err error
+		it, err = r.reload(it)
+		if err != nil {
+			return nil, err
+		}
 	}
 	if d.fixRefs != 0 {
 		results, err := r.s.checkTaskErr(it.ID, d.fixRefs, true)
@@ -65,7 +69,11 @@ func (r *runner) apply(it Item, d decision) (*action, error) {
 				return nil, err
 			}
 		} else {
-			r.block(r.reload(it), Task{N: d.block}, d.blockNote)
+			re, err := r.reload(it)
+			if err != nil {
+				return nil, err
+			}
+			r.block(re, Task{N: d.block}, d.blockNote)
 		}
 	}
 	if d.park != "" {

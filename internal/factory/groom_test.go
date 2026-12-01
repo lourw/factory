@@ -277,7 +277,8 @@ func TestNextActionIsPure(t *testing.T) {
 	s.exec("UPDATE items SET status='building', rerun_from='abc' WHERE id=?", it.ID)
 	s.exec("INSERT INTO tasks(item_id,n,title,status) VALUES(?,1,'T1','verified')", it.ID)
 	r := newRunner(s, 2)
-	d, _ := r.nextAction(r.reload(it))
+	wit, _ := r.reload(it)
+	d, _ := r.nextAction(wit)
 	if got := s.item(strconv.Itoa(it.ID)).Status; got != "building" {
 		t.Fatalf("status after nextAction = %q, want building", got)
 	}
@@ -295,7 +296,7 @@ func TestApplyMovesToJudging(t *testing.T) {
 	s.exec("UPDATE items SET status='building', rerun_from='' WHERE id=?", it.ID)
 	s.exec("INSERT INTO tasks(item_id,n,title,status) VALUES(?,1,'T1','verified')", it.ID)
 	r := newRunner(s, 2)
-	it = r.reload(it)
+	it, _ = r.reload(it)
 	nd, _ := r.nextAction(it)
 	a, _ := r.apply(it, nd)
 	if got := s.item(strconv.Itoa(it.ID)).Status; got != "judging" {

@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "id": 72,
+  "slug": "log-store-errors-in-jobs-merges-and-agen",
+  "title": "Log store errors in jobs, merges and agent bookkeeping instead of exiting",
+  "kind": "refactor",
+  "scope": "run",
+  "priority": 3,
+  "status": "merged",
+  "park_reason": "",
+  "base": "af64a01849f878e54badcca25e8aee6c87cef75b",
+  "created": 1796016706.297232,
+  "updated": 1796134856.133681,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Use Store Err forms in jobs.go",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "e59267ccf5e36ab1ea5ad4ac45e233f532bb0314",
+      "note": "jobs.go fully migrated to Store Err forms with storeErr guards; failRound/block return early on closed db and log \"store error\"; gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Use Store Err forms in merge.go, integration.go and agent.go and guard the runner files",
+      "covers": "AC2,AC3",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "4d8307f91478bf567f4650bbbd57bcb98730158b",
+      "note": "Runner files fully Err-converted; TestRunnerFilesDoNotExit and TestAgentSurvivesClosedDB pass; gate PASS (format, lint, test, build).",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 8,
+    "cost_usd": 0,
+    "secs": 5485.517395844,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796016706.2984307,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796016706.3340206,
+      "kind": "doc",
+      "msg": "imported plan (2 tasks)"
+    },
+    {
+      "ts": 1796016706.3364596,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796103363.2954183,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:120` → `internal/factory/run.go:163`"
+    },
+    {
+      "ts": 1796103363.32679,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:610-738` → `internal/factory/run.go:885-1013`"
+    },
+    {
+      "ts": 1796129369.7189686,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796129519.961622,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796130984.204907,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796130990.8669877,
+      "task": 1,
+      "kind": "commit",
+      "msg": "e59267cc 3 files changed, 159 insertions(+), 43 deletions(-)"
+    },
+    {
+      "ts": 1796131271.4701147,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796131275.0601876,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796132258.5536182,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796133844.6322315,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796133854.2423012,
+      "task": 2,
+      "kind": "commit",
+      "msg": "4d8307f9 15 files changed, 227 insertions(+), 67 deletions(-)"
+    },
+    {
+      "ts": 1796134418.394109,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796134737.9334683,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796134743.2759323,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796134743.2790155,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796134847.4052472,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796134856.1348588,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

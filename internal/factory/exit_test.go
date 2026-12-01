@@ -68,3 +68,11 @@ func TestLibraryGitFilesDoNotExit(t *testing.T) {
 		}
 	}
 }
+
+func TestRunnerFilesDoNotExit(t *testing.T) {
+	for _, file := range []string{"runner.go", "scheduler.go", "agent.go", "jobs.go", "merge.go", "recover.go", "integration.go"} {
+		if hits := exitingCalls(t, file); len(hits) > 0 {
+			t.Errorf("%s must not call exiting functions, found:\n%s", file, strings.Join(hits, "\n"))
+		}
+	}
+}

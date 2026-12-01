@@ -23,10 +23,16 @@ func integrationPacket(subjects, stat, summary string) string {
 // gateFailedAfterMerge turns a post-merge gate failure into one integration
 // task; if one already exists, the item needs you.
 func (r *runner) gateFailedAfterMerge(it Item, wt, base, summary string) {
+	ts, err := r.s.tasksErr(it)
+	if r.storeErr(it, "integration", err) {
+		return
+	}
 	n := 0
-	for _, t := range r.s.tasks(it) {
+	for _, t := range ts {
 		if isIntegrationTask(t) {
-			r.s.needsYou(it, fmt.Sprintf("gate still failing after integration task T%d", t.N))
+			if r.storeErr(it, "needs you", r.s.needsYouErr(it, fmt.Sprintf("gate still failing after integration task T%d", t.N))) {
+				return
+			}
 			r.log("%s needs you: gate still failing after integration task T%d\n%s", tag(it), t.N, summary)
 			return
 		}
@@ -39,13 +45,26 @@ func (r *runner) gateFailedAfterMerge(it Item, wt, base, summary string) {
 		stat, _ = gitRun(wt, "diff", "--stat=120", base+".."+integrationBranch)
 	}
 	body := integrationPacket(capLines(strings.TrimSpace(subjects), 15), capLines(strings.TrimSpace(stat), 15), summary)
-	r.s.exec("INSERT INTO tasks(item_id,n,title,covers,deps,updated) VALUES(?,?,?,?,?,?)",
+	_, err = r.s.execErr("INSERT INTO tasks(item_id,n,title,covers,deps,updated) VALUES(?,?,?,?,?,?)",
 		it.ID, n, integrationTitle, "", "", now())
-	r.s.putDoc("task", body, it.ID, n)
-	if len(parseRefs(body)) > 0 {
-		r.s.storeRefs(it.ID, n, body)
+	if err == nil {
+		err = r.s.putDocErr("task", body, it.ID, n)
 	}
-	r.s.event(it.ID, "task", fmt.Sprintf("integration task T%d added", n), n)
-	r.s.setStatus(r.reload(it), "building", "integration task added")
+	if err == nil && len(parseRefs(body)) > 0 {
+		err = r.s.storeRefsErr(it.ID, n, body)
+	}
+	if err == nil {
+		err = r.s.eventErr(it.ID, "task", fmt.Sprintf("integration task T%d added", n), n)
+	}
+	var re Item
+	if err == nil {
+		re, err = r.reload(it)
+	}
+	if err == nil {
+		err = r.s.setStatusErr(re, "building", "integration task added")
+	}
+	if r.storeErr(it, "integration", err) {
+		return
+	}
 	r.log("%s gate failed after merging factory: integration task T%d added\n%s", tag(it), n, summary)
 }

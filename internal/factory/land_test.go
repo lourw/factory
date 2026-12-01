@@ -75,7 +75,9 @@ func TestLandFactoryRefusesOnConflictNote(t *testing.T) {
 		t.Fatalf("commit on main: %s", out)
 	}
 	s := openStore(dir, true)
-	s.setFactoryConflict("factory conflicts with main: a.txt")
+	if err := s.setFactoryConflictErr("factory conflicts with main: a.txt"); err != nil {
+		t.Fatal(err)
+	}
 	before := git(dir, "rev-parse", "main")
 	err := landFactory(s, func(string, ...any) {})
 	if err == nil {
@@ -92,7 +94,9 @@ func TestLandFactoryRefusesOnConflictNote(t *testing.T) {
 func TestLandFactoryClearsStaleConflictNote(t *testing.T) {
 	dir := landRepo(t, true) // main is an ancestor of factory: the note no longer applies
 	s := openStore(dir, true)
-	s.setFactoryConflict("factory conflicts with main: a.txt")
+	if err := s.setFactoryConflictErr("factory conflicts with main: a.txt"); err != nil {
+		t.Fatal(err)
+	}
 	if err := landFactory(s, func(string, ...any) {}); err != nil {
 		t.Fatalf("landFactory: %v", err)
 	}

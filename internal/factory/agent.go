@@ -90,12 +90,18 @@ func (r *runner) agent(name string, it Item, label, briefArgs, dir string) (out 
 		"PATH="+r.exeDir+string(os.PathListSeparator)+os.Getenv("PATH"),
 		"GIT_EDITOR=true", "GIT_MERGE_AUTOEDIT=no",
 		"FACTORY_JOB="+label, "FACTORY_ITEM="+strconv.Itoa(it.ID), "FACTORY_BACKEND="+r.backend)
-	cmd.Env = append(cmd.Env, r.s.envFor(r.s.ctxFor(dir))...)
+	if env, err := r.s.envForErr(r.s.ctxFor(dir)); err != nil {
+		r.storeErr(it, "agent env", err) // run with no extra env
+	} else {
+		cmd.Env = append(cmd.Env, env...)
+	}
 	r.log("%s %s → %s", tag(it), label, name)
 	start := time.Now()
 	hasSession := strings.Contains(tmpl, "{session}")
 	if hasSession {
-		r.s.addAgentSession(sid, it.ID, label)
+		if err := r.s.addAgentSessionErr(sid, it.ID, label); err != nil {
+			r.log("%s %s: bookkeeping: %v", tag(it), label, err)
+		}
 	}
 	r.mu.Lock()
 	err = cmd.Start()
@@ -105,13 +111,23 @@ func (r *runner) agent(name string, it Item, label, briefArgs, dir string) (out 
 	r.mu.Unlock()
 	if err != nil {
 		if hasSession {
-			r.s.removeAgentSession(sid)
+			if derr := r.s.removeAgentSessionErr(sid); derr != nil {
+				r.log("%s %s: bookkeeping: %v", tag(it), label, derr)
+			}
 		}
 		r.log("%s %s: can't start agent: %v", tag(it), label, err)
 		return map[string]string{}, true
 	}
-	jid := r.s.addRunningJob(it.ID, label, name)
-	defer r.s.removeRunningJob(jid)
+	jid, err := r.s.addRunningJobErr(it.ID, label, name)
+	if err != nil {
+		r.log("%s %s: bookkeeping: %v", tag(it), label, err)
+	} else {
+		defer func() {
+			if err := r.s.removeRunningJobErr(jid); err != nil {
+				r.log("%s %s: bookkeeping: %v", tag(it), label, err)
+			}
+		}()
+	}
 	if hasSession {
 		defer r.deleteSession(sid)
 	}
@@ -137,7 +153,9 @@ func (r *runner) agent(name string, it Item, label, briefArgs, dir string) (out 
 	if claude {
 		model = claudeModel(r.s, name)
 	}
-	r.s.recordAgentRun(it.ID, label, name, model, secs, u, toolCounts(calls))
+	if err := r.s.recordAgentRunErr(it.ID, label, name, model, secs, u, toolCounts(calls)); err != nil {
+		r.log("%s %s: bookkeeping: %v", tag(it), label, err)
+	}
 	if werr != nil {
 		fmt.Fprintf(f, "\n[exit: %v]\n", werr)
 	}
@@ -180,11 +198,15 @@ func (r *runner) deleteSession(sid string) {
 	cmd.Env = append(os.Environ(), "PATH="+r.exeDir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	out, err := cmd.CombinedOutput()
 	if err == nil {
-		r.s.removeAgentSession(sid)
+		if rerr := r.s.removeAgentSessionErr(sid); rerr != nil {
+			r.log("session cleanup %s: %v", sid, rerr)
+		}
 		return
 	}
 	if ee, ok := err.(*exec.ExitError); ok && ee.ExitCode() == 1 && strings.Contains(strings.ToLower(string(out)), "not found") {
-		r.s.removeAgentSession(sid)
+		if rerr := r.s.removeAgentSessionErr(sid); rerr != nil {
+			r.log("session cleanup %s: %v", sid, rerr)
+		}
 		return
 	}
 	r.log("session cleanup %s: %v", sid, err)

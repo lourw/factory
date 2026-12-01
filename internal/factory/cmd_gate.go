@@ -49,23 +49,28 @@ func (s *Store) expand(tmpl string, c execCtx) string {
 	return strings.NewReplacer("{slot}", c.Slot, "{cache}", s.cacheDir(), "{worktree}", c.Worktree).Replace(tmpl)
 }
 
-// envFor is the environment added to setup, gate, test and agent processes.
-func (s *Store) envFor(c execCtx) []string {
+// envForErr is the environment added to setup, gate, test and agent processes.
+func (s *Store) envForErr(c execCtx) ([]string, error) {
 	os.MkdirAll(s.cacheDir(), 0o755)
 	env := []string{"FACTORY_SLOT=" + c.Slot, "FACTORY_CACHE=" + s.cacheDir(), "FACTORY_WORKTREE=" + c.Worktree}
 	var kv [][2]string // read everything first: one DB connection, and expand() queries too
 	rows, err := s.db.Query("SELECT name, cmd FROM gate WHERE name LIKE 'env:%' ORDER BY name")
-	check(err)
+	if err != nil {
+		return nil, err
+	}
 	for rows.Next() {
 		var name, val string
-		check(rows.Scan(&name, &val))
+		if err := rows.Scan(&name, &val); err != nil {
+			rows.Close()
+			return nil, err
+		}
 		kv = append(kv, [2]string{strings.TrimPrefix(name, "env:"), val})
 	}
 	rows.Close()
 	for _, e := range kv {
 		env = append(env, e[0]+"="+s.expand(e[1], c))
 	}
-	return env
+	return env, nil
 }
 
 func runCheck(root, name, cmd, logdir string, env []string) (bool, float64, string) {

@@ -159,7 +159,7 @@ func fids(ids []int) string {
 // startable reports whether every item it requires has merged.
 func (r *runner) startable(it Item) bool { return len(r.s.unmetRequires(it)) == 0 }
 
-func (r *runner) reload(it Item) Item { return r.s.item(strconv.Itoa(it.ID)) }
+func (r *runner) reload(it Item) (Item, error) { return r.s.itemErr(strconv.Itoa(it.ID)) }
 
 func (r *runner) dryRun() {
 	fmt.Printf("dry run: slots=%d\n", r.slots)
@@ -246,7 +246,11 @@ func (r *runner) retroCandidate() bool {
 	if ts == 0 {
 		return false
 	}
-	return len(r.s.mergedSince(ts)) >= n
+	ms, err := r.s.mergedSinceErr(ts)
+	if r.storeErr(Item{}, "merged since", err) {
+		return false
+	}
+	return len(ms) >= n
 }
 
 // readyWithoutPlanning readies a backlog item whose plan is already complete, so it needs no
@@ -260,26 +264,43 @@ func (r *runner) readyWithoutPlanning(it Item, dry bool) bool {
 		}
 		req, err := parseRequires(r.s, it.ID, it.Requires+","+strings.Join(strs, ","))
 		if err == nil {
-			r.s.exec("UPDATE items SET requires=?, updated=? WHERE id=?", req, now(), it.ID)
-			r.s.putDoc("spec", rest, it.ID, 0)
-			r.s.event(it.ID, "doc", "requires from spec: "+req, 0)
-			it = r.reload(it)
+			_, err = r.s.execErr("UPDATE items SET requires=?, updated=? WHERE id=?", req, now(), it.ID)
+			if err == nil {
+				err = r.s.putDocErr("spec", rest, it.ID, 0)
+			}
+			if err == nil {
+				err = r.s.eventErr(it.ID, "doc", "requires from spec: "+req, 0)
+			}
+			var re Item
+			if err == nil {
+				re, err = r.reload(it)
+			}
+			if r.storeErr(it, "ready", err) {
+				return false
+			}
+			it = re
 		}
 	}
 	if len(readyProblems(r.s, it)) > 0 || r.s.staleCount(it) > 0 {
 		return false
 	}
-	if len(missingPackets(r.s, it, r.s.tasks(it))) > 0 {
+	ts, err := r.s.tasksErr(it)
+	if r.storeErr(it, "ready", err) {
+		return false
+	}
+	if len(missingPackets(r.s, it, ts)) > 0 {
 		return false
 	}
 	if dry {
 		return true
 	}
-	r.s.setStatus(it, "ready", "readied without planning")
+	if r.storeErr(it, "ready", r.s.setStatusErr(it, "ready", "readied without planning")) {
+		return false
+	}
 	r.mu.Lock()
 	r.planned = append(r.planned, fid(it.ID)+" "+it.Title)
 	r.mu.Unlock()
-	r.log("%s ready without planning (%d tasks)", tag(it), len(r.s.tasks(it)))
+	r.log("%s ready without planning (%d tasks)", tag(it), len(ts))
 	return true
 }
 

@@ -1,0 +1,22 @@
+Status: done
+Gate: PASS (format, lint, test, build)
+## Changed
+- `internal/factory/runner.go`: deleted the exiting `reload`; `reloadErr` renamed to `reload` returning `(Item, error)` (jobs.go's 5 call sites renamed to match). `retroCandidate` uses `mergedSinceErr` (`storeErr(Item{}, "merged since", err)` → false). `readyWithoutPlanning` uses `execErr`/`putDocErr`/`eventErr`/`tasksErr`/`setStatusErr`/`reload` with `r.storeErr(it, "ready", err)` → false; `tasksErr` is called once and the slice reused for both `missingPackets` and the task count in the final log.
+- `internal/factory/scheduler.go`: `startFeature` — `check(os.MkdirAll(...))` → `if err := ...; r.storeErr(it, "slots dir", err) { return false }`; reload site takes `(Item, error)` with `storeErr(it, "reload", err)`.
+- `internal/factory/decision.go`: `apply` — both reload sites (`d.judging`, `d.block` note branch) propagate the error via `return nil, err`; the scheduler.go caller already logs it with `storeErr(it, "apply", err)`.
+- `internal/factory/merge.go`: `setFactoryConflict` → `setFactoryConflictErr(note) error` on `execErr`/`setMetaErr`, no cmd_must wrapper. `syncFactory`: `mainBranchErr` + all three note writes through `r.storeErr(it, "conflict note", err)` → false. `giveUpRebase`: `rebaseGaveUp` set first, then `mainBranchErr` + note write through `r.storeErr(Item{}, "give up rebase", err)`. `mergeJob`: four park-like `needsYouErr` sites, `execErr` (merged_sha, slot=0) and `setStatusErr` after `reload`, each via `storeErr` and return. `stageHistory`: reload with `storeErr`. `mergeMessage`: `tasksErr` — on error an empty task list, subject still works.
+- `internal/factory/integration.go`: `gateFailedAfterMerge` fully Err-chained (`tasksErr`, `needsYouErr`, `execErr`, `putDocErr`, `storeRefsErr`, `eventErr`, `reload`, `setStatusErr`) with `storeErr(it, "integration"/"needs you", err)` → return; signature unchanged.
+- `internal/factory/agent.go`: `envForErr` error → `storeErr(it, "agent env", err)` and the run proceeds with no extra env; `addAgentSessionErr`/`addRunningJobErr`/`recordAgentRunErr`/`removeAgentSessionErr`/`removeRunningJobErr` failures are log-only (`tag(it) label: bookkeeping: %v`) and the run carries on; `removeRunningJobErr` is skipped when the add failed (its defer is only registered on success, LIFO order vs deleteSession preserved). `deleteSession` logs `removeAgentSessionErr` in its existing `session cleanup` style and never returns it.
+- `internal/factory/cmd_gate.go`: `envFor` → `envForErr(c execCtx) ([]string, error)` returning the Query/Scan errors (rows closed on the Scan path); `os.MkdirAll` line kept as-is. Its own call sites now resolve to the cmd_must wrapper.
+- `internal/factory/cmd_must.go`: added the exiting `envFor` wrapper.
+- `internal/factory/git.go`: `landFactory` clears a stale note via `setFactoryConflictErr`, returning the error but continuing on success.
+- Tests: `land_test.go` (2 sites) and `run_summary_test.go` (1 site) call `setFactoryConflictErr` with `t.Fatal` on error; `groom_test.go` reload sites use `it, _ = r.reload(it)` (the nested one split onto its own line).
+## Tests
+- `TestRunnerFilesDoNotExit` in `exit_test.go`: guard — `exitingCalls` over runner.go, scheduler.go, agent.go, jobs.go, merge.go, recover.go, integration.go finds nothing.
+- `TestAgentSurvivesClosedDB` in `factory_test.go`: with `s.db.Close()`, `r.agent(...)` still runs the command and returns `alive` true and `out["STATUS"] == "done"`; bookkeeping failures only logged.
+- Both failed before the change (guard listed the exiting calls; the agent test panicked with dieError). Whole package after: PASS via `factory test internal/factory/factory_test.go`; full gate PASS first attempt.
+## Follow-ups
+- `factory test internal/factory` (directory form) still hits the known test_focused quirk (`./internal [setup failed]`); used the file form, as items 049/056/059/070 history recorded.
+- mergeJob now returns before `removeWorktree`/`branch -D` if the merged_sha or slot update fails; the next scheduler pass retries mergeJob (MergedSha-gated), so the slot is reclaimed then — packet dictates "return", noting the behavioral detail.
+- giveUpRebase sets `rebaseGaveUp` before attempting the meta write (packet: "set it before returning"), so a store failure also stops further rebase attempts this run.
+- storeErr labels ("agent env", "integration", "reload", "conflict note", "merged since", "slots dir", "give up rebase") were my choice; the packet only fixed "merge" and "ready".

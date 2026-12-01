@@ -10,10 +10,15 @@ import (
 // conflict it aborts, records a needs-you note, and merging into factory continues.
 // it may be the zero Item (start of run).
 func (r *runner) syncFactory(it Item) bool {
-	mb := mainBranch(r.s)
+	mb, err := mainBranchErr(r.s)
+	if r.storeErr(it, "main branch", err) {
+		return false
+	}
 	fw := r.factoryWT
 	if isAncestor(fw, mb, integrationBranch) {
-		r.s.setFactoryConflict("")
+		if r.storeErr(it, "conflict note", r.s.setFactoryConflictErr("")) {
+			return false
+		}
 		return true
 	}
 	if r.rebaseGaveUp.Load() {
@@ -26,7 +31,9 @@ func (r *runner) syncFactory(it Item) bool {
 	out, ok := gitRun(fw, "rebase", "-q", mb)
 	if ok {
 		r.log("factory: rebased onto %s", mb)
-		r.s.setFactoryConflict("")
+		if r.storeErr(it, "conflict note", r.s.setFactoryConflictErr("")) {
+			return false
+		}
 		return true
 	}
 	if !rebaseInProgress(fw) {
@@ -47,7 +54,9 @@ func (r *runner) syncFactory(it Item) bool {
 		return true
 	}
 	r.log("factory: rebase conflicts resolved")
-	r.s.setFactoryConflict("")
+	if r.storeErr(it, "conflict note", r.s.setFactoryConflictErr("")) {
+		return false
+	}
 	return true
 }
 
@@ -55,21 +64,27 @@ const factoryConflictKey = "factory_conflict"
 
 func (s *Store) factoryConflict() string { return s.meta(factoryConflictKey) }
 
-func (s *Store) setFactoryConflict(note string) {
+func (s *Store) setFactoryConflictErr(note string) error {
 	if note == "" {
-		s.exec("DELETE FROM meta WHERE key=?", factoryConflictKey)
-		return
+		_, err := s.execErr("DELETE FROM meta WHERE key=?", factoryConflictKey)
+		return err
 	}
-	s.setMeta(factoryConflictKey, note)
+	return s.setMetaErr(factoryConflictKey, note)
 }
 
 // giveUpRebase aborts an in-progress rebase, records a needs-you note in meta and
 // stops further rebase attempts this run; merging into factory continues.
 func (r *runner) giveUpRebase(fw string, files []string) {
 	gitRun(fw, "rebase", "--abort")
-	note := "factory conflicts with " + mainBranch(r.s) + ": " + orDash(strings.Join(files, ", "))
-	r.s.setFactoryConflict(note)
 	r.rebaseGaveUp.Store(true)
+	mb, err := mainBranchErr(r.s)
+	if r.storeErr(Item{}, "give up rebase", err) {
+		return
+	}
+	note := "factory conflicts with " + mb + ": " + orDash(strings.Join(files, ", "))
+	if r.storeErr(Item{}, "give up rebase", r.s.setFactoryConflictErr(note)) {
+		return
+	}
 	r.log("needs you: %s; merging into factory continues, land waits", note)
 }
 
@@ -96,7 +111,9 @@ func (r *runner) mergeJob(it Item) {
 			if !ok {
 				if len(conflictedFiles(wt)) == 0 {
 					gitRun(wt, "merge", "--abort")
-					r.s.needsYou(it, "merging factory failed: "+firstLine(out))
+					if r.storeErr(it, "needs you", r.s.needsYouErr(it, "merging factory failed: "+firstLine(out))) {
+						return
+					}
 					r.log("%s needs you: merging factory failed", tag(it))
 					return
 				}
@@ -107,7 +124,9 @@ func (r *runner) mergeJob(it Item) {
 				}
 				if mergeInProgress(wt) || len(conflictedFiles(wt)) > 0 {
 					gitRun(wt, "merge", "--abort")
-					r.s.needsYou(it, "merge conflict with factory unresolved: "+orDash(res["REASON"]))
+					if r.storeErr(it, "needs you", r.s.needsYouErr(it, "merge conflict with factory unresolved: "+orDash(res["REASON"]))) {
+						return
+					}
 					r.log("%s needs you: merge conflict unresolved", tag(it))
 					return
 				}
@@ -126,7 +145,9 @@ func (r *runner) mergeJob(it Item) {
 		}
 		if out, ok := gitRun(fw, "merge", "--squash", branchName(it)); !ok {
 			gitRun(fw, "reset", "-q", "--hard")
-			r.s.needsYou(it, "squash merge failed: "+firstLine(out))
+			if r.storeErr(it, "needs you", r.s.needsYouErr(it, "squash merge failed: "+firstLine(out))) {
+				return
+			}
 			r.log("%s needs you: squash merge failed", tag(it))
 			return
 		}
@@ -135,18 +156,29 @@ func (r *runner) mergeJob(it Item) {
 		if _, clean := gitRun(fw, "diff", "--cached", "--quiet"); !clean {
 			if out, ok := gitRun(fw, "commit", "-q", "--no-verify", "-m", subject, "-m", body); !ok {
 				gitRun(fw, "reset", "-q", "--hard")
-				r.s.needsYou(it, "squash commit failed: "+firstLine(out))
+				r.storeErr(it, "needs you", r.s.needsYouErr(it, "squash commit failed: "+firstLine(out)))
 				return
 			}
 		}
 		sha, _ := gitRun(fw, "rev-parse", "HEAD")
-		r.s.exec("UPDATE items SET merged_sha=? WHERE id=?", sha, it.ID)
+		_, err := r.s.execErr("UPDATE items SET merged_sha=? WHERE id=?", sha, it.ID)
+		if r.storeErr(it, "merge", err) {
+			return
+		}
 		r.log("%s squashed into factory: %s %s", tag(it), sha[:8], subject)
 	}
 	removeWorktree(r.root, wt)
 	gitRun(r.root, "branch", "-D", branchName(it))
-	r.s.exec("UPDATE items SET slot=0 WHERE id=?", it.ID)
-	r.s.setStatus(r.reload(it), "merged", "")
+	if _, err := r.s.execErr("UPDATE items SET slot=0 WHERE id=?", it.ID); r.storeErr(it, "merge", err) {
+		return
+	}
+	merged, err := r.reload(it)
+	if r.storeErr(it, "merge", err) {
+		return
+	}
+	if r.storeErr(it, "merge", r.s.setStatusErr(merged, "merged", "")) {
+		return
+	}
 	r.mu.Lock()
 	_, cost, mins := itemUsage(r.s, it.ID, now())
 	r.merged = append(r.merged, fmt.Sprintf("%s %s: %s | %.0fm $%.2f", fid(it.ID), kindScope(it), it.Title, mins, cost))
@@ -157,9 +189,12 @@ func (r *runner) mergeJob(it Item) {
 // into the integration worktree fw and stages them for the squash commit.
 // Failures only warn: the merge still commits the code.
 func (r *runner) stageHistory(it Item, fw string) {
-	h := r.reload(it)
+	h, err := r.reload(it)
+	if r.storeErr(it, "merge", err) {
+		return
+	}
 	h.Status = "merged"
-	err := historyWriteItem(r.s, h, fw)
+	err = historyWriteItem(r.s, h, fw)
 	if err == nil {
 		err = historyWriteProject(r.s, fw)
 	}
@@ -189,7 +224,11 @@ func (r *runner) mergeMessage(it Item) (string, string) {
 	body := strings.TrimSpace(r.s.getDoc("merge-msg", it.ID, 0))
 	if body == "" {
 		var lines []string
-		for _, t := range r.s.tasks(it) {
+		ts, err := r.s.tasksErr(it) // on error the empty task list still leaves a working subject
+		if err != nil {
+			r.storeErr(it, "merge", err)
+		}
+		for _, t := range ts {
 			lines = append(lines, fmt.Sprintf("- T%d %s", t.N, t.Title))
 		}
 		body = strings.Join(lines, "\n")
