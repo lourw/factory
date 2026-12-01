@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 
+	"factory/internal/store"
+
 	_ "modernc.org/sqlite"
 )
 
@@ -58,21 +60,12 @@ var (
 	taskRe = regexp.MustCompile(`^[Tt]?(\d+)$`)
 )
 
-type Item struct {
-	ID, Priority, Slot                                            int
-	Slug, Title, Kind, Status, Base, Scope, ParkReason, MergedSha string
-	Requires                                                      string // comma-separated item ids, e.g. "4,6"
-	Created, Updated                                              float64
-	Rescopes                                                      int
-}
+type Item = store.Item
 
-type Task struct {
-	ItemID, N, Fixes                       int
-	Title, Covers, Deps, Status, Sha, Note string
-	Updated                                float64
-}
+type Task = store.Task
 
 type Store struct {
+	*store.Store
 	db   *sql.DB
 	root string
 }
@@ -101,24 +94,11 @@ func contains(xs []string, x string) bool {
 func dbPath(root string) string { return filepath.Join(root, ".factory", "factory.db") }
 
 func openStoreErr(root string, create bool) (*Store, error) {
-	p := dbPath(root)
-	if _, err := os.Stat(p); err != nil && !create {
-		return nil, fmt.Errorf("no factory db in %s (run `factory init`)", root)
-	}
-	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-		return nil, err
-	}
-	db, err := sql.Open("sqlite", p+"?_pragma=busy_timeout(15000)&_pragma=journal_mode(WAL)")
+	st, err := store.Open(root, create)
 	if err != nil {
 		return nil, err
 	}
-	db.SetMaxOpenConns(1)
-	st := &Store{db, root}
-	if err := st.migrate(); err != nil {
-		db.Close()
-		return nil, err
-	}
-	return st, nil
+	return &Store{Store: st, db: st.DB(), root: root}, nil
 }
 
 // migration is one schema step. PRAGMA user_version counts the steps applied.
@@ -284,13 +264,10 @@ func (s *Store) meta(key string) string {
 	return v
 }
 
-func (s *Store) setMetaErr(key, val string) error {
-	_, err := s.execErr("INSERT INTO meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", key, val)
-	return err
-}
+func (s *Store) setMetaErr(key, val string) error { return s.Store.SetMeta(key, val) }
 
 func (s *Store) execErr(q string, args ...any) (sql.Result, error) {
-	return s.db.Exec(q, args...)
+	return s.Store.Exec(q, args...)
 }
 
 // ---------------------------------------------------------------- items
@@ -358,34 +335,10 @@ func (s *Store) unmetRequires(it Item) []int {
 	return unmet
 }
 
-func (s *Store) itemErr(ref string) (Item, error) {
-	ref = strings.TrimSpace(ref)
-	if n, err := strconv.Atoi(ref); err == nil {
-		if it, err := scanItem(s.db.QueryRow("SELECT "+itemCols+" FROM items WHERE id=?", n)); err == nil {
-			return it, nil
-		}
-	}
-	if it, err := scanItem(s.db.QueryRow("SELECT "+itemCols+" FROM items WHERE slug=?", ref)); err == nil {
-		return it, nil
-	}
-	return Item{}, fmt.Errorf("no item '%s'", ref)
-}
+func (s *Store) itemErr(ref string) (Item, error) { return s.Store.Item(ref) }
 
 func (s *Store) itemsErr(where string, args ...any) ([]Item, error) {
-	rows, err := s.db.Query("SELECT "+itemCols+" FROM items "+where, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []Item
-	for rows.Next() {
-		it, err := scanItem(rows)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, it)
-	}
-	return out, rows.Err()
+	return s.Store.Items(where, args...)
 }
 
 func inClause(xs []string) (string, []any) {
@@ -397,13 +350,11 @@ func inClause(xs []string) (string, []any) {
 }
 
 func (s *Store) itemsWithStatusErr(sts []string) ([]Item, error) {
-	in, args := inClause(sts)
-	return s.itemsErr("WHERE status IN "+in+" ORDER BY priority, id", args...)
+	return s.Store.ItemsWithStatus(sts)
 }
 
 func (s *Store) eventErr(itemID int, kind, msg string, n int) error {
-	_, err := s.execErr("INSERT INTO events(ts,item_id,task_n,kind,msg) VALUES(?,?,?,?,?)", now(), itemID, n, kind, msg)
-	return err
+	return s.Store.Event(itemID, kind, msg, n)
 }
 
 // lastEvent returns the newest message of kind for an item and how many such events exist.
@@ -500,20 +451,7 @@ func (s *Store) clearRunningJobsErr() error {
 }
 
 func (s *Store) setStatusErr(it Item, status, why string) error {
-	if !contains(statuses, status) {
-		return fmt.Errorf("bad status '%s' (one of: %s)", status, strings.Join(statuses, ", "))
-	}
-	if it.Status == status {
-		return nil
-	}
-	if _, err := s.execErr("UPDATE items SET status=?, updated=? WHERE id=?", status, now(), it.ID); err != nil {
-		return err
-	}
-	msg := status
-	if why != "" {
-		msg += " (" + why + ")"
-	}
-	return s.eventErr(it.ID, "status", msg, 0)
+	return s.Store.SetStatus(it, status, why)
 }
 
 func branchName(it Item) string { return fmt.Sprintf("factory-wip/%s-%s", fid(it.ID), it.Slug) }
@@ -555,34 +493,9 @@ func taskNErr(ref string) (int, error) {
 	return n, nil
 }
 
-func (s *Store) taskErr(it Item, ref string) (Task, error) {
-	n, err := taskNErr(ref)
-	if err != nil {
-		return Task{}, err
-	}
-	t, err := scanTask(s.db.QueryRow("SELECT "+taskCols+" FROM tasks WHERE item_id=? AND n=?", it.ID, n))
-	if err != nil {
-		return Task{}, fmt.Errorf("no task T%d in %s", n, fid(it.ID))
-	}
-	return t, nil
-}
+func (s *Store) taskErr(it Item, ref string) (Task, error) { return s.Store.Task(it, ref) }
 
-func (s *Store) tasksErr(it Item) ([]Task, error) {
-	rows, err := s.db.Query("SELECT "+taskCols+" FROM tasks WHERE item_id=? ORDER BY n", it.ID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []Task
-	for rows.Next() {
-		t, err := scanTask(rows)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, t)
-	}
-	return out, rows.Err()
-}
+func (s *Store) tasksErr(it Item) ([]Task, error) { return s.Store.Tasks(it) }
 
 func progress(ts []Task) string {
 	if len(ts) == 0 {
@@ -697,10 +610,7 @@ func (s *Store) mergedSinceErr(ts float64) ([]Item, error) {
 }
 
 func (s *Store) putDocErr(kind, body string, itemID, n int) error {
-	_, err := s.execErr(`INSERT INTO docs(item_id,task_n,kind,body,updated) VALUES(?,?,?,?,?)
-	        ON CONFLICT(item_id,task_n,kind) DO UPDATE SET body=excluded.body, updated=excluded.updated`,
-		itemID, n, kind, body, now())
-	return err
+	return s.Store.PutDoc(kind, body, itemID, n)
 }
 
 type AC struct{ ID, Text string }

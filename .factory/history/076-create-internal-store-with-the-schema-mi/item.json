@@ -1,0 +1,318 @@
+{
+  "version": 1,
+  "id": 76,
+  "slug": "create-internal-store-with-the-schema-mi",
+  "title": "Create internal/store with the schema, migrations and item, task and doc methods",
+  "kind": "refactor",
+  "scope": "store",
+  "priority": 3,
+  "status": "merged",
+  "park_reason": "",
+  "base": "519ba34a1500c8fe7edb68ade65b63d1df36d5a9",
+  "created": 1796016711.6776528,
+  "updated": 1796145367.275064,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "internal/store: create package with Open, migrate, schema, Item/Task types, Item/Items/ItemsWithStatus, Event, Meta, SetMeta, Exec + store_test.go",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "ecb4520bfe4ff1ae6e231f6957071a3134c55cdd",
+      "note": "New internal/store package (store.go + store_test.go) with schema, migrations, Item/Task types and exported Exec/Meta/SetMeta/Item/Items/ItemsWithStatus/Event; test passes, gate PASS (format, lint, test, build).",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "factory.Store embeds *store.Store: type aliases Item/Task, openStoreErr delegates to store.Open",
+      "covers": "AC2",
+      "deps": "T1,T4",
+      "status": "verified",
+      "sha": "716b54f507b9e15c2f944281ae9704106fb88619",
+      "note": "internal/factory/store.go embeds *store.Store with Item/Task aliases and openStoreErr delegating to store.Open; gate PASS (format, lint, test, build), no tests touched.",
+      "fixes": 0
+    },
+    {
+      "n": 3,
+      "title": "Add TestStorePackageLayering (go/parser over internal/store: no gitx, tui or os/exec imports, no os.Exit calls) in internal/store/layering_test.go",
+      "covers": "AC3",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "91f22823ed78a83bdd64ffd69b4b984dedce9d37",
+      "note": "TestStorePackageLayering added; import + os.Exit checks proven to fire via scratch files; focused test and full gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 4,
+      "title": "internal/store: add Task, Tasks, SetStatus, GetDoc, PutDoc methods with task/status/doc tests",
+      "covers": "AC1",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "f6a9916baee8d04a2f524ece3a37bd507f7e9233",
+      "note": "Task/Tasks/SetStatus/GetDoc/PutDoc added with byte-identical SQL/errors; new test + full gate pass.",
+      "fixes": 0
+    },
+    {
+      "n": 5,
+      "title": "factory: delegate itemErr, itemsErr, itemsWithStatusErr, eventErr, execErr and setMetaErr to the embedded store",
+      "covers": "AC2",
+      "deps": "T2",
+      "status": "verified",
+      "sha": "22ffff3c227898e7ab64522ac96a6c8cafb0f0e3",
+      "note": "Six Err methods delegate to embedded store (1 file, +6/−35); gofmt forced multi-line form for the four long signatures; gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 6,
+      "title": "factory: delegate setStatusErr, taskErr, tasksErr and putDocErr to the embedded store",
+      "covers": "AC2",
+      "deps": "T2,T4",
+      "status": "verified",
+      "sha": "c3649288d9c1674f248648477f758d894b065c4f",
+      "note": "setStatusErr/taskErr/tasksErr/putDocErr delegate to embedded store; bodies verified identical first; gate PASS first try.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 14,
+    "cost_usd": 0,
+    "secs": 4647.4112043469995,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796016711.679192,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796016711.6849415,
+      "kind": "doc",
+      "msg": "imported plan (3 tasks)"
+    },
+    {
+      "ts": 1796016711.70691,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796140718.3642309,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796141236.7447987,
+      "task": 4,
+      "kind": "task",
+      "msg": "added: internal/store: add Task, Tasks, SetStatus, GetDoc, PutDoc methods with task/status/doc tests"
+    },
+    {
+      "ts": 1796141239.7112863,
+      "task": 5,
+      "kind": "task",
+      "msg": "added: factory: delegate itemErr, itemsErr, itemsWithStatusErr, eventErr, execErr and setMetaErr to the embedded store"
+    },
+    {
+      "ts": 1796141243.4654648,
+      "task": 6,
+      "kind": "task",
+      "msg": "added: factory: delegate setStatusErr, taskErr, tasksErr and putDocErr to the embedded store"
+    },
+    {
+      "ts": 1796141550.1512837,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796141585.8999934,
+      "task": 4,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796141610.0609188,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796141634.9941242,
+      "task": 5,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796141656.801006,
+      "task": 6,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796141676.7067194,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796142218.368656,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796142223.7993739,
+      "task": 1,
+      "kind": "commit",
+      "msg": "ecb4520b 2 files changed, 392 insertions(+)"
+    },
+    {
+      "ts": 1796142488.5108626,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796142495.7329483,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796142606.16568,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796142610.1102238,
+      "task": 3,
+      "kind": "commit",
+      "msg": "91f22823 1 file changed, 62 insertions(+)"
+    },
+    {
+      "ts": 1796142678.587741,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796142681.3360455,
+      "task": 3,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796142861.7402258,
+      "task": 4,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796142866.5115142,
+      "task": 4,
+      "kind": "commit",
+      "msg": "f6a9916b 2 files changed, 175 insertions(+)"
+    },
+    {
+      "ts": 1796143025.7224185,
+      "task": 4,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796143028.6905844,
+      "task": 4,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796143250.078658,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796143254.405495,
+      "task": 2,
+      "kind": "commit",
+      "msg": "716b54f5 1 file changed, 7 insertions(+), 27 deletions(-)"
+    },
+    {
+      "ts": 1796143707.3018446,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796143712.356334,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796144770.643175,
+      "task": 5,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796144777.1341846,
+      "task": 5,
+      "kind": "commit",
+      "msg": "22ffff3c 1 file changed, 6 insertions(+), 35 deletions(-)"
+    },
+    {
+      "ts": 1796144907.7771533,
+      "task": 5,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796144910.4207253,
+      "task": 5,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796145010.454878,
+      "task": 6,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796145013.807138,
+      "task": 6,
+      "kind": "commit",
+      "msg": "c3649288 1 file changed, 4 insertions(+), 45 deletions(-)"
+    },
+    {
+      "ts": 1796145264.8903253,
+      "task": 6,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796145267.9967155,
+      "task": 6,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796145267.9991148,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796145361.8265605,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796145367.2761803,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}
