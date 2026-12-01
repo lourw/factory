@@ -44,24 +44,13 @@ func historyWriteProject(s *Store, dir string) error {
 			}
 		}
 	}
-	rows, err := s.db.Query("SELECT name, cmd, ord, known_failing FROM gate ORDER BY ord, name")
+	grs, err := s.Store.GateRowsFull()
 	if err != nil {
 		return err
 	}
 	gates := []historyGate{}
-	for rows.Next() {
-		var g historyGate
-		var kf int
-		if err := rows.Scan(&g.Name, &g.Cmd, &g.Ord, &kf); err != nil {
-			rows.Close()
-			return err
-		}
-		g.KnownFailing = kf != 0
-		gates = append(gates, g)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return err
+	for _, g := range grs {
+		gates = append(gates, historyGate{Name: g.Name, Cmd: g.Cmd, Ord: g.Ord, KnownFailing: g.KnownFailing})
 	}
 	cfg := map[string]string{}
 	for _, k := range historyConfigKeys() {
@@ -99,8 +88,8 @@ func historyImportProject(s *Store, root string) (changed []string, err error) {
 		}
 		changed = append(changed, kind)
 	}
-	var n int
-	if err := s.db.QueryRow("SELECT count(*) FROM gate").Scan(&n); err != nil {
+	n, err := s.Store.GateCount()
+	if err != nil {
 		return changed, err
 	}
 	if b, err := os.ReadFile(filepath.Join(d, "gate.json")); err == nil && n == 0 {

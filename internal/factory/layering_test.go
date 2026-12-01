@@ -20,6 +20,29 @@ func TestFactoryGitHelpersDelegate(t *testing.T) {
 	}
 }
 
+// TestOnlyStoreGoTouchesDB guards the layering: only store.go may reach for the
+// database handle; every other file goes through internal/store methods.
+// Test files are exempt: fixtures may poke the DB directly.
+func TestOnlyStoreGoTouchesDB(t *testing.T) {
+	des, err := os.ReadDir(".")
+	if err != nil {
+		t.Fatalf("read dir: %v", err)
+	}
+	for _, de := range des {
+		f := de.Name()
+		if !strings.HasSuffix(f, ".go") || f == "store.go" || strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatalf("read %s: %v", f, err)
+		}
+		if strings.Contains(string(b), "s.db") {
+			t.Errorf("%s references s.db; only store.go may touch the DB directly", f)
+		}
+	}
+}
+
 // TestStoreGoHasNoGitOrUI guards the layering: store.go only writes rows. Git calls
 // live in git.go, UI copy in ui.go.
 func TestStoreGoHasNoGitOrUI(t *testing.T) {

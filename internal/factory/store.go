@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -287,52 +286,12 @@ func scanItem(r scanner) (Item, error) {
 // parseRequires validates a list of required item ids ("4, 006" or "4 6"; "-" or "" clears)
 // and returns them sorted, deduped and comma-joined. Unknown ids and selfID are rejected.
 func parseRequires(s *Store, selfID int, v string) (string, error) {
-	v = strings.TrimSpace(v)
-	if v == "" || v == "-" {
-		return "", nil
-	}
-	seen := map[int]bool{}
-	var ids []int
-	for _, f := range strings.FieldsFunc(v, func(r rune) bool { return r == ',' || r == ' ' || r == '\t' }) {
-		n, err := strconv.Atoi(f)
-		if err != nil {
-			return "", fmt.Errorf("bad required item id %q", f)
-		}
-		if n == selfID {
-			return "", fmt.Errorf("item %d cannot require itself", n)
-		}
-		var one int
-		if s.db.QueryRow("SELECT 1 FROM items WHERE id=?", n).Scan(&one) != nil {
-			return "", fmt.Errorf("no item %d", n)
-		}
-		if !seen[n] {
-			seen[n] = true
-			ids = append(ids, n)
-		}
-	}
-	sort.Ints(ids)
-	out := make([]string, len(ids))
-	for i, n := range ids {
-		out[i] = strconv.Itoa(n)
-	}
-	return strings.Join(out, ","), nil
+	return s.Store.ParseRequires(selfID, v)
 }
 
 // unmetRequires returns the ids in it.Requires whose item is not merged, ascending.
 func (s *Store) unmetRequires(it Item) []int {
-	var unmet []int
-	for _, f := range strings.Split(it.Requires, ",") {
-		n, err := strconv.Atoi(strings.TrimSpace(f))
-		if err != nil {
-			continue
-		}
-		var st string
-		if s.db.QueryRow("SELECT status FROM items WHERE id=?", n).Scan(&st) != nil || st != "merged" {
-			unmet = append(unmet, n)
-		}
-	}
-	sort.Ints(unmet)
-	return unmet
+	return s.Store.UnmetRequires(it)
 }
 
 func (s *Store) itemErr(ref string) (Item, error) { return s.Store.Item(ref) }
@@ -367,87 +326,47 @@ func (s *Store) lastEvent(itemID int, kind string) (msg string, n int) {
 // recordAgentRun stores the duration, cost and token usage of one agent job.
 // tools is a count summary like "Bash:9 Read:5".
 func (s *Store) recordAgentRunErr(itemID int, label, agent, model string, secs float64, u agentUsage, tools string) error {
-	_, err := s.execErr(`INSERT INTO agent_runs(ts,item_id,label,agent,model,secs,cost_usd,input_tokens,output_tokens,
-  cache_read,cache_creation,turns,tools) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-		now(), itemID, label, agent, model, secs, u.Cost, u.In, u.Out, u.CacheRead, u.CacheCreate, u.Turns, tools)
-	return err
+	return s.Store.RecordAgentRun(itemID, label, agent, model, secs, store.AgentUsage{
+		Cost: u.Cost, In: u.In, Out: u.Out, CacheRead: u.CacheRead, CacheCreate: u.CacheCreate, Turns: u.Turns,
+	}, tools)
 }
 
 // addAgentSession records a live agent session so an interrupted run's leftovers can be deleted later.
 func (s *Store) addAgentSessionErr(id string, itemID int, label string) error {
-	_, err := s.execErr("INSERT OR REPLACE INTO agent_sessions(id,item_id,label,ts) VALUES(?,?,?,?)", id, itemID, label, now())
-	return err
+	return s.Store.AddAgentSession(id, itemID, label)
 }
 
 // removeAgentSession forgets a session once it has been deleted.
 func (s *Store) removeAgentSessionErr(id string) error {
-	_, err := s.execErr("DELETE FROM agent_sessions WHERE id=?", id)
-	return err
+	return s.Store.RemoveAgentSession(id)
 }
 
 // agentSessions lists the recorded session ids, oldest first.
 func (s *Store) agentSessionsErr() ([]string, error) {
-	rows, err := s.db.Query("SELECT id FROM agent_sessions ORDER BY ts, id")
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var ids []string
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	return ids, rows.Err()
+	return s.Store.AgentSessions()
 }
 
 // runningJob is one agent job currently running under factory run.
-type runningJob struct {
-	ItemID       int
-	Label, Agent string
-	Started      float64
-}
+type runningJob = store.RunningJob
 
 // addRunningJob records a started agent job and returns its row id.
 func (s *Store) addRunningJobErr(itemID int, label, agent string) (int64, error) {
-	res, err := s.db.Exec("INSERT INTO running_jobs(item_id,label,agent,started) VALUES(?,?,?,?)",
-		itemID, label, agent, now())
-	if err != nil {
-		return 0, err
-	}
-	return res.LastInsertId()
+	return s.Store.AddRunningJob(itemID, label, agent)
 }
 
 // removeRunningJob forgets a job once its process has ended.
 func (s *Store) removeRunningJobErr(id int64) error {
-	_, err := s.execErr("DELETE FROM running_jobs WHERE id=?", id)
-	return err
+	return s.Store.RemoveRunningJob(id)
 }
 
 // runningJobs lists the running jobs ordered by item id, then start time.
 func (s *Store) runningJobsErr() ([]runningJob, error) {
-	rows, err := s.db.Query("SELECT item_id,label,agent,started FROM running_jobs ORDER BY item_id, started")
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var jobs []runningJob
-	for rows.Next() {
-		var j runningJob
-		if err := rows.Scan(&j.ItemID, &j.Label, &j.Agent, &j.Started); err != nil {
-			return nil, err
-		}
-		jobs = append(jobs, j)
-	}
-	return jobs, rows.Err()
+	return s.Store.RunningJobs()
 }
 
 // clearRunningJobs removes every recorded job (leftovers from a dead run).
 func (s *Store) clearRunningJobsErr() error {
-	_, err := s.execErr("DELETE FROM running_jobs")
-	return err
+	return s.Store.ClearRunningJobs()
 }
 
 func (s *Store) setStatusErr(it Item, status, why string) error {
@@ -475,14 +394,6 @@ func waitingNote(s *Store, it Item) string {
 }
 
 // ---------------------------------------------------------------- tasks
-
-const taskCols = "item_id,n,title,covers,deps,status,COALESCE(sha,''),fixes,COALESCE(note,''),COALESCE(updated,0)"
-
-func scanTask(r scanner) (Task, error) {
-	var t Task
-	err := r.Scan(&t.ItemID, &t.N, &t.Title, &t.Covers, &t.Deps, &t.Status, &t.Sha, &t.Fixes, &t.Note, &t.Updated)
-	return t, err
-}
 
 func taskNErr(ref string) (int, error) {
 	m := taskRe.FindStringSubmatch(strings.TrimSpace(ref))

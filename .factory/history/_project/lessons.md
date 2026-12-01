@@ -1,3 +1,4 @@
 - Plain stdout of every command is parsed by agents, the skill and test/e2e/*.sh: keep non-TTY output byte-for-byte unless the task says otherwise.
 - Keep dependencies minimal: stdlib first; golang.org/x/sys is acceptable (already in go.sum).
 - `gofmt -l .` must be empty: the gate fails on unformatted files.
+- When moving SQL into internal/store methods, copy the query byte-for-byte (aggregates, ordering included); refactor semantics only in a separate task.

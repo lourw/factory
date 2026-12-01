@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"factory/internal/store"
 )
 
 // resolveDoc maps (kind, item, task) to DB keys, validating which args each kind needs.
@@ -135,7 +137,7 @@ func cmdWrite(a Args) {
 		if contains([]string{"merging", "merged", "dropped"}, it.Status) {
 			die("item %s is %s: add a new item for further changes (factory add <title>)", fid(it.ID), it.Status)
 		}
-		t, _ = scanTask(s.db.QueryRow("SELECT "+taskCols+" FROM tasks WHERE item_id=? AND n=?", itemID, n))
+		t, _ = s.Store.TaskAt(itemID, n)
 	}
 	if a.Bools["append"] {
 		if old := s.getDoc(kind, itemID, n); old != "" {
@@ -224,24 +226,12 @@ func cmdTemplate(a Args) {
 
 // ---------------------------------------------------------------- briefs
 
-type gateRow struct {
-	Name, Cmd    string
-	KnownFailing bool
-}
+type gateRow = store.GateRow
 
 func (s *Store) gateRows() []gateRow {
-	rows, err := s.db.Query("SELECT name, cmd, known_failing FROM gate ORDER BY ord, name")
+	rows, err := s.GateRows()
 	check(err)
-	defer rows.Close()
-	var out []gateRow
-	for rows.Next() {
-		var g gateRow
-		var kf int
-		check(rows.Scan(&g.Name, &g.Cmd, &kf))
-		g.KnownFailing = kf != 0
-		out = append(out, g)
-	}
-	return out
+	return rows
 }
 
 func verificationBlock(s *Store, it Item, n int) string {
@@ -366,7 +356,7 @@ func earlierTasks(s *Store, it Item, t Task, maxLines int) string {
 	for _, d := range splitList(t.Deps) {
 		if n := taskN(d); !done[n] {
 			status := "missing"
-			if dt, err := scanTask(s.db.QueryRow("SELECT "+taskCols+" FROM tasks WHERE item_id=? AND n=?", it.ID, n)); err == nil {
+			if dt, err := s.Store.TaskAt(it.ID, n); err == nil {
 				status = dt.Status
 			}
 			out = append(out, fmt.Sprintf("T%d: %s", n, status))

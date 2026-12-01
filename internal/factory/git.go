@@ -401,10 +401,17 @@ func landFactory(s *Store, logf func(string, ...any)) error {
 			gitRun(tmp, "rebase", "--abort")
 			return fmt.Errorf("rebasing factory onto %s hit conflicts (%s).\nRun `factory run` (the overseer resolves them in its pre-merge rebase) or rebase manually, then land again.", mb, firstLine(out))
 		}
-		if ok, summary := runSetup(s, tmp, 0); !ok {
+		ok, summary, err := runSetup(s, tmp, 0)
+		if err != nil {
+			return err
+		}
+		if !ok {
 			return fmt.Errorf("setup failed in the rebased tree:\n%s", summary)
 		}
-		ok, summary := runGate(s, tmp, 0, 0, nil)
+		ok, summary, err = runGate(s, tmp, 0, 0, nil)
+		if err != nil {
+			return err
+		}
 		logf("%s", summary)
 		if !ok {
 			return fmt.Errorf("gate failed on factory rebased onto %s; not landing", mb)

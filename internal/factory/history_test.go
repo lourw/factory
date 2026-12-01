@@ -57,6 +57,30 @@ func TestHistoryRoundTrip(t *testing.T) {
 	}
 }
 
+// The export's usage.input_tokens must be sum(input_tokens) only: cache_read
+// and cache_creation columns are excluded, as in the original export query.
+func TestHistoryExportInputTokensExcludesCache(t *testing.T) {
+	s := newTestStore(t)
+	it := addItem(s, "Cache tokens")
+	s.exec("INSERT INTO agent_runs(ts,item_id,label,agent,secs,cost_usd,input_tokens,output_tokens,cache_read,cache_creation) VALUES(?,?,?,?,?,?,?,?,?,?)",
+		now(), it.ID, "a", "x", 10.0, 1.25, 1500, 20, 50000, 300)
+	dir := t.TempDir()
+	if err := historyWriteItem(s, it, dir); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(historyItemDir(dir, it), "item.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var h historyItem
+	if err := json.Unmarshal(b, &h); err != nil {
+		t.Fatal(err)
+	}
+	if h.Usage.InputTokens != 1500 || h.Usage.OutputTokens != 20 {
+		t.Fatalf("exported usage must exclude cache tokens: %+v", h.Usage)
+	}
+}
+
 func TestHistoryWriteItem(t *testing.T) {
 	s := newTestStore(t)
 	it := addItem(s, "Write history")

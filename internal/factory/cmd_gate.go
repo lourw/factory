@@ -2,6 +2,7 @@ package factory
 
 import (
 	"crypto/sha1"
+	"database/sql"
 	"encoding/hex"
 	"fmt"
 	"os"
@@ -53,22 +54,12 @@ func (s *Store) expand(tmpl string, c execCtx) string {
 func (s *Store) envForErr(c execCtx) ([]string, error) {
 	os.MkdirAll(s.cacheDir(), 0o755)
 	env := []string{"FACTORY_SLOT=" + c.Slot, "FACTORY_CACHE=" + s.cacheDir(), "FACTORY_WORKTREE=" + c.Worktree}
-	var kv [][2]string // read everything first: one DB connection, and expand() queries too
-	rows, err := s.db.Query("SELECT name, cmd FROM gate WHERE name LIKE 'env:%' ORDER BY name")
+	kv, err := s.GateEnv() // read everything first: one DB connection, and expand() queries too
 	if err != nil {
 		return nil, err
 	}
-	for rows.Next() {
-		var name, val string
-		if err := rows.Scan(&name, &val); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		kv = append(kv, [2]string{strings.TrimPrefix(name, "env:"), val})
-	}
-	rows.Close()
 	for _, e := range kv {
-		env = append(env, e[0]+"="+s.expand(e[1], c))
+		env = append(env, strings.TrimPrefix(e[0], "env:")+"="+s.expand(e[1], c))
 	}
 	return env, nil
 }
@@ -127,21 +118,6 @@ func newLogdir(root string) string {
 	return d
 }
 
-func (s *Store) recordRun(itemID, n int, name string, ok bool, secs float64, log, tree string) {
-	okInt := 0
-	if ok {
-		okInt = 1
-	}
-	s.exec("INSERT INTO gate_runs(ts,item_id,task_n,name,ok,secs,log,tree) VALUES(?,?,?,?,?,?,?,?)", now(), itemID, n, name, okInt, secs, log, tree)
-}
-
-// cachedPass reports whether the latest run of name with this (non-empty) key passed.
-func (s *Store) cachedPass(name, key string) bool {
-	var ok int
-	err := s.db.QueryRow("SELECT ok FROM gate_runs WHERE name=? AND tree=? AND tree<>'' ORDER BY id DESC LIMIT 1", name, key).Scan(&ok)
-	return err == nil && ok == 1
-}
-
 func rel(root, p string) string {
 	if r, err := filepath.Rel(root, p); err == nil {
 		return r
@@ -155,7 +131,13 @@ func gateExcluded(name string) bool {
 }
 
 // runGate runs gate checks in dir, records them, and returns success plus a compact summary.
-func runGate(s *Store, dir string, itemID, n int, names []string) (bool, string) {
+// A store error aborts the run and is returned to the caller.
+func runGate(s *Store, dir string, itemID, n int, names []string) (bool, string, error) {
+	ctx := s.ctxFor(dir)
+	env, err := s.envForErr(ctx) // loop-invariant; reading it first also surfaces store errors before gateRows
+	if err != nil {
+		return false, "", err
+	}
 	var rows []gateRow
 	for _, g := range s.gateRows() {
 		if !gateExcluded(g.Name) && (len(names) == 0 || contains(names, g.Name)) {
@@ -163,7 +145,7 @@ func runGate(s *Store, dir string, itemID, n int, names []string) (bool, string)
 		}
 	}
 	if len(rows) == 0 {
-		return true, "GATE: PASS (no checks configured)"
+		return true, "GATE: PASS (no checks configured)", nil
 	}
 	logdir := newLogdir(s.root)
 	tree := ""
@@ -176,14 +158,19 @@ func runGate(s *Store, dir string, itemID, n int, names []string) (bool, string)
 		if tree != "" {
 			h := sha1.Sum([]byte(g.Cmd))
 			key = tree + ":" + hex.EncodeToString(h[:])
-			if s.cachedPass(g.Name, key) {
+			pass, err := s.GateCachePass(g.Name, key)
+			if err != nil {
+				return false, "", err
+			}
+			if pass {
 				out = append(out, fmt.Sprintf("PASS %s (cached)", g.Name))
 				continue
 			}
 		}
-		ctx := s.ctxFor(dir)
-		ok, secs, log := runCheck(dir, g.Name, s.expand(g.Cmd, ctx), logdir, s.envFor(ctx))
-		s.recordRun(itemID, n, g.Name, ok, secs, log, key)
+		ok, secs, log := runCheck(dir, g.Name, s.expand(g.Cmd, ctx), logdir, env)
+		if err := s.RecordGateRun(itemID, n, g.Name, ok, secs, log, key); err != nil {
+			return false, "", err
+		}
 		switch {
 		case ok:
 			out = append(out, fmt.Sprintf("PASS %s (%.0fs)", g.Name, secs))
@@ -195,24 +182,33 @@ func runGate(s *Store, dir string, itemID, n int, names []string) (bool, string)
 		}
 	}
 	if len(failed) > 0 {
-		return false, strings.Join(out, "\n") + fmt.Sprintf("\nGATE: FAIL (%s)", strings.Join(failed, ", "))
+		return false, strings.Join(out, "\n") + fmt.Sprintf("\nGATE: FAIL (%s)", strings.Join(failed, ", ")), nil
 	}
-	return true, strings.Join(out, "\n") + "\nGATE: PASS"
+	return true, strings.Join(out, "\n") + "\nGATE: PASS", nil
 }
 
 // runSetup runs the `setup` gate entry (if any) in dir.
-func runSetup(s *Store, dir string, itemID int) (bool, string) {
-	var cmd string
-	if s.db.QueryRow("SELECT cmd FROM gate WHERE name='setup'").Scan(&cmd) != nil {
-		return true, ""
+func runSetup(s *Store, dir string, itemID int) (bool, string, error) {
+	cmd, err := s.GateCmd("setup")
+	if err == sql.ErrNoRows {
+		return true, "", nil
+	}
+	if err != nil {
+		return false, "", err
 	}
 	ctx := s.ctxFor(dir)
-	ok, secs, log := runCheck(dir, "setup", s.expand(cmd, ctx), newLogdir(s.root), s.envFor(ctx))
-	s.recordRun(itemID, 0, "setup", ok, secs, log, "")
-	if ok {
-		return true, fmt.Sprintf("PASS setup (%.0fs)", secs)
+	env, err := s.envForErr(ctx)
+	if err != nil {
+		return false, "", err
 	}
-	return false, fmt.Sprintf("FAIL setup (%.0fs) log: %s\n%s", secs, rel(s.root, log), excerpt(log))
+	ok, secs, log := runCheck(dir, "setup", s.expand(cmd, ctx), newLogdir(s.root), env)
+	if err := s.RecordGateRun(itemID, 0, "setup", ok, secs, log, ""); err != nil {
+		return false, "", err
+	}
+	if ok {
+		return true, fmt.Sprintf("PASS setup (%.0fs)", secs), nil
+	}
+	return false, fmt.Sprintf("FAIL setup (%.0fs) log: %s\n%s", secs, rel(s.root, log), excerpt(log)), nil
 }
 
 func gateList(s *Store) {
@@ -251,7 +247,10 @@ func cmdGate(a Args) {
 	if len(s.gateRows()) == 0 {
 		die("no gate checks configured (factory gate config <name> '<cmd>')")
 	}
-	ok, summary := runGate(s, worktreeTop(), itemID, n, a.Pos)
+	ok, summary, err := runGate(s, worktreeTop(), itemID, n, a.Pos)
+	if err != nil {
+		die("%v", err)
+	}
 	fmt.Println(summary)
 	if !ok {
 		os.Exit(1)
@@ -270,8 +269,8 @@ func cmdTest(a Args) {
 	if len(a.Pos) == 0 {
 		die("usage: factory test <path or pattern>")
 	}
-	var cmd string
-	if err := s.db.QueryRow("SELECT cmd FROM gate WHERE name='test_focused'").Scan(&cmd); err != nil {
+	cmd, err := s.GateCmd("test_focused")
+	if err != nil {
 		die("no test_focused configured (factory gate config test_focused '<cmd> {}')")
 	}
 	q := make([]string, len(a.Pos))
@@ -286,7 +285,9 @@ func cmdTest(a Args) {
 	}
 	ctx := s.ctxFor(worktreeTop())
 	ok, secs, log := runCheck(worktreeTop(), "test_focused", s.expand(cmd, ctx), newLogdir(s.root), s.envFor(ctx))
-	s.recordRun(0, 0, "test_focused", ok, secs, log, "")
+	if err := s.RecordGateRun(0, 0, "test_focused", ok, secs, log, ""); err != nil {
+		die("%v", err)
+	}
 	if ok {
 		fmt.Printf("PASS test_focused (%.0fs)\n", secs)
 		return
@@ -306,8 +307,8 @@ func gateConfig(a Args) {
 		name, cmd = "env:"+env, a.rest(0)
 	}
 	if cmd == "" {
-		var c string
-		if s.db.QueryRow("SELECT cmd FROM gate WHERE name=?", name).Scan(&c) != nil {
+		c, err := s.GateCmd(name)
+		if err != nil {
 			die("no gate check %s", name)
 		}
 		fmt.Println(c)
@@ -374,8 +375,7 @@ func cmdStats(a Args) {
 			if it.Status != "merged" {
 				continue
 			}
-			var d float64
-			if err := s.db.QueryRow("SELECT COALESCE(max(ts),0) FROM events WHERE item_id=? AND kind='status' AND msg LIKE 'merged%'", it.ID).Scan(&d); err == nil && d > 0 {
+			if d, err := s.Store.MergedAt(it.ID); err == nil && d > 0 {
 				leads = append(leads, (d-it.Created)/3600)
 			}
 		}
@@ -383,21 +383,16 @@ func cmdStats(a Args) {
 			sort.Float64s(leads)
 			fmt.Printf("lead time (created→merged): median %.1fh, n=%d\n", leads[len(leads)/2], len(leads))
 		}
-		var c, f, b int
-		check(s.db.QueryRow("SELECT count(*), COALESCE(sum(fixes),0), COALESCE(sum(status='blocked'),0) FROM tasks").Scan(&c, &f, &b))
+		c, f, b, err := s.Store.TaskTotals()
+		check(err)
 		if c > 0 {
 			fmt.Printf("tasks: %d, fix rounds: %d (%.2f/task), blocked now: %d\n", c, f, float64(f)/float64(c), b)
 		}
-		rows, err := s.db.Query("SELECT name, count(*), avg(ok), avg(secs) FROM (SELECT * FROM gate_runs ORDER BY id DESC LIMIT 200) GROUP BY name")
+		stats, err := s.Store.RecentGateStats(200)
 		check(err)
-		for rows.Next() {
-			var name string
-			var cnt int
-			var pass, secs float64
-			check(rows.Scan(&name, &cnt, &pass, &secs))
-			fmt.Printf("gate %-13s runs=%-4d %s  avg=%.0fs\n", name, cnt, st(passColor(pass), fmt.Sprintf("pass=%.0f%%", pass*100)), secs)
+		for _, g := range stats {
+			fmt.Printf("gate %-13s runs=%-4d %s  avg=%.0fs\n", g.Name, g.Runs, st(passColor(g.Pass), fmt.Sprintf("pass=%.0f%%", g.Pass*100)), g.Secs)
 		}
-		rows.Close()
 		printAgentStats(s)
 	}
 }
@@ -430,55 +425,40 @@ func topTools(counts map[string]int, runs, n int) string {
 // printAgentStats prints per-agent cost/token/duration lines and the cost per
 // merged item; nothing when no agent runs are recorded.
 func printAgentStats(s *Store) {
-	rows, err := s.db.Query(`SELECT agent, count(*), sum(cost_usd), avg(secs),
-		avg(input_tokens+cache_read+cache_creation), avg(output_tokens) FROM agent_runs GROUP BY agent ORDER BY agent`)
+	ag, err := s.Store.AgentRunStats()
 	check(err)
 	type agentLine struct{ agent, line string }
 	var lines []agentLine
 	tools := map[string]map[string]int{}
 	runs := map[string]int{}
-	for rows.Next() {
-		var agent string
-		var cnt int
-		var cost, secs, in, out float64
-		check(rows.Scan(&agent, &cnt, &cost, &secs, &in, &out))
-		lines = append(lines, agentLine{agent, fmt.Sprintf("agent %-16s runs=%d cost=$%.2f avg=%.0fs in=%.0fk out=%.1fk", agent, cnt, cost, secs, in/1000, out/1000)})
-		runs[agent] = cnt
+	for _, a := range ag {
+		lines = append(lines, agentLine{a.Agent, fmt.Sprintf("agent %-16s runs=%d cost=$%.2f avg=%.0fs in=%.0fk out=%.1fk", a.Agent, a.Runs, a.Cost, a.Secs, a.In/1000, a.Out/1000)})
+		runs[a.Agent] = a.Runs
 	}
-	rows.Close()
-	rows, err = s.db.Query(`SELECT agent, COALESCE(tools,'') FROM agent_runs`)
+	trs, err := s.Store.AgentRunTools()
 	check(err)
-	for rows.Next() {
-		var agent, ts string
-		check(rows.Scan(&agent, &ts))
-		for _, p := range strings.Fields(ts) {
+	for _, tr := range trs {
+		for _, p := range strings.Fields(tr[1]) {
 			name, n, _ := strings.Cut(p, ":")
 			c, _ := strconv.Atoi(n)
-			if tools[agent] == nil {
-				tools[agent] = map[string]int{}
+			if tools[tr[0]] == nil {
+				tools[tr[0]] = map[string]int{}
 			}
-			tools[agent][name] += c
+			tools[tr[0]][name] += c
 		}
 	}
-	rows.Close()
 	for _, l := range lines {
 		fmt.Println(l.line)
 		if t := topTools(tools[l.agent], runs[l.agent], 3); t != "" {
 			fmt.Println("  tools: " + t)
 		}
 	}
-	rows, err = s.db.Query(`SELECT sum(r.cost_usd) FROM agent_runs r JOIN items i ON i.id=r.item_id
-		WHERE i.status='merged' GROUP BY r.item_id`)
+	costs, err := s.Store.MergedItemCosts()
 	check(err)
-	var costs []float64
 	var total float64
-	for rows.Next() {
-		var c float64
-		check(rows.Scan(&c))
-		costs = append(costs, c)
+	for _, c := range costs {
 		total += c
 	}
-	rows.Close()
 	if len(costs) > 0 {
 		sort.Float64s(costs)
 		fmt.Printf("cost per merged item: median $%.2f, total $%.2f\n", costs[len(costs)/2], total)

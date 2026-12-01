@@ -28,8 +28,8 @@ func cmdTaskAdd(a Args) {
 	if !contains([]string{"backlog", "ready", "building", "judging"}, it.Status) && !a.Bools["force"] {
 		die("%s is %s; tasks can't be added now (use --force)", fid(it.ID), it.Status)
 	}
-	var max int
-	check(s.db.QueryRow("SELECT COALESCE(max(n),0) FROM tasks WHERE item_id=?", it.ID).Scan(&max))
+	max, err := s.MaxTaskN(it.ID)
+	check(err)
 	n := max + 1
 	covers, _ := a.flag("covers")
 	deps, _ := a.flag("deps")

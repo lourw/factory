@@ -1,6 +1,7 @@
 package factory
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -31,8 +32,7 @@ func historyImportItems(s *Store, root string) (imported, skipped int, err error
 		if err := json.Unmarshal(b, &h); err != nil {
 			return imported, skipped, fmt.Errorf("%s: %w", idir, err)
 		}
-		var one int
-		if s.db.QueryRow("SELECT 1 FROM items WHERE id=?", h.ID).Scan(&one) == nil {
+		if ok, _ := s.Store.HasItem(h.ID); ok {
 			skipped++
 			continue
 		}
@@ -58,61 +58,60 @@ func historyImportItems(s *Store, root string) (imported, skipped int, err error
 		if branch != "" {
 			sha, _ = gitOut(root, "log", "-1", "--format=%H", "--grep=^Factory-Item: "+strconv.Itoa(h.ID)+"$", branch)
 		}
-		tx, err := s.db.Begin()
+		err = s.Store.Tx(func(tx *sql.Tx) error {
+			var err error
+			txExec := func(q string, args ...any) {
+				if err == nil {
+					_, err = tx.Exec(q, args...)
+				}
+			}
+			reason := h.ParkReason
+			if parked {
+				reason = ""
+			}
+			txExec(`INSERT INTO items(id,slug,title,kind,scope,priority,status,base,created,updated,park_reason,merged_sha)
+			      VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`, h.ID, h.Slug, h.Title, h.Kind, h.Scope, h.Priority, status, h.Base,
+				h.Created, h.Updated, reason, sha)
+			for _, t := range h.Tasks {
+				tStatus, fixes, note := t.Status, t.Fixes, t.Note
+				if parked && (tStatus == "blocked" || tStatus == "failed") {
+					tStatus, fixes, note = "todo", 0, ""
+				}
+				txExec(`INSERT INTO tasks(item_id,n,title,covers,deps,status,sha,fixes,note,updated) VALUES(?,?,?,?,?,?,?,?,?,?)`,
+					h.ID, t.N, t.Title, t.Covers, t.Deps, tStatus, t.Sha, fixes, note, h.Updated)
+			}
+			for _, e := range h.Events {
+				txExec("INSERT INTO events(ts,item_id,task_n,kind,msg) VALUES(?,?,?,?,?)", e.TS, h.ID, e.Task, e.Kind, e.Msg)
+			}
+			if u := h.Usage; u.Runs > 0 {
+				txExec(`INSERT INTO agent_runs(ts,item_id,label,agent,secs,cost_usd,input_tokens,output_tokens) VALUES(?,?,?,?,?,?,?,?)`,
+					h.Updated, h.ID, "imported", "history", u.Secs, u.CostUSD, u.InputTokens, u.OutputTokens)
+			}
+			mds, _ := filepath.Glob(filepath.Join(idir, "*.md"))
+			sort.Strings(mds)
+			for _, p := range mds {
+				body, rerr := os.ReadFile(p)
+				if rerr != nil {
+					err = rerr
+					break
+				}
+				name, n, kind := filepath.Base(p), 0, ""
+				if m := historyTaskDocRe.FindStringSubmatch(name); m != nil {
+					n, _ = strconv.Atoi(m[1])
+					kind = m[2]
+				} else {
+					kind = strings.TrimSuffix(name, ".md")
+				}
+				txExec(`INSERT INTO docs(item_id,task_n,kind,body,updated) VALUES(?,?,?,?,?)
+				      ON CONFLICT(item_id,task_n,kind) DO UPDATE SET body=excluded.body, updated=excluded.updated`,
+					h.ID, n, kind, string(body), now())
+			}
+			if err != nil {
+				return fmt.Errorf("%s: %w", idir, err)
+			}
+			return nil
+		})
 		if err != nil {
-			return imported, skipped, err
-		}
-		txExec := func(q string, args ...any) {
-			if err == nil {
-				_, err = tx.Exec(q, args...)
-			}
-		}
-		reason := h.ParkReason
-		if parked {
-			reason = ""
-		}
-		txExec(`INSERT INTO items(id,slug,title,kind,scope,priority,status,base,created,updated,park_reason,merged_sha)
-		      VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`, h.ID, h.Slug, h.Title, h.Kind, h.Scope, h.Priority, status, h.Base,
-			h.Created, h.Updated, reason, sha)
-		for _, t := range h.Tasks {
-			tStatus, fixes, note := t.Status, t.Fixes, t.Note
-			if parked && (tStatus == "blocked" || tStatus == "failed") {
-				tStatus, fixes, note = "todo", 0, ""
-			}
-			txExec(`INSERT INTO tasks(item_id,n,title,covers,deps,status,sha,fixes,note,updated) VALUES(?,?,?,?,?,?,?,?,?,?)`,
-				h.ID, t.N, t.Title, t.Covers, t.Deps, tStatus, t.Sha, fixes, note, h.Updated)
-		}
-		for _, e := range h.Events {
-			txExec("INSERT INTO events(ts,item_id,task_n,kind,msg) VALUES(?,?,?,?,?)", e.TS, h.ID, e.Task, e.Kind, e.Msg)
-		}
-		if u := h.Usage; u.Runs > 0 {
-			txExec(`INSERT INTO agent_runs(ts,item_id,label,agent,secs,cost_usd,input_tokens,output_tokens) VALUES(?,?,?,?,?,?,?,?)`,
-				h.Updated, h.ID, "imported", "history", u.Secs, u.CostUSD, u.InputTokens, u.OutputTokens)
-		}
-		mds, _ := filepath.Glob(filepath.Join(idir, "*.md"))
-		sort.Strings(mds)
-		for _, p := range mds {
-			body, rerr := os.ReadFile(p)
-			if rerr != nil {
-				err = rerr
-				break
-			}
-			name, n, kind := filepath.Base(p), 0, ""
-			if m := historyTaskDocRe.FindStringSubmatch(name); m != nil {
-				n, _ = strconv.Atoi(m[1])
-				kind = m[2]
-			} else {
-				kind = strings.TrimSuffix(name, ".md")
-			}
-			txExec(`INSERT INTO docs(item_id,task_n,kind,body,updated) VALUES(?,?,?,?,?)
-			      ON CONFLICT(item_id,task_n,kind) DO UPDATE SET body=excluded.body, updated=excluded.updated`,
-				h.ID, n, kind, string(body), now())
-		}
-		if err != nil {
-			tx.Rollback()
-			return imported, skipped, fmt.Errorf("%s: %w", idir, err)
-		}
-		if err := tx.Commit(); err != nil {
 			return imported, skipped, err
 		}
 		imported++
@@ -184,27 +183,21 @@ func historyWriteItem(s *Store, it Item, dir string) error {
 		h.Tasks = append(h.Tasks, historyTask{N: t.N, Title: t.Title, Covers: t.Covers, Deps: t.Deps,
 			Status: t.Status, Sha: t.Sha, Note: t.Note, Fixes: t.Fixes})
 	}
-	u := &h.Usage
-	if err := s.db.QueryRow("SELECT count(*), COALESCE(sum(cost_usd),0), COALESCE(sum(secs),0), COALESCE(sum(input_tokens),0), COALESCE(sum(output_tokens),0) FROM agent_runs WHERE item_id=?", it.ID).
-		Scan(&u.Runs, &u.CostUSD, &u.Secs, &u.InputTokens, &u.OutputTokens); err != nil {
-		return err
-	}
-	rows, err := s.db.Query("SELECT COALESCE(ts,0), COALESCE(task_n,0), COALESCE(kind,''), COALESCE(msg,'') FROM events WHERE item_id=? ORDER BY id", it.ID)
+	runs, cost, secs, input, output, err := s.Store.HistoryRunTotals(it.ID)
 	if err != nil {
 		return err
 	}
-	for rows.Next() {
-		var e historyEvent
-		if err := rows.Scan(&e.TS, &e.Task, &e.Kind, &e.Msg); err != nil {
-			rows.Close()
-			return err
-		}
+	h.Usage = historyUsage{Runs: runs, CostUSD: cost, Secs: secs, InputTokens: input, OutputTokens: output}
+	evs, err := s.Store.EventsAll(it.ID)
+	if err != nil {
+		return err
+	}
+	for _, e := range evs {
 		if len(e.Msg) > historyMsgMax {
 			e.Msg = e.Msg[:historyMsgMax]
 		}
-		h.Events = append(h.Events, e)
+		h.Events = append(h.Events, historyEvent{TS: e.TS, Task: e.N, Kind: e.Kind, Msg: e.Msg})
 	}
-	rows.Close()
 
 	idir := historyItemDir(dir, it)
 	if err := os.RemoveAll(idir); err != nil {
@@ -220,21 +213,16 @@ func historyWriteItem(s *Store, it Item, dir string) error {
 	if err := os.WriteFile(filepath.Join(idir, "item.json"), append(b, '\n'), 0o644); err != nil {
 		return err
 	}
-	docs, err := s.db.Query("SELECT COALESCE(task_n,0), COALESCE(kind,''), COALESCE(body,'') FROM docs WHERE item_id=? ORDER BY task_n, kind", it.ID)
+	docs, err := s.Store.DocsAll(it.ID)
 	if err != nil {
 		return err
 	}
-	defer docs.Close()
-	for docs.Next() {
-		var n int
-		var kind, body string
-		if err := docs.Scan(&n, &kind, &body); err != nil {
-			return err
+	for _, d := range docs {
+		name := d.Kind + ".md"
+		if d.N != 0 {
+			name = fmt.Sprintf("T%d-%s.md", d.N, d.Kind)
 		}
-		name := kind + ".md"
-		if n != 0 {
-			name = fmt.Sprintf("T%d-%s.md", n, kind)
-		}
+		body := d.Body
 		if !strings.HasSuffix(body, "\n") {
 			body += "\n"
 		}
@@ -242,5 +230,5 @@ func historyWriteItem(s *Store, it Item, dir string) error {
 			return err
 		}
 	}
-	return docs.Err()
+	return nil
 }

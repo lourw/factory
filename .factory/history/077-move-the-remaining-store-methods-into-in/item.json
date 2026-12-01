@@ -1,0 +1,400 @@
+{
+  "version": 1,
+  "id": 77,
+  "slug": "move-the-remaining-store-methods-into-in",
+  "title": "Move the remaining Store methods into internal/store",
+  "kind": "refactor",
+  "scope": "store",
+  "priority": 3,
+  "status": "merged",
+  "park_reason": "",
+  "base": "262027559406722f4dc5806f41e2746fa58d13c0",
+  "created": 1796016711.6916833,
+  "updated": 1796153341.0914826,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Move agent_runs, agent_sessions and running_jobs bookkeeping from store.go into internal/store as error-returning methods; factory delegates",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "b7680041c75eb91424b6796273ce6e3f1f9c14c8",
+      "note": "Moved agent-run/session/running-job bookkeeping to internal/store (runs.go) with delegating wrappers; new TestRunningJobsRoundTrip passes, gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Move gate-run rows (recordRun, cachedPass, envFor's query, gate cmd lookups, cmd_human's latest gate-run) into internal/store; runGate/runSetup return store errors and the runner passes them to storeErr",
+      "covers": "AC1",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "4fa56e6f765f2a750d27c33eec950cb97db2815e",
+      "note": "Gate-run rows and gate lookups now go through internal/store with error results; runGate/runSetup return store errors (closed-db tests green); gate PASS on format/lint/test/build.",
+      "fixes": 0
+    },
+    {
+      "n": 3,
+      "title": "Move packet_refs rows (stale.go) and gate rows (gateRows) into internal/store; ref classification stays in internal/factory",
+      "covers": "AC2",
+      "deps": "T2",
+      "status": "verified",
+      "sha": "cfb1172c824c37e1688a782fc876e28caf34aea1",
+      "note": "packet_refs rows + GateRows moved to internal/store with error returns; factory aliases/delegates keep all callers and SQL byte-identical; gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 4,
+      "title": "Move parseRequires and unmetRequires from store.go into internal/store; factory keeps identical wrapper signatures",
+      "covers": "AC1",
+      "deps": "T2",
+      "status": "verified",
+      "sha": "5c21de50941463dc4fd13246ea532be9883d0b6d",
+      "note": "Moved parseRequires/unmetRequires to internal/store verbatim with identical-signature factory wrappers; new direct-method test + existing tests pass, gate PASS (format/lint/test/build).",
+      "fixes": 0
+    },
+    {
+      "n": 5,
+      "title": "Move cmdStats, printAgentStats and the per-item agent_runs aggregate queries into internal/store read methods",
+      "covers": "AC1",
+      "deps": "T3",
+      "status": "verified",
+      "sha": "27b9ba3fc3c179564f53b3f1848b60e7ac26a491",
+      "note": "Moved cmdStats/printAgentStats and per-item agent_runs aggregates into internal/store/stats.go read methods; closed-db + aggregation tests pass, gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 6,
+      "title": "Move the remaining row queries in cmd_pm.go, cmd_task.go and cmd_doc.go into internal/store read methods",
+      "covers": "AC3",
+      "deps": "T5",
+      "status": "verified",
+      "sha": "4498a6f90af6124f2c6fd58964749ae8edb10c26",
+      "note": "Added ItemStatus/DocList/RecentEvents/MaxTaskN/TaskAt to internal/store; cmd_pm/cmd_task/cmd_doc no longer touch s.db; TestItemRowMethods green, gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 7,
+      "title": "Move history export/import row access into internal/store and add TestOnlyStoreGoTouchesDB to layering_test.go",
+      "covers": "AC3",
+      "deps": "T6",
+      "status": "verified",
+      "sha": "59a45f7969b9ca4e06ee1648fc27c1eb759ccadd",
+      "note": "Export usage restored to sum(input_tokens) via new store.HistoryRunTotals; new cache-token test fails pre-fix, passes post-fix; gate PASS.",
+      "fixes": 1
+    }
+  ],
+  "usage": {
+    "runs": 18,
+    "cost_usd": 0,
+    "secs": 7971.674338122,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796016711.6928642,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796016711.6987572,
+      "kind": "doc",
+      "msg": "imported plan (3 tasks)"
+    },
+    {
+      "ts": 1796016711.7147095,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796145367.4010773,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796146299.6911418,
+      "task": 4,
+      "kind": "task",
+      "msg": "added: Move parseRequires and unmetRequires from store.go into internal/store; factory keeps identical wrapper signatures"
+    },
+    {
+      "ts": 1796146299.698736,
+      "task": 5,
+      "kind": "task",
+      "msg": "added: Move cmdStats, printAgentStats and the per-item agent_runs aggregate queries into internal/store read methods"
+    },
+    {
+      "ts": 1796146299.706143,
+      "task": 6,
+      "kind": "task",
+      "msg": "added: Move the remaining row queries in cmd_pm.go, cmd_task.go and cmd_doc.go into internal/store read methods"
+    },
+    {
+      "ts": 1796146299.713459,
+      "task": 7,
+      "kind": "task",
+      "msg": "added: Move history export/import row access into internal/store and add TestOnlyStoreGoTouchesDB to layering_test.go"
+    },
+    {
+      "ts": 1796146351.3438022,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796146419.668207,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796146478.6879377,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796146505.2594304,
+      "task": 4,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796146547.4347248,
+      "task": 5,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796146591.5768435,
+      "task": 6,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796146639.2015755,
+      "task": 7,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796146662.6833682,
+      "task": 7,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796146990.6545727,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796146995.2257216,
+      "task": 1,
+      "kind": "commit",
+      "msg": "b7680041 3 files changed, 156 insertions(+), 51 deletions(-)"
+    },
+    {
+      "ts": 1796147283.6613379,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796147288.8642092,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796148946.7106135,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796148958.8627617,
+      "task": 2,
+      "kind": "commit",
+      "msg": "4fa56e6f 9 files changed, 204 insertions(+), 62 deletions(-)"
+    },
+    {
+      "ts": 1796149265.571431,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796149271.372423,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796150022.243482,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796150028.585148,
+      "task": 3,
+      "kind": "commit",
+      "msg": "cfb1172c 5 files changed, 170 insertions(+), 38 deletions(-)"
+    },
+    {
+      "ts": 1796150305.2128575,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796150310.9032683,
+      "task": 3,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796150488.6892083,
+      "task": 4,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796150495.4179204,
+      "task": 4,
+      "kind": "commit",
+      "msg": "5c21de50 3 files changed, 64 insertions(+), 43 deletions(-)"
+    },
+    {
+      "ts": 1796150819.0651047,
+      "task": 4,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796150835.3160305,
+      "task": 4,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796150844.9859111,
+      "task": 4,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796151218.6965542,
+      "task": 5,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796151225.2121258,
+      "task": 5,
+      "kind": "commit",
+      "msg": "27b9ba3f 5 files changed, 182 insertions(+), 47 deletions(-)"
+    },
+    {
+      "ts": 1796151439.8489401,
+      "task": 5,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796151441.1998923,
+      "task": 5,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796151858.8817244,
+      "task": 6,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796151863.6194844,
+      "task": 6,
+      "kind": "commit",
+      "msg": "4498a6f9 6 files changed, 137 insertions(+), 38 deletions(-)"
+    },
+    {
+      "ts": 1796152041.9664066,
+      "task": 6,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796152047.6973548,
+      "task": 6,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796152455.0368934,
+      "task": 7,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796152459.6831002,
+      "task": 7,
+      "kind": "commit",
+      "msg": "514f5315 4 files changed, 198 insertions(+), 92 deletions(-)"
+    },
+    {
+      "ts": 1796152743.322632,
+      "task": 7,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796152748.9896295,
+      "task": 7,
+      "kind": "task",
+      "msg": "failed: history.go:186 uses RunTotals (sum includes cache_read+cache_creation) instead of the original sum(input_tokens), changing exported item.json usage.input_tokens for real data"
+    },
+    {
+      "ts": 1796152959.9791746,
+      "task": 7,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796152965.7014182,
+      "task": 7,
+      "kind": "commit",
+      "msg": "59a45f79 3 files changed, 38 insertions(+), 2 deletions(-)"
+    },
+    {
+      "ts": 1796153202.4507308,
+      "task": 7,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796153206.331273,
+      "task": 7,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796153206.3336632,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796153336.444024,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796153341.0926309,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

@@ -136,7 +136,9 @@ func (r *runner) mergeJob(it Item) {
 		if r.killed.Load() {
 			return
 		}
-		if ok, summary := runGate(r.s, wt, it.ID, 0, nil); !ok {
+		if ok, summary, err := runGate(r.s, wt, it.ID, 0, nil); r.storeErr(it, "gate", err) {
+			return
+		} else if !ok {
 			r.gateFailedAfterMerge(it, wt, base, summary)
 			return
 		}
@@ -210,10 +212,8 @@ func (r *runner) stageHistory(it Item, fw string) {
 
 // itemUsage sums an item's agent runs: count, cost, and wall minutes from the first run's start to end.
 func itemUsage(s *Store, itemID int, end float64) (int, float64, float64) {
-	var runs int
-	var cost, start float64
-	if s.db.QueryRow("SELECT count(*), COALESCE(sum(cost_usd),0), COALESCE(min(ts-secs),0) FROM agent_runs WHERE item_id=?", itemID).
-		Scan(&runs, &cost, &start) != nil || runs == 0 {
+	runs, cost, _, _, _, start, err := s.Store.RunTotals(itemID)
+	if err != nil || runs == 0 {
 		return 0, 0, 0
 	}
 	return runs, cost, max(0, end-start) / 60

@@ -37,6 +37,16 @@ func TestRequires(t *testing.T) {
 	}
 }
 
+func TestParseRequiresStoreMethod(t *testing.T) {
+	s := newTestStore(t)
+	addItem(s, "A")
+	addItem(s, "B")
+	addItem(s, "C")
+	if r, err := s.Store.ParseRequires(0, " 3,1,1 "); err != nil || r != "1,3" {
+		t.Fatalf("Store.ParseRequires = %q, %v; want \"1,3\", nil", r, err)
+	}
+}
+
 func TestActivateSkipsUnmetRequires(t *testing.T) {
 	s := newTestStore(t)
 	a, b := addItem(s, "A"), addItem(s, "B")

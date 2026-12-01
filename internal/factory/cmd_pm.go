@@ -162,8 +162,8 @@ func requiresLine(s *Store, it Item) string {
 		if err != nil {
 			continue
 		}
-		var status string
-		if s.db.QueryRow("SELECT status FROM items WHERE id=?", n).Scan(&status) != nil {
+		status, err := s.ItemStatus(n)
+		if err != nil {
 			continue
 		}
 		parts = append(parts, fid(n)+" "+status)
@@ -191,9 +191,7 @@ func showItem(s *Store, it Item, events int) {
 	if wt := featureWorktree(s, it); dirExists(wt) {
 		fmt.Printf("%s %s\n", st(tui.Gray, "worktree:"), wt)
 	}
-	var runs int
-	var cost, secs float64
-	if s.db.QueryRow("SELECT count(*), COALESCE(sum(cost_usd),0), COALESCE(sum(secs),0) FROM agent_runs WHERE item_id=?", it.ID).Scan(&runs, &cost, &secs) == nil && runs > 0 {
+	if runs, cost, secs, _, _, _, err := s.Store.RunTotals(it.ID); err == nil && runs > 0 {
 		fmt.Printf("%s %d runs, $%.2f, %.0fs\n", st(tui.Gray, "agents:"), runs, cost, secs)
 	}
 	fmt.Printf("%s %s\n", st(tui.Gray, "next:"), nextFor(s, it))
@@ -219,45 +217,30 @@ func showItem(s *Store, it Item, events int) {
 			fmt.Println(strings.TrimRight(fmt.Sprintf("  %s T%d: %s  %s", stMark(t.Status), t.N, t.Title, strings.Join(extra, " ")), " "))
 		}
 	}
-	rows, err := s.db.Query("SELECT kind, task_n FROM docs WHERE item_id=? ORDER BY task_n, kind", it.ID)
+	drs, err := s.DocList(it.ID)
 	check(err)
 	var docs []string
-	for rows.Next() {
-		var kind string
-		var n int
-		check(rows.Scan(&kind, &n))
-		if n > 0 {
-			kind += fmt.Sprintf(":T%d", n)
+	for _, d := range drs {
+		kind := d.Kind
+		if d.N > 0 {
+			kind += fmt.Sprintf(":T%d", d.N)
 		}
 		docs = append(docs, kind)
 	}
-	rows.Close()
 	if len(docs) > 0 {
 		fmt.Println(st(tui.Gray, "docs:") + " " + strings.Join(docs, ", "))
 	}
-	type ev struct {
-		ts        float64
-		n         int
-		kind, msg string
-	}
-	evRows, err := s.db.Query("SELECT ts, task_n, kind, msg FROM events WHERE item_id=? ORDER BY id DESC LIMIT ?", it.ID, events)
+	evs, err := s.RecentEvents(it.ID, events)
 	check(err)
-	var evs []ev
-	for evRows.Next() {
-		var e ev
-		check(evRows.Scan(&e.ts, &e.n, &e.kind, &e.msg))
-		evs = append(evs, e)
-	}
-	evRows.Close()
 	if len(evs) > 0 {
 		fmt.Println(st(tui.Gray, "recent:"))
 		for i := len(evs) - 1; i >= 0; i-- {
 			e := evs[i]
 			t := ""
-			if e.n > 0 {
-				t = fmt.Sprintf(" T%d", e.n)
+			if e.N > 0 {
+				t = fmt.Sprintf(" T%d", e.N)
 			}
-			fmt.Printf("  %s%s %s: %s\n", st(tui.Gray, time.Unix(int64(e.ts), 0).Format("01-02 15:04")), t, e.kind, e.msg)
+			fmt.Printf("  %s%s %s: %s\n", st(tui.Gray, time.Unix(int64(e.TS), 0).Format("01-02 15:04")), t, e.Kind, e.Msg)
 		}
 	}
 }

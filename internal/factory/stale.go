@@ -5,6 +5,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"factory/internal/store"
 )
 
 // Stale-packet detection: packets reference code ("Read first" refs). When other features
@@ -16,10 +18,7 @@ CREATE TABLE IF NOT EXISTS packet_refs(
   symbol TEXT DEFAULT '', blob TEXT DEFAULT '', base_commit TEXT DEFAULT '');
 `
 
-type packetRef struct {
-	ItemID, TaskN, Start, End     int
-	Raw, Path, Symbol, Blob, Base string
-}
+type packetRef = store.PacketRef
 
 type hunk struct{ OldStart, OldCount, NewStart, NewCount int }
 
@@ -135,7 +134,7 @@ func blobAt(root, commit, path string) string {
 
 // storeRefsErr replaces a task's tracked refs after its packet was (re)written.
 func (s *Store) storeRefsErr(itemID, n int, body string) error {
-	if _, err := s.execErr("DELETE FROM packet_refs WHERE item_id=? AND task_n=?", itemID, n); err != nil {
+	if err := s.DeletePacketRefs(itemID, n); err != nil {
 		return err
 	}
 	base, err := refBaseErr(s)
@@ -143,8 +142,9 @@ func (s *Store) storeRefsErr(itemID, n int, body string) error {
 		return err
 	}
 	for _, r := range parseRefs(body) {
-		if _, err := s.execErr("INSERT INTO packet_refs(item_id,task_n,raw,path,start_line,end_line,symbol,blob,base_commit) VALUES(?,?,?,?,?,?,?,?,?)",
-			itemID, n, r.Raw, r.Path, r.Start, r.End, r.Symbol, blobAt(s.root, base, r.Path), base); err != nil {
+		r.ItemID, r.TaskN = itemID, n
+		r.Blob, r.Base = blobAt(s.root, base, r.Path), base
+		if err := s.InsertPacketRef(r); err != nil {
 			return err
 		}
 	}
@@ -152,20 +152,7 @@ func (s *Store) storeRefsErr(itemID, n int, body string) error {
 }
 
 func (s *Store) refsErr(itemID, n int) ([]packetRef, error) {
-	rows, err := s.db.Query("SELECT item_id,task_n,raw,path,start_line,end_line,symbol,blob,base_commit FROM packet_refs WHERE item_id=? AND task_n=? ORDER BY rowid", itemID, n)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []packetRef
-	for rows.Next() {
-		var r packetRef
-		if err := rows.Scan(&r.ItemID, &r.TaskN, &r.Raw, &r.Path, &r.Start, &r.End, &r.Symbol, &r.Blob, &r.Base); err != nil {
-			return nil, err
-		}
-		out = append(out, r)
-	}
-	return out, nil
+	return s.PacketRefs(itemID, n)
 }
 
 func classify(s *Store, r packetRef, head string) refResult {
@@ -246,8 +233,7 @@ func (s *Store) checkTaskErr(itemID, n int, fix bool) ([]refResult, error) {
 			if err := s.putDocErr("task", body, itemID, n); err != nil {
 				return nil, err
 			}
-			if _, err := s.execErr("UPDATE packet_refs SET raw=?, start_line=?, end_line=?, blob=?, base_commit=? WHERE item_id=? AND task_n=? AND raw=?",
-				raw, res.NewStart, res.NewEnd, res.NewBlob, head, itemID, n, r.Raw); err != nil {
+			if err := s.UpdatePacketRef(itemID, n, r.Raw, raw, res.NewStart, res.NewEnd, res.NewBlob, head); err != nil {
 				return nil, err
 			}
 			if err := s.eventErr(itemID, "stale", fmt.Sprintf("auto-remapped %s → %s", r.Raw, raw), n); err != nil {

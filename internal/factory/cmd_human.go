@@ -42,10 +42,9 @@ func lastGate(s *Store) string {
 	var ts float64
 	var failed []string
 	for _, n := range names {
-		var ok int
-		var t float64
-		if s.db.QueryRow("SELECT ok, ts FROM gate_runs WHERE name=? ORDER BY id DESC LIMIT 1", n).Scan(&ok, &t) == nil {
-			if ok == 0 {
+		ok, t, err := s.LastGateRun(n)
+		if err == nil && t > 0 { // a store error or no run yet skips the name, as before
+			if !ok {
 				failed = append(failed, n)
 			}
 			ts = max(ts, t)

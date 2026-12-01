@@ -104,7 +104,11 @@ func (r *runner) startFeature(it Item) bool {
 	if r.storeErr(it, "reload", err) {
 		return false
 	}
-	if ok, summary := runSetup(r.s, wt, it.ID); !ok {
+	ok, summary, err := runSetup(r.s, wt, it.ID)
+	if r.storeErr(it, "gate", err) {
+		return false
+	}
+	if !ok {
 		if r.storeErr(it, "needs you", r.s.needsYouErr(it, "setup failed")) {
 			return false
 		}

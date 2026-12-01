@@ -185,7 +185,10 @@ func (r *runner) buildJob(it Item, t Task, fix bool) {
 		r.block(it, t, "builder returned no STATUS block (see .factory/logs/jobs)")
 		return
 	}
-	ok, summary := runGate(r.s, wt, it.ID, t.N, nil)
+	ok, summary, err := runGate(r.s, wt, it.ID, t.N, nil)
+	if r.storeErr(it, "gate", err) {
+		return
+	}
 	if !ok {
 		r.log("%s %s: gate FAIL after build", tag(it), label)
 		r.failRound(it, t, "gate failed after the builder finished:\n"+summary, true)

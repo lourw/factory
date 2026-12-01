@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -306,6 +307,116 @@ func (s *Store) Event(itemID int, kind, msg string, n int) error {
 	return err
 }
 
+// ParseRequires validates a list of required item ids ("4, 006" or "4 6"; "-" or "" clears)
+// and returns them sorted, deduped and comma-joined. Unknown ids and selfID are rejected.
+func (s *Store) ParseRequires(selfID int, v string) (string, error) {
+	v = strings.TrimSpace(v)
+	if v == "" || v == "-" {
+		return "", nil
+	}
+	seen := map[int]bool{}
+	var ids []int
+	for _, f := range strings.FieldsFunc(v, func(r rune) bool { return r == ',' || r == ' ' || r == '\t' }) {
+		n, err := strconv.Atoi(f)
+		if err != nil {
+			return "", fmt.Errorf("bad required item id %q", f)
+		}
+		if n == selfID {
+			return "", fmt.Errorf("item %d cannot require itself", n)
+		}
+		var one int
+		if s.db.QueryRow("SELECT 1 FROM items WHERE id=?", n).Scan(&one) != nil {
+			return "", fmt.Errorf("no item %d", n)
+		}
+		if !seen[n] {
+			seen[n] = true
+			ids = append(ids, n)
+		}
+	}
+	sort.Ints(ids)
+	out := make([]string, len(ids))
+	for i, n := range ids {
+		out[i] = strconv.Itoa(n)
+	}
+	return strings.Join(out, ","), nil
+}
+
+// UnmetRequires returns the ids in it.Requires whose item is not merged, ascending.
+func (s *Store) UnmetRequires(it Item) []int {
+	var unmet []int
+	for _, f := range strings.Split(it.Requires, ",") {
+		n, err := strconv.Atoi(strings.TrimSpace(f))
+		if err != nil {
+			continue
+		}
+		var st string
+		if s.db.QueryRow("SELECT status FROM items WHERE id=?", n).Scan(&st) != nil || st != "merged" {
+			unmet = append(unmet, n)
+		}
+	}
+	sort.Ints(unmet)
+	return unmet
+}
+
+// ItemStatus returns the status of item id.
+func (s *Store) ItemStatus(id int) (string, error) {
+	var status string
+	if err := s.db.QueryRow("SELECT status FROM items WHERE id=?", id).Scan(&status); err != nil {
+		return "", err
+	}
+	return status, nil
+}
+
+// DocRef is one docs row: a doc kind attached to a task (N is 0 for item docs).
+type DocRef struct {
+	Kind string
+	N    int
+}
+
+// DocList returns the item's doc rows ordered by task_n, kind.
+func (s *Store) DocList(itemID int) ([]DocRef, error) {
+	rows, err := s.db.Query("SELECT kind, task_n FROM docs WHERE item_id=? ORDER BY task_n, kind", itemID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []DocRef
+	for rows.Next() {
+		var d DocRef
+		if err := rows.Scan(&d.Kind, &d.N); err != nil {
+			return nil, err
+		}
+		out = append(out, d)
+	}
+	return out, rows.Err()
+}
+
+// EventLog is one events row.
+type EventLog struct {
+	TS   float64
+	N    int
+	Kind string
+	Msg  string
+}
+
+// RecentEvents returns the item's newest events (ORDER BY id DESC), capped at limit.
+func (s *Store) RecentEvents(itemID, limit int) ([]EventLog, error) {
+	rows, err := s.db.Query("SELECT ts, task_n, kind, msg FROM events WHERE item_id=? ORDER BY id DESC LIMIT ?", itemID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []EventLog
+	for rows.Next() {
+		var e EventLog
+		if err := rows.Scan(&e.TS, &e.N, &e.Kind, &e.Msg); err != nil {
+			return nil, err
+		}
+		out = append(out, e)
+	}
+	return out, rows.Err()
+}
+
 // ---------------------------------------------------------------- tasks
 
 const taskCols = "item_id,n,title,covers,deps,status,COALESCE(sha,''),fixes,COALESCE(note,''),COALESCE(updated,0)"
@@ -352,6 +463,20 @@ func (s *Store) Tasks(it Item) ([]Task, error) {
 		out = append(out, t)
 	}
 	return out, rows.Err()
+}
+
+// MaxTaskN returns the highest task number for the item, 0 when it has none.
+func (s *Store) MaxTaskN(itemID int) (int, error) {
+	var max int
+	if err := s.db.QueryRow("SELECT COALESCE(max(n),0) FROM tasks WHERE item_id=?", itemID).Scan(&max); err != nil {
+		return 0, err
+	}
+	return max, nil
+}
+
+// TaskAt returns the task at exactly (itemID, n), sql.ErrNoRows when absent.
+func (s *Store) TaskAt(itemID, n int) (Task, error) {
+	return scanTask(s.db.QueryRow("SELECT "+taskCols+" FROM tasks WHERE item_id=? AND n=?", itemID, n))
 }
 
 func (s *Store) SetStatus(it Item, status, why string) error {
