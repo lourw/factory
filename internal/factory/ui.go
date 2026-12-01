@@ -136,3 +136,55 @@ func styleLogLine(line string) string {
 
 // termCols is the width of the terminal on stdout.
 func termCols() int { return tui.Cols(os.Stdout) }
+
+// nextStep is the "next" text per status; %d is filled with the item id.
+var nextStep = map[string]string{
+	"backlog":  "finish it with /factory-feature, then `factory ready %d`",
+	"ready":    "`factory run`",
+	"building": "`factory run` (in progress)",
+	"judging":  "`factory run` (in progress)",
+	"merging":  "`factory run` (in progress)",
+	"merged":   "`factory review`, then `factory land`",
+	"dropped":  "-",
+}
+
+func next(it Item) string {
+	f := nextStep[it.Status]
+	if !strings.Contains(f, "%") {
+		return f
+	}
+	return fmt.Sprintf(f, it.ID)
+}
+
+// nextFor is next with git context: a merged item is done once main contains it.
+func nextFor(s *Store, it Item) string {
+	if it.Status == "ready" {
+		if w := waitingNote(s, it); w != "" {
+			return w
+		}
+	}
+	if it.Status == "backlog" {
+		if strings.HasPrefix(it.ParkReason, "planner:") {
+			reason := strings.TrimSpace(strings.TrimPrefix(it.ParkReason, "planner:"))
+			return fmt.Sprintf("needs you: %s; edit the spec, then `factory set %d --replan`", reason, it.ID)
+		}
+		if strings.HasPrefix(it.ParkReason, "needs you:") {
+			reason := strings.TrimSpace(strings.TrimPrefix(it.ParkReason, "needs you:"))
+			return fmt.Sprintf("needs you: %s; inspect the worktree (`factory show %d`), then `factory set %d --replan`", reason, it.ID, it.ID)
+		}
+		if s.cfg("plan_backlog", "on") != "off" && it.Title != "" {
+			return "`factory run` plans it (or finish it with /factory-feature)"
+		}
+	}
+	if it.Status != "merged" {
+		return next(it)
+	}
+	mb, err := mainBranchErr(s)
+	if err != nil {
+		return next(it)
+	}
+	if isAncestor(s.root, it.MergedSha, mb) {
+		return "-"
+	}
+	return next(it)
+}

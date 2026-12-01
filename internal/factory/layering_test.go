@@ -19,3 +19,17 @@ func TestFactoryGitHelpersDelegate(t *testing.T) {
 		}
 	}
 }
+
+// TestStoreGoHasNoGitOrUI guards the layering: store.go only writes rows. Git calls
+// live in git.go, UI copy in ui.go.
+func TestStoreGoHasNoGitOrUI(t *testing.T) {
+	b, err := os.ReadFile("store.go")
+	if err != nil {
+		t.Fatalf("read store.go: %v", err)
+	}
+	for _, want := range []string{"gitx.", "gitOut(", "gitRun(", "findRoot(", "featureWorktree(", "parkWorktree(", "mainBranch", "nextStep", "exec.Command"} {
+		if strings.Contains(string(b), want) {
+			t.Errorf("store.go contains %q; git calls belong in git.go, UI copy in ui.go", want)
+		}
+	}
+}

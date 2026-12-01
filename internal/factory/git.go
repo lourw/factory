@@ -86,6 +86,16 @@ func parkWorktree(s *Store, it Item) {
 	}
 }
 
+// needsYou frees an item's slot (worktree kept, see parkWorktree) and puts it back in
+// backlog with a "needs you:" note; backlog planning skips it until the note is cleared.
+func (s *Store) needsYouErr(it Item, reason string) error {
+	parkWorktree(s, it)
+	if _, err := s.execErr("UPDATE items SET park_reason=?, slot=0 WHERE id=?", "needs you: "+reason, it.ID); err != nil {
+		return err
+	}
+	return s.setStatusErr(it, "backlog", "needs you: "+reason)
+}
+
 // slotOf names the slot a worktree directory belongs to: "N" for slot-N, "int" for the
 // integration worktree, "main" for the user's checkout, else the directory name.
 func slotOf(s *Store, dir string) string {
@@ -144,6 +154,51 @@ func mergeInProgress(dir string) bool {
 // conflictedFiles: see gitx.ConflictedFiles.
 func conflictedFiles(dir string) []string {
 	return gitx.ConflictedFiles(dir)
+}
+
+// gitOut: see gitx.Out.
+func gitOut(dir string, args ...string) (string, error) {
+	return gitx.Out(dir, args...)
+}
+
+// findRoot: see gitx.FindRoot.
+func findRoot() string {
+	return gitx.FindRoot()
+}
+
+// rerunPlan computes what a rerun of task n touches: task n itself, plus every
+// built/verified task whose commit descends from task n's commit (or, when the
+// worktree has no git, every built/verified task after n). from records the parent
+// of task n's commit; it is empty when there is no git or rev-parse fails.
+func rerunPlan(s *Store, it Item, n int, ts []Task) (affected []int, from string) {
+	var tn Task
+	for _, t := range ts {
+		if t.N == n {
+			tn = t
+		}
+	}
+	dir := featureWorktree(s, it)
+	hasGit := tn.Sha != "" && dirExists(dir)
+	for _, t := range ts {
+		switch {
+		case t.N == n:
+		case t.Sha == "" || (t.Status != "built" && t.Status != "verified"):
+			continue
+		case hasGit:
+			if _, err := gitOut(dir, "merge-base", "--is-ancestor", tn.Sha, t.Sha); err != nil {
+				continue
+			}
+		case t.N < n:
+			continue
+		}
+		affected = append(affected, t.N)
+	}
+	if hasGit {
+		if f, err := gitOut(dir, "rev-parse", tn.Sha+"^"); err == nil {
+			from = f
+		}
+	}
+	return affected, from
 }
 
 // mainBranchErr returns the branch factory treats as main (meta main_branch, else main/master/current).

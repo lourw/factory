@@ -11,8 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"factory/internal/gitx"
-
 	_ "modernc.org/sqlite"
 )
 
@@ -49,15 +47,6 @@ var (
 	inFlight     = []string{"building", "judging", "merging"}
 	openStatuses = []string{"backlog", "ready", "building", "judging", "merging"}
 	kinds        = []string{"feat", "fix", "chore", "refactor", "perf", "test", "docs", "build", "ci"}
-	nextStep     = map[string]string{
-		"backlog":  "finish it with /factory-feature, then `factory ready %d`",
-		"ready":    "`factory run`",
-		"building": "`factory run` (in progress)",
-		"judging":  "`factory run` (in progress)",
-		"merging":  "`factory run` (in progress)",
-		"merged":   "`factory review`, then `factory land`",
-		"dropped":  "-",
-	}
 	taskStatuses = []string{"todo", "built", "failed", "verified", "blocked", "dropped"}
 	mark         = map[string]string{"todo": "[ ]", "built": "[~]", "failed": "[-]", "verified": "[x]", "blocked": "[!]", "dropped": "[-]"}
 	projectDocs  = set("map", "lessons")
@@ -107,16 +96,6 @@ func contains(xs []string, x string) bool {
 		}
 	}
 	return false
-}
-
-// gitOut: see gitx.Out.
-func gitOut(dir string, args ...string) (string, error) {
-	return gitx.Out(dir, args...)
-}
-
-// findRoot: see gitx.FindRoot.
-func findRoot() string {
-	return gitx.FindRoot()
 }
 
 func dbPath(root string) string { return filepath.Join(root, ".factory", "factory.db") }
@@ -539,14 +518,6 @@ func (s *Store) setStatusErr(it Item, status, why string) error {
 
 func branchName(it Item) string { return fmt.Sprintf("factory-wip/%s-%s", fid(it.ID), it.Slug) }
 
-func next(it Item) string {
-	f := nextStep[it.Status]
-	if !strings.Contains(f, "%") {
-		return f
-	}
-	return fmt.Sprintf(f, it.ID)
-}
-
 // waitingNote explains why a ready item with unmet requirements has not started.
 // It returns "" when nothing is outstanding, a blocked note when a requirement
 // is parked or dropped, and a waiting note otherwise.
@@ -563,39 +534,6 @@ func waitingNote(s *Store, it Item) string {
 		}
 	}
 	return "waits on " + fids(u) + " (starts automatically once they merge)"
-}
-
-// nextFor is next with git context: a merged item is done once main contains it.
-func nextFor(s *Store, it Item) string {
-	if it.Status == "ready" {
-		if w := waitingNote(s, it); w != "" {
-			return w
-		}
-	}
-	if it.Status == "backlog" {
-		if strings.HasPrefix(it.ParkReason, "planner:") {
-			reason := strings.TrimSpace(strings.TrimPrefix(it.ParkReason, "planner:"))
-			return fmt.Sprintf("needs you: %s; edit the spec, then `factory set %d --replan`", reason, it.ID)
-		}
-		if strings.HasPrefix(it.ParkReason, "needs you:") {
-			reason := strings.TrimSpace(strings.TrimPrefix(it.ParkReason, "needs you:"))
-			return fmt.Sprintf("needs you: %s; inspect the worktree (`factory show %d`), then `factory set %d --replan`", reason, it.ID, it.ID)
-		}
-		if s.cfg("plan_backlog", "on") != "off" && it.Title != "" {
-			return "`factory run` plans it (or finish it with /factory-feature)"
-		}
-	}
-	if it.Status != "merged" {
-		return next(it)
-	}
-	mb, err := mainBranchErr(s)
-	if err != nil {
-		return next(it)
-	}
-	if isAncestor(s.root, it.MergedSha, mb) {
-		return "-"
-	}
-	return next(it)
 }
 
 // ---------------------------------------------------------------- tasks
@@ -687,56 +625,29 @@ func (s *Store) refreshItemStatusErr(itemID int) error {
 	return nil
 }
 
-// markRerunErr sends task n, and every built/verified task whose commit descends from
-// task n's commit, back to todo; judging items return to building. rerun_from
-// records the parent of task n's commit. Returns the affected task numbers.
-func (s *Store) markRerunErr(it Item, n int, why string) ([]int, error) {
-	ts, err := s.tasksErr(it)
-	if err != nil {
-		return nil, err
-	}
-	var tn Task
-	for _, t := range ts {
-		if t.N == n {
-			tn = t
+// resetTasksErr writes the row changes for a rerun planned by rerunPlan: it sends
+// the affected tasks back to todo, records rerun_from when the plan found a git
+// base, logs the rerun event, and returns judging items to building.
+func (s *Store) resetTasksErr(it Item, n int, affected []int, from, why string) error {
+	for _, tn := range affected {
+		if _, err := s.execErr("UPDATE tasks SET status='todo', sha='', fixes=0, updated=? WHERE item_id=? AND n=?", now(), it.ID, tn); err != nil {
+			return err
 		}
 	}
-	dir := featureWorktree(s, it)
-	hasGit := tn.Sha != "" && dirExists(dir)
-	var affected []int
-	for _, t := range ts {
-		switch {
-		case t.N == n:
-		case t.Sha == "" || (t.Status != "built" && t.Status != "verified"):
-			continue
-		case hasGit:
-			if _, err := gitOut(dir, "merge-base", "--is-ancestor", tn.Sha, t.Sha); err != nil {
-				continue
-			}
-		case t.N < n:
-			continue
-		}
-		affected = append(affected, t.N)
-		if _, err := s.execErr("UPDATE tasks SET status='todo', sha='', fixes=0, updated=? WHERE item_id=? AND n=?", now(), it.ID, t.N); err != nil {
-			return nil, err
-		}
-	}
-	if hasGit {
-		if from, err := gitOut(dir, "rev-parse", tn.Sha+"^"); err == nil {
-			if _, err := s.execErr("UPDATE items SET rerun_from=? WHERE id=?", from, it.ID); err != nil {
-				return nil, err
-			}
+	if from != "" {
+		if _, err := s.execErr("UPDATE items SET rerun_from=? WHERE id=?", from, it.ID); err != nil {
+			return err
 		}
 	}
 	if err := s.eventErr(it.ID, "task", "rerun: "+why+" ("+taskList(affected)+")", n); err != nil {
-		return nil, err
+		return err
 	}
 	if it.Status == "judging" {
 		if err := s.setStatusErr(it, "building", "rerun: "+why); err != nil {
-			return nil, err
+			return err
 		}
 	}
-	return affected, nil
+	return nil
 }
 
 func taskList(ns []int) string {
@@ -757,16 +668,6 @@ func (s *Store) rerunFrom(itemID int) string {
 // note starts with "needs you:".
 func isNeedsYou(it Item) bool {
 	return it.Status == "backlog" && strings.HasPrefix(it.ParkReason, "needs you:")
-}
-
-// needsYou frees an item's slot (worktree kept, see parkWorktree) and puts it back in
-// backlog with a "needs you:" note; backlog planning skips it until the note is cleared.
-func (s *Store) needsYouErr(it Item, reason string) error {
-	parkWorktree(s, it)
-	if _, err := s.execErr("UPDATE items SET park_reason=?, slot=0 WHERE id=?", "needs you: "+reason, it.ID); err != nil {
-		return err
-	}
-	return s.setStatusErr(it, "backlog", "needs you: "+reason)
 }
 
 // ---------------------------------------------------------------- docs

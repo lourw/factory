@@ -137,9 +137,11 @@ func (s *Store) refreshItemStatus(itemID int) {
 }
 
 func (s *Store) markRerun(it Item, n int, why string) []int {
-	ns, err := s.markRerunErr(it, n, why)
+	ts, err := s.tasksErr(it)
 	check(err)
-	return ns
+	affected, from := rerunPlan(s, it, n, ts)
+	check(s.resetTasksErr(it, n, affected, from, why))
+	return affected
 }
 
 func normTaskList(s string) string {

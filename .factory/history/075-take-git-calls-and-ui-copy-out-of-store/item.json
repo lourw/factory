@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "id": 75,
+  "slug": "take-git-calls-and-ui-copy-out-of-store",
+  "title": "Take git calls and UI copy out of store.go",
+  "kind": "refactor",
+  "scope": "store",
+  "priority": 3,
+  "status": "merged",
+  "park_reason": "",
+  "base": "5c3550a8e2b4d826a365fd77c02c5befc5b8b948",
+  "created": 1796016706.4219406,
+  "updated": 1796140718.2409346,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Move nextStep, next and nextFor from store.go to ui.go",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "d580b0ea826d04b55c9e94dbd718896790c9bcb2",
+      "note": "Pure move of nextStep/next/nextFor to ui.go; next/groom/requires tests pass as-is, gate PASS (format, lint, test, build).",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Split markRerun into a git.go plan and a store.go row update, and add the store layering test",
+      "covers": "AC2,AC3",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "80c190c14907cee959656852d6a08c87ee429c59",
+      "note": "markRerun split into rerunPlan (git.go) + resetTasksErr (store.go); gitx delegates and needsYouErr moved out of store.go; new TestStoreGoHasNoGitOrUI passes; gate PASS (format, lint, test, build).",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 7,
+    "cost_usd": 0,
+    "secs": 2575.063042238,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796016706.4231257,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796016706.4536645,
+      "kind": "doc",
+      "msg": "imported plan (2 tasks)"
+    },
+    {
+      "ts": 1796016706.4563806,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796103363.4415839,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:579-618` → `internal/factory/store.go:685-724`"
+    },
+    {
+      "ts": 1796103363.448866,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:122-153` → `internal/factory/store.go:124-155`"
+    },
+    {
+      "ts": 1796138142.4290895,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796138319.8701694,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796138753.4869292,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796138758.6545715,
+      "task": 1,
+      "kind": "commit",
+      "msg": "d580b0ea 2 files changed, 52 insertions(+), 50 deletions(-)"
+    },
+    {
+      "ts": 1796139003.8719234,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796139007.309864,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796139962.9798431,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796140245.1797588,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796140250.822552,
+      "task": 2,
+      "kind": "commit",
+      "msg": "80c190c1 4 files changed, 86 insertions(+), 64 deletions(-)"
+    },
+    {
+      "ts": 1796140621.4979546,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796140624.8162076,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796140624.8186424,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796140715.8729165,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796140718.2420435,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}
