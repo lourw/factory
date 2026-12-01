@@ -182,7 +182,7 @@ func (r *runner) launch() {
 		if r.crashedOut(it.ID) {
 			continue
 		}
-		if a := r.nextAction(it, false); a != nil {
+		if a := r.apply(it, r.nextAction(it)); a != nil {
 			acts = append(acts, *a)
 		}
 	}
@@ -221,136 +221,144 @@ func (r *runner) launch() {
 	}
 }
 
-// nextAction decides what an in-flight feature needs next. Unless dry, it applies
-// synchronous transitions (judging, parking) and returns nil when no job is needed.
-func (r *runner) nextAction(it Item, dry bool) *action {
-	ts := r.s.tasks(it)
-	needsYou := func(reason string) *action {
-		if dry {
-			return &action{label: "needs you: " + reason, it: it}
+// missingPackets lists todo tasks without a task packet, as "T<n>".
+func missingPackets(s *Store, it Item, ts []Task) []string {
+	var missing []string
+	for _, t := range ts {
+		if t.Status == "todo" && s.getDoc("task", it.ID, t.N) == "" {
+			missing = append(missing, fmt.Sprintf("T%d", t.N))
 		}
-		r.s.needsYou(it, reason)
-		r.log("%s needs you: %s", tag(it), reason)
-		return nil
 	}
+	return missing
+}
+
+// nextAction decides what an in-flight feature needs next. It is pure: it only computes
+// a decision; apply performs it (live loop) and dryRun prints label.
+func (r *runner) nextAction(it Item) decision {
+	ts := r.s.tasks(it)
+	var d decision
 	switch it.Status {
 	case "building":
-		if rf := r.s.rerunFrom(it.ID); rf != "" && !dry {
-			wt := featureWorktree(r.s, it)
-			gitRun(wt, "reset", "-q", "--hard", rf)
-			gitRun(wt, "clean", "-fdq")
-			r.s.exec("UPDATE items SET rerun_from='' WHERE id=?", it.ID)
-			r.log("%s rerun: worktree reset to %s", tag(it), rf[:min(8, len(rf))])
-		}
+		d.reset = r.s.rerunFrom(it.ID)
 		if allVerified(ts) {
-			if dry {
-				return &action{prio: 0, it: it, label: "judge"}
-			}
-			r.s.setStatus(it, "judging", "all tasks verified")
-			return r.nextAction(r.reload(it), dry)
+			d.judging = true
+			d.label = "judge"
+			d.job = &action{prio: 0, it: it, label: d.label, fn: func() { r.judgeJob(it) }}
+			return d
 		}
-		var missing []string
-		for _, t := range ts {
-			if t.Status == "todo" && r.s.getDoc("task", it.ID, t.N) == "" {
-				missing = append(missing, fmt.Sprintf("T%d", t.N))
-			}
-		}
+		missing := missingPackets(r.s, it, ts)
 		if len(missing) > 0 {
-			return &action{prio: 0, it: it, label: "plan " + strings.Join(missing, ","), fn: func() { r.planJob(it) }}
+			d.job = &action{prio: 0, it: it, label: "plan " + strings.Join(missing, ","), fn: func() { r.planJob(it) }}
+			d.label = d.job.label
+			return d
 		}
 		for i := range ts {
 			t := ts[i]
 			if t.Status == "failed" {
 				if t.Fixes >= 2 {
-					if !dry {
-						r.s.exec("UPDATE tasks SET status='blocked' WHERE item_id=? AND n=?", it.ID, t.N)
-					}
+					d.block = t.N
 					ts[i].Status = "blocked"
 					continue
 				}
-				return &action{prio: 2, it: it, label: fmt.Sprintf("fix T%d", t.N), fn: func() { r.buildJob(it, t, true) }}
+				d.job = &action{prio: 2, it: it, label: fmt.Sprintf("fix T%d", t.N), fn: func() { r.buildJob(it, t, true) }}
+				d.label = d.job.label
+				return d
 			}
 		}
 		for _, t := range ts {
 			if t.Status == "built" {
 				t := t
-				return &action{prio: 1, it: it, label: fmt.Sprintf("verify T%d", t.N), fn: func() { r.verifyJob(it, t) }}
+				d.job = &action{prio: 1, it: it, label: fmt.Sprintf("verify T%d", t.N), fn: func() { r.verifyJob(it, t) }}
+				d.label = d.job.label
+				return d
 			}
 		}
 		if t := nextRunnable(ts, nil); t != nil {
 			t := *t
-			if a := r.staleGate(it, t, dry); a != nil || r.held[it.ID] != "" {
-				return a
+			sd := r.staleGate(it, t)
+			d.fixRefs, d.unhold, d.hold = sd.fixRefs, sd.unhold, sd.hold
+			if sd.block != 0 {
+				d.block, d.blockNote = sd.block, sd.blockNote
 			}
-			return &action{prio: 2, it: it, label: fmt.Sprintf("build T%d", t.N), fn: func() { r.buildJob(it, t, false) }}
+			if sd.label != "" {
+				d.job, d.label = sd.job, sd.label
+				return d
+			}
+			d.job = &action{prio: 2, it: it, label: fmt.Sprintf("build T%d", t.N), fn: func() { r.buildJob(it, t, false) }}
+			d.label = d.job.label
+			return d
 		}
 		for _, t := range ts {
 			if t.Status == "blocked" {
 				if it.Rescopes >= maxRescopes {
-					reason := fmt.Sprintf("T%d still blocked after %d rescopes: %s", t.N, it.Rescopes, orDash(t.Note))
-					if dry {
-						return &action{label: "needs you: " + reason, it: it}
-					}
-					r.s.needsYou(it, reason)
-					r.log("%s needs you: %s", tag(it), reason)
-					return nil
+					d.park = fmt.Sprintf("T%d still blocked after %d rescopes: %s", t.N, it.Rescopes, orDash(t.Note))
+					d.label = "needs you: " + d.park
+					return d
 				}
-				return &action{prio: 0, it: it, label: "rescope", fn: func() { r.rescopeJob(it) }}
+				d.job = &action{prio: 0, it: it, label: "rescope", fn: func() { r.rescopeJob(it) }}
+				d.label = d.job.label
+				return d
 			}
 		}
 		if len(ts) == 0 {
-			return needsYou("no tasks")
+			d.park = "no tasks"
+		} else {
+			d.park = "no runnable task (dependency cycle?)"
 		}
-		return needsYou("no runnable task (dependency cycle?)")
+		d.label = "needs you: " + d.park
+		return d
 	case "judging":
-		return &action{prio: 0, it: it, label: "judge", fn: func() { r.judgeJob(it) }}
+		d.job = &action{prio: 0, it: it, label: "judge", fn: func() { r.judgeJob(it) }}
+		d.label = d.job.label
+		return d
 	case "merging":
 		r.mu.Lock()
 		paused := r.mergePaused
 		r.mu.Unlock()
 		if paused != "" {
-			return nil
+			return d
 		}
-		return &action{prio: 0, it: it, label: "merge", fn: func() { r.mergeJob(it) }}
+		d.job = &action{prio: 0, it: it, label: "merge", fn: func() { r.mergeJob(it) }}
+		d.label = d.job.label
+		return d
 	}
-	return nil
+	return d
 }
 
-// staleGate checks a task's packet refs right before its builder launches. Shifted refs are
-// auto-remapped; broken ones trigger an overseer refresh job (or hold the feature with --stale=hold).
-func (r *runner) staleGate(it Item, t Task, dry bool) *action {
-	results := r.s.checkTask(it.ID, t.N, !dry)
+// staleGate checks a task's packet refs right before its builder launches. It is pure: it
+// classifies the refs and returns what to do (remap shifted refs, refresh or hold broken ones
+// with --stale=hold); apply performs it and dryRun prints label.
+func (r *runner) staleGate(it Item, t Task) decision {
+	results := r.s.checkTask(it.ID, t.N, false)
+	var d decision
 	for _, res := range results {
-		if res.State == "shifted" && !dry {
-			r.log("%s T%d packet ref auto-fixed: %s", tag(it), t.N, res.Detail)
+		if res.State == "shifted" {
+			d.fixRefs = t.N
 		}
 	}
 	bad := needsModel(results)
 	if len(bad) == 0 {
-		delete(r.held, it.ID)
-		return nil
+		d.unhold = true
+		return d
 	}
 	var refs []string
 	for _, b := range bad {
 		refs = append(refs, b.State+" "+b.Ref.Raw)
 	}
 	reason := fmt.Sprintf("T%d packet stale: %s", t.N, strings.Join(refs, ", "))
-	if dry {
-		return &action{label: "stale: " + reason, it: it}
-	}
+	d.label = "stale: " + reason
 	if r.staleMode == "hold" {
-		if r.held[it.ID] == "" {
-			r.log("%s held: %s", tag(it), reason)
-		}
-		r.held[it.ID] = reason
-		return nil
+		d.hold = reason
+		return d
 	}
 	key := fmt.Sprintf("%d:%d", it.ID, t.N)
 	if r.wasRefreshed(key) {
-		r.block(r.reload(it), t, reason+" (still stale after refresh)")
-		return nil
+		d.block = t.N
+		d.blockNote = reason + " (still stale after refresh)"
+		return d
 	}
-	return &action{prio: 0, it: it, label: fmt.Sprintf("refresh T%d", t.N), fn: func() { r.refreshJob(it, t, key) }}
+	d.job = &action{prio: 0, it: it, label: fmt.Sprintf("refresh T%d", t.N), fn: func() { r.refreshJob(it, t, key) }}
+	return d
 }
 
 // markRefreshed records that key ("item:task") got a refresh job this run.

@@ -121,10 +121,10 @@ func (r *runner) dryRun() {
 	fmt.Printf("dry run: slots=%d\n", r.slots)
 	inflight := r.s.itemsWithStatus(inFlight)
 	for _, it := range inflight {
-		a := r.nextAction(it, true)
-		label := "-"
-		if a != nil {
-			label = a.label
+		d := r.nextAction(it)
+		label := d.label
+		if label == "" {
+			label = "-"
 		}
 		fmt.Printf("  %s %-9s next: %s\n", tag(it), it.Status, label)
 	}
@@ -210,10 +210,8 @@ func (r *runner) readyWithoutPlanning(it Item, dry bool) bool {
 	if len(readyProblems(r.s, it)) > 0 || r.s.staleCount(it) > 0 {
 		return false
 	}
-	for _, t := range r.s.tasks(it) {
-		if t.Status == "todo" && r.s.getDoc("task", it.ID, t.N) == "" {
-			return false
-		}
+	if len(missingPackets(r.s, it, r.s.tasks(it))) > 0 {
+		return false
 	}
 	if dry {
 		return true

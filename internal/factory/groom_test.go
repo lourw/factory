@@ -258,3 +258,68 @@ func TestDryRunReadiesPlannedBacklog(t *testing.T) {
 		t.Fatalf("after dry run: status = %q, want backlog", st)
 	}
 }
+
+func TestMissingPackets(t *testing.T) {
+	s := newTestStore(t)
+	it := addItem(s, "Plan me")
+	s.exec("INSERT INTO tasks(item_id,n,title,status) VALUES(?,1,'T1','todo')", it.ID)
+	s.exec("INSERT INTO tasks(item_id,n,title,status) VALUES(?,2,'T2','todo')", it.ID)
+	s.exec("INSERT INTO tasks(item_id,n,title,status) VALUES(?,3,'T3','verified')", it.ID)
+	s.putDoc("task", "x", it.ID, 1)
+	if got := strings.Join(missingPackets(s, it, s.tasks(it)), ","); got != "T2" {
+		t.Fatalf("missingPackets = [%s], want [T2]", got)
+	}
+}
+
+func TestNextActionIsPure(t *testing.T) {
+	s := newTestStore(t)
+	it := addItem(s, "Pure me")
+	s.exec("UPDATE items SET status='building', rerun_from='abc' WHERE id=?", it.ID)
+	s.exec("INSERT INTO tasks(item_id,n,title,status) VALUES(?,1,'T1','verified')", it.ID)
+	r := newRunner(s, 2)
+	d := r.nextAction(r.reload(it))
+	if got := s.item(strconv.Itoa(it.ID)).Status; got != "building" {
+		t.Fatalf("status after nextAction = %q, want building", got)
+	}
+	if rf := s.rerunFrom(it.ID); rf != "abc" {
+		t.Fatalf("rerun_from after nextAction = %q, want abc", rf)
+	}
+	if d.reset != "abc" || !d.judging || d.label != "judge" {
+		t.Fatalf("decision = %+v, want reset=abc judging label=judge", d)
+	}
+}
+
+func TestApplyMovesToJudging(t *testing.T) {
+	s := newTestStore(t)
+	it := addItem(s, "Judge me")
+	s.exec("UPDATE items SET status='building', rerun_from='' WHERE id=?", it.ID)
+	s.exec("INSERT INTO tasks(item_id,n,title,status) VALUES(?,1,'T1','verified')", it.ID)
+	r := newRunner(s, 2)
+	it = r.reload(it)
+	a := r.apply(it, r.nextAction(it))
+	if got := s.item(strconv.Itoa(it.ID)).Status; got != "judging" {
+		t.Fatalf("status after apply = %q, want judging", got)
+	}
+	if a == nil || a.label != "judge" {
+		t.Fatalf("apply = %+v, want judge job", a)
+	}
+}
+
+func TestApplyHoldsStaleItem(t *testing.T) {
+	s := newTestStore(t)
+	it := addItem(s, "Hold me")
+	r := newRunner(s, 2)
+	r.staleMode = "hold"
+	if a := r.apply(it, decision{hold: "T1 packet stale: x"}); a != nil {
+		t.Fatalf("apply hold = %+v, want nil", a)
+	}
+	if r.held[it.ID] != "T1 packet stale: x" {
+		t.Fatalf("held = %q, want %q", r.held[it.ID], "T1 packet stale: x")
+	}
+	if a := r.apply(it, decision{unhold: true}); a != nil {
+		t.Fatalf("apply unhold = %+v, want nil", a)
+	}
+	if r.held[it.ID] != "" {
+		t.Fatalf("held = %q after unhold, want empty", r.held[it.ID])
+	}
+}

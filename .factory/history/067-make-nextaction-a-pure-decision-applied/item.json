@@ -1,0 +1,242 @@
+{
+  "version": 1,
+  "id": 67,
+  "slug": "make-nextaction-a-pure-decision-applied",
+  "title": "Make nextAction a pure decision applied by the live loop and the dry run",
+  "kind": "refactor",
+  "scope": "run",
+  "priority": 3,
+  "status": "merged",
+  "park_reason": "",
+  "base": "ceb17f0f1c87382f85864a68c042bf80cb987bdb",
+  "created": 1796016705.940046,
+  "updated": 1796118599.8810196,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Extract missingPackets and use it in nextAction and planJob",
+      "covers": "AC3",
+      "deps": "",
+      "status": "verified",
+      "sha": "7f6f6a32bc10500e24f3a761824635ab23969ed0",
+      "note": "missingPackets helper extracted, used by nextAction and planJob; TestMissingPackets green, gate PASS (format/lint/test/build).",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Add the decision type and apply, and make staleGate side-effect free",
+      "covers": "AC2",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "4cc8ba4a10237a00189cd434342633a6baa8f970",
+      "note": "Added pure staleGate→decision + runner.apply (in new decision.go to fit the 400-line layout gate); nextAction computes then applies, dryRun prints d.label; TestApplyHoldsStaleItem + full gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 3,
+      "title": "Return a decision from nextAction and apply it in launch",
+      "covers": "AC1,AC2",
+      "deps": "T2",
+      "status": "verified",
+      "sha": "5836d74ae69fa4b23c64be6008df75ae05a027cc",
+      "note": "nextAction(it) decision is pure; apply performs it (incl. new park + plain-block cases); launch/dryRun rewired; TestNextActionIsPure + TestApplyMovesToJudging pass, gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 4,
+      "title": "Use missingPackets in readyWithoutPlanning",
+      "covers": "AC3",
+      "deps": "",
+      "status": "verified",
+      "sha": "5013f7ff7c937a332a162738c9f2c36bc3362c66",
+      "note": "readyWithoutPlanning now uses missingPackets; sole scan remains at scheduler.go:228; groom tests and gate pass.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 13,
+    "cost_usd": 0,
+    "secs": 8921.5120319,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796016705.9413846,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796016705.9956787,
+      "kind": "doc",
+      "msg": "imported plan (3 tasks)"
+    },
+    {
+      "ts": 1796016705.9986274,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796103362.854099,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/run.go:425-433` → `internal/factory/run.go:595-603`"
+    },
+    {
+      "ts": 1796109676.8194942,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796109867.1965895,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796110311.2636826,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796110316.9277418,
+      "task": 1,
+      "kind": "commit",
+      "msg": "7f6f6a32 3 files changed, 25 insertions(+), 12 deletions(-)"
+    },
+    {
+      "ts": 1796110670.5928707,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796110676.94899,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796111835.6236143,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796112733.5887973,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796112751.5452504,
+      "task": 2,
+      "kind": "commit",
+      "msg": "4cc8ba4a 3 files changed, 94 insertions(+), 20 deletions(-)"
+    },
+    {
+      "ts": 1796114216.7871156,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796114243.1132932,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796115763.2636302,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796116817.0867429,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796116826.3405936,
+      "task": 3,
+      "kind": "commit",
+      "msg": "5836d74a 6 files changed, 112 insertions(+), 71 deletions(-)"
+    },
+    {
+      "ts": 1796117581.317515,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796117591.3509345,
+      "task": 3,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796117591.3533635,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796118031.8685656,
+      "task": 4,
+      "kind": "task",
+      "msg": "added: Use missingPackets in readyWithoutPlanning"
+    },
+    {
+      "ts": 1796118031.871079,
+      "kind": "status",
+      "msg": "building (tasks reopened)"
+    },
+    {
+      "ts": 1796118057.027725,
+      "task": 4,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796118183.8603036,
+      "task": 4,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796118190.8399014,
+      "task": 4,
+      "kind": "commit",
+      "msg": "5013f7ff 1 file changed, 2 insertions(+), 4 deletions(-)"
+    },
+    {
+      "ts": 1796118388.8597357,
+      "task": 4,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796118395.1352181,
+      "task": 4,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796118395.1376595,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796118573.7934644,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796118599.8821726,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

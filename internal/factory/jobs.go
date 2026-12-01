@@ -33,12 +33,7 @@ func (r *runner) planJob(it Item) {
 		r.log("%s needs you: %s", tag(it), reason)
 		return
 	}
-	var missing []string
-	for _, t := range r.s.tasks(it) {
-		if t.Status == "todo" && r.s.getDoc("task", it.ID, t.N) == "" {
-			missing = append(missing, fmt.Sprintf("T%d", t.N))
-		}
-	}
+	missing := missingPackets(r.s, it, r.s.tasks(it))
 	if len(missing) > 0 {
 		reason := "planner left tasks without packets: " + strings.Join(missing, ", ")
 		r.s.needsYou(it, reason)

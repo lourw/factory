@@ -5,10 +5,10 @@ import (
 	"testing"
 )
 
-// TestNextActionDry pins down the labels nextAction reports in dry mode for each state of an
+// TestNextActionDry pins down the labels nextAction reports for each state of an
 // in-flight feature: plan, build, verify, fix, rescope, judge, merge and the needs-you cases
-// that replaced the old park labels. Dry mode only labels, it never writes, so the last block
-// asserts the rescope case left the DB untouched.
+// that replaced the old park labels. nextAction only decides, it never writes, so the last
+// block asserts the rescope case left the DB untouched.
 func TestNextActionDry(t *testing.T) {
 	type taskSpec struct {
 		status string
@@ -68,10 +68,10 @@ func TestNextActionDry(t *testing.T) {
 			}
 			r := newRunner(s, 2)
 			id := strconv.Itoa(it.ID)
-			a := r.nextAction(s.item(id), true)
-			label := "-"
-			if a != nil {
-				label = a.label
+			d := r.nextAction(s.item(id))
+			label := d.label
+			if label == "" {
+				label = "-"
 			}
 			if label != c.want {
 				t.Fatalf("want %q, got %q", c.want, label)
