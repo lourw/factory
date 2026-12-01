@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"factory/internal/gitx"
 	"factory/internal/tui"
 )
 
@@ -24,14 +25,9 @@ func dirExists(p string) bool {
 	return err == nil && st.IsDir()
 }
 
-// worktreeTop is the toplevel of the worktree containing the cwd (where gates and tests run).
-// The DB always lives at the main repo root (findRoot).
+// worktreeTop: see gitx.Top.
 func worktreeTop() string {
-	wd, _ := os.Getwd()
-	if top, err := gitOut(wd, "rev-parse", "--show-toplevel"); err == nil {
-		return top
-	}
-	return findRoot()
+	return gitx.Top()
 }
 
 // worktreesBase is where this project's worktrees live: config worktree_root, else
@@ -105,76 +101,49 @@ func slotOf(s *Store, dir string) string {
 	return base
 }
 
+// branchExists: see gitx.BranchExists.
 func branchExists(root, name string) bool {
-	return exec.Command("git", "-C", root, "show-ref", "--verify", "--quiet", "refs/heads/"+name).Run() == nil
+	return gitx.BranchExists(root, name)
 }
 
+// isAncestor: see gitx.IsAncestor.
 func isAncestor(dir, a, b string) bool {
-	return exec.Command("git", "-C", dir, "merge-base", "--is-ancestor", a, b).Run() == nil
+	return gitx.IsAncestor(dir, a, b)
 }
 
-// gitRun runs git in dir and returns combined output and success.
+// gitRun: see gitx.Run.
 func gitRun(dir string, args ...string) (string, bool) {
-	cmd := exec.Command("git", args...)
-	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GIT_EDITOR=true", "GIT_MERGE_AUTOEDIT=no")
-	out, err := cmd.CombinedOutput()
-	return strings.TrimSpace(string(out)), err == nil
+	return gitx.Run(dir, args...)
 }
 
-// treeKey hashes the worktree's full content (tracked + untracked, honoring
-// .gitignore) via a temporary index, leaving the real index alone. "" on error.
+// treeKey: see gitx.TreeKey.
 func treeKey(dir string) string {
-	f, err := os.CreateTemp("", "factory-index-*")
-	if err != nil {
-		return ""
-	}
-	idx := f.Name()
-	f.Close()
-	os.Remove(idx) // git wants to create it itself
-	defer os.Remove(idx)
-	defer os.Remove(idx + ".lock")
-	var out []byte
-	for _, args := range [][]string{{"read-tree", "HEAD"}, {"add", "-A"}, {"write-tree"}} {
-		cmd := exec.Command("git", args...)
-		cmd.Dir = dir
-		cmd.Env = append(os.Environ(), "GIT_INDEX_FILE="+idx)
-		if out, err = cmd.Output(); err != nil {
-			return ""
-		}
-	}
-	return strings.TrimSpace(string(out))
+	return gitx.TreeKey(dir)
 }
 
+// isClean: see gitx.IsClean.
 func isClean(dir string) bool {
-	out, ok := gitRun(dir, "status", "--porcelain")
-	return ok && out == ""
+	return gitx.IsClean(dir)
 }
 
+// gitPathExists: see gitx.PathExists.
 func gitPathExists(dir, name string) bool {
-	p, ok := gitRun(dir, "rev-parse", "--git-path", name)
-	if !ok {
-		return false
-	}
-	if !filepath.IsAbs(p) {
-		p = filepath.Join(dir, p)
-	}
-	_, err := os.Stat(p)
-	return err == nil
+	return gitx.PathExists(dir, name)
 }
 
+// rebaseInProgress: see gitx.RebaseInProgress.
 func rebaseInProgress(dir string) bool {
-	return gitPathExists(dir, "rebase-merge") || gitPathExists(dir, "rebase-apply")
+	return gitx.RebaseInProgress(dir)
 }
 
-func mergeInProgress(dir string) bool { return gitPathExists(dir, "MERGE_HEAD") }
+// mergeInProgress: see gitx.MergeInProgress.
+func mergeInProgress(dir string) bool {
+	return gitx.MergeInProgress(dir)
+}
 
+// conflictedFiles: see gitx.ConflictedFiles.
 func conflictedFiles(dir string) []string {
-	out, _ := gitRun(dir, "diff", "--name-only", "--diff-filter=U")
-	if out == "" {
-		return nil
-	}
-	return strings.Split(out, "\n")
+	return gitx.ConflictedFiles(dir)
 }
 
 // mainBranchErr returns the branch factory treats as main (meta main_branch, else main/master/current).
@@ -292,26 +261,14 @@ func stopRun(root string, kill bool) (int, error) {
 	return pid, err
 }
 
-// worktreeOwners maps branch name → worktree path for every checked-out worktree.
+// worktreeOwners: see gitx.WorktreeOwners.
 func worktreeOwners(root string) map[string]string {
-	out, _ := gitRun(root, "worktree", "list", "--porcelain")
-	owners := map[string]string{}
-	path := ""
-	for _, l := range strings.Split(out, "\n") {
-		switch {
-		case strings.HasPrefix(l, "worktree "):
-			path = strings.TrimPrefix(l, "worktree ")
-		case strings.HasPrefix(l, "branch refs/heads/"):
-			owners[strings.TrimPrefix(l, "branch refs/heads/")] = path
-		}
-	}
-	return owners
+	return gitx.WorktreeOwners(root)
 }
 
+// removeWorktree: see gitx.RemoveWorktree.
 func removeWorktree(root, path string) {
-	if _, ok := gitRun(root, "worktree", "remove", "--force", path); !ok {
-		os.RemoveAll(path)
-	}
+	gitx.RemoveWorktree(root, path)
 }
 
 // ---------------------------------------------------------------- land

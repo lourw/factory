@@ -4,13 +4,14 @@ import (
 	"database/sql"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
+
+	"factory/internal/gitx"
 
 	_ "modernc.org/sqlite"
 )
@@ -108,31 +109,14 @@ func contains(xs []string, x string) bool {
 	return false
 }
 
+// gitOut: see gitx.Out.
 func gitOut(dir string, args ...string) (string, error) {
-	cmd := exec.Command("git", args...)
-	cmd.Dir = dir
-	out, err := cmd.Output()
-	if err != nil {
-		if ee, ok := err.(*exec.ExitError); ok {
-			return "", fmt.Errorf("git %s: %s", strings.Join(args, " "), strings.TrimSpace(string(ee.Stderr)))
-		}
-		return "", err
-	}
-	return strings.TrimSpace(string(out)), nil
+	return gitx.Out(dir, args...)
 }
 
-// findRoot returns the main repo root (shared by worktrees), else the cwd.
+// findRoot: see gitx.FindRoot.
 func findRoot() string {
-	wd, _ := os.Getwd()
-	if c, err := gitOut(wd, "rev-parse", "--path-format=absolute", "--git-common-dir"); err == nil {
-		if filepath.Base(c) == ".git" {
-			return filepath.Dir(c)
-		}
-		if top, err := gitOut(wd, "rev-parse", "--show-toplevel"); err == nil {
-			return top
-		}
-	}
-	return wd
+	return gitx.FindRoot()
 }
 
 func dbPath(root string) string { return filepath.Join(root, ".factory", "factory.db") }

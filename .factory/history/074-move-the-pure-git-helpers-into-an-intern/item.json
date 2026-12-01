@@ -1,0 +1,200 @@
+{
+  "version": 1,
+  "id": 74,
+  "slug": "move-the-pure-git-helpers-into-an-intern",
+  "title": "Move the pure git helpers into an internal/gitx package",
+  "kind": "refactor",
+  "scope": "gitx",
+  "priority": 3,
+  "status": "merged",
+  "park_reason": "",
+  "base": "87324423a3bf2512fe8cb18f2368b828de259722",
+  "created": 1796016706.3714933,
+  "updated": 1796138142.3055024,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Create internal/gitx with the git process helpers and tests",
+      "covers": "AC1,AC2",
+      "deps": "",
+      "status": "verified",
+      "sha": "f7782bd7669cb0b46c70cc8b27236a197a89f4d7",
+      "note": "Created internal/gitx (14 exported stdlib-only git helpers + tests); focused tests and full gate PASS (format, lint, test, build).",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Make internal/factory's git helpers delegate to gitx",
+      "covers": "AC3",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "9eb3a888b839bf5de5c9fac657a8f6209b9670dc",
+      "note": "git.go/store.go helpers delegate to gitx; layering test guards `exec.Command(\"git\"`; gate PASS (format, lint, test, build).",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 7,
+    "cost_usd": 0,
+    "secs": 1551.70090512,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796016706.3726661,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796016706.4078798,
+      "kind": "doc",
+      "msg": "imported plan (2 tasks)"
+    },
+    {
+      "ts": 1796016706.41055,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796103363.3488057,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:122-153` → `internal/factory/store.go:124-155`"
+    },
+    {
+      "ts": 1796103363.3561509,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/git.go:24-32` → `internal/factory/git.go:27-35`"
+    },
+    {
+      "ts": 1796103363.3637483,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/git.go:105-175` → `internal/factory/git.go:108-178`"
+    },
+    {
+      "ts": 1796103363.3715765,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/git.go:281-301` → `internal/factory/git.go:284-304`"
+    },
+    {
+      "ts": 1796103363.382051,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:122-153` → `internal/factory/store.go:124-155`"
+    },
+    {
+      "ts": 1796103363.3899388,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/git.go:24-32` → `internal/factory/git.go:27-35`"
+    },
+    {
+      "ts": 1796103363.397602,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/git.go:105-175` → `internal/factory/git.go:108-178`"
+    },
+    {
+      "ts": 1796103363.4056056,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/git.go:281-301` → `internal/factory/git.go:284-304`"
+    },
+    {
+      "ts": 1796136589.851468,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796136589.8726447,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/git.go:284-304` → `internal/factory/git.go:295-315`"
+    },
+    {
+      "ts": 1796136783.6668043,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796136960.3002806,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796136962.3503752,
+      "task": 1,
+      "kind": "commit",
+      "msg": "f7782bd7 2 files changed, 249 insertions(+)"
+    },
+    {
+      "ts": 1796137131.8699632,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796137135.996473,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796137136.0174685,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/git.go:284-304` → `internal/factory/git.go:295-315`"
+    },
+    {
+      "ts": 1796137571.7545476,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796137810.814402,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796137814.8630104,
+      "task": 2,
+      "kind": "commit",
+      "msg": "9eb3a888 3 files changed, 54 insertions(+), 92 deletions(-)"
+    },
+    {
+      "ts": 1796137992.8970494,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796137999.2796662,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796137999.2821279,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796138133.853098,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796138142.3066294,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}
