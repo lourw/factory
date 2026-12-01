@@ -46,3 +46,65 @@ func TestStoreListsReturnErrors(t *testing.T) {
 		t.Fatal("mergedSinceErr on closed db: err = nil, want non-nil")
 	}
 }
+
+func TestStoreWritesReturnErrors(t *testing.T) {
+	s := newTestStore(t)
+	s.db.Close()
+	if err := s.setMetaErr("k", "v"); err == nil {
+		t.Fatal("setMetaErr on closed db: err = nil, want non-nil")
+	}
+	if err := s.setCfgErr("backend", "claude"); err == nil {
+		t.Fatal("setCfgErr on closed db: err = nil, want non-nil")
+	}
+	if err := s.setCfgErr("backend", "-"); err == nil {
+		t.Fatal("setCfgErr clear on closed db: err = nil, want non-nil")
+	}
+	if err := s.putDocErr("spec", "body", 1, 0); err == nil {
+		t.Fatal("putDocErr on closed db: err = nil, want non-nil")
+	}
+	if err := s.recordAgentRunErr(1, "build T1", "factory-builder", "opus", 1.5, agentUsage{}, ""); err == nil {
+		t.Fatal("recordAgentRunErr on closed db: err = nil, want non-nil")
+	}
+	if err := s.addAgentSessionErr("ses_x", 1, "build T1"); err == nil {
+		t.Fatal("addAgentSessionErr on closed db: err = nil, want non-nil")
+	}
+	if err := s.removeAgentSessionErr("ses_x"); err == nil {
+		t.Fatal("removeAgentSessionErr on closed db: err = nil, want non-nil")
+	}
+	if err := s.removeRunningJobErr(1); err == nil {
+		t.Fatal("removeRunningJobErr on closed db: err = nil, want non-nil")
+	}
+	if err := s.clearRunningJobsErr(); err == nil {
+		t.Fatal("clearRunningJobsErr on closed db: err = nil, want non-nil")
+	}
+	if err := s.refreshItemStatusErr(1); err == nil {
+		t.Fatal("refreshItemStatusErr on closed db: err = nil, want non-nil")
+	}
+}
+
+func TestOpenStoreErrMissingDB(t *testing.T) {
+	st, err := openStoreErr(t.TempDir(), false)
+	if err == nil || !strings.Contains(err.Error(), "no factory db in") {
+		t.Fatalf("openStoreErr(missing, false) err = %v, want it to contain \"no factory db in\"", err)
+	}
+	if st != nil {
+		t.Fatalf("openStoreErr(missing, false) store = %v, want nil", st)
+	}
+}
+
+func TestItemStateHelpersReturnErrors(t *testing.T) {
+	s := newTestStore(t)
+	if err := s.refreshItemStatusErr(999); err == nil || err.Error() != "no item '999'" {
+		t.Fatalf("refreshItemStatusErr(999) err = %v, want \"no item '999'\"", err)
+	}
+	if _, err := normTaskListErr("T1,x"); err == nil || !strings.Contains(err.Error(), "bad task ref 'x'") {
+		t.Fatalf("normTaskListErr(T1,x) err = %v, want it to contain \"bad task ref 'x'\"", err)
+	}
+	got, err := normTaskListErr("1, t2")
+	if err != nil {
+		t.Fatalf("normTaskListErr(1, t2) err = %v, want nil", err)
+	}
+	if got != "T1,T2" {
+		t.Fatalf("normTaskListErr(1, t2) = %q, want \"T1,T2\"", got)
+	}
+}

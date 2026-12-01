@@ -1,0 +1,258 @@
+{
+  "version": 1,
+  "id": 69,
+  "slug": "return-errors-from-store-writes-and-open",
+  "title": "Return errors from Store writes and openStore so store.go never exits",
+  "kind": "refactor",
+  "scope": "store",
+  "priority": 3,
+  "status": "merged",
+  "park_reason": "",
+  "base": "b0c0a7c4ccf52652abf7d3693c6c72f2ddcc2e99",
+  "created": 1796016706.0701525,
+  "updated": 1796117424.6598117,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Add Err forms of the Store write helpers",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "63b5001b54da0a855c2fe6c3ce17dc0597b94412",
+      "note": "Write helpers now return errors (incl. refreshItemStatusErr per AC1); old names are exiting wrappers in cmd_must.go; new closed-db test and full gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Add Err forms of refreshItemStatus, markRerun, park and normTaskList",
+      "covers": "AC1",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "5364bcd8cc0c6ba0a395d675d4aea6e9610c2d12",
+      "note": "markRerunErr + normTaskListErr convert cleanly; wrappers added; focused tests and gate --item 69 --task 2 all PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 3,
+      "title": "Return errors from openStore, migrate and the registry, and guard store.go with a test",
+      "covers": "AC2,AC3",
+      "deps": "T2",
+      "status": "verified",
+      "sha": "c134cdc0912521a5212e130e96043c66dc6174e8",
+      "note": "store.go returns errors (openStoreErr/migrate/registry/needsYouErr), exiting wrappers in cmd_must.go, exit_test.go guards it; gate PASS.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 10,
+    "cost_usd": 0,
+    "secs": 5146.636890332,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796016706.0713587,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796016706.121539,
+      "kind": "doc",
+      "msg": "imported plan (3 tasks)"
+    },
+    {
+      "ts": 1796016706.1240413,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796103363.029381,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:246-266` → `internal/factory/store.go:318-338`"
+    },
+    {
+      "ts": 1796103363.0390313,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:385-401` → `internal/factory/store.go:464-480`"
+    },
+    {
+      "ts": 1796103363.0469196,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:435-458` → `internal/factory/store.go:514-537`"
+    },
+    {
+      "ts": 1796103363.0547237,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:667-671` → `internal/factory/store.go:780-784`"
+    },
+    {
+      "ts": 1796103363.0689597,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:697-703` → `internal/factory/store.go:810-816`"
+    },
+    {
+      "ts": 1796103363.0911183,
+      "task": 3,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:268` → `internal/factory/store.go:340`"
+    },
+    {
+      "ts": 1796103363.0987108,
+      "task": 3,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:754-768` → `internal/factory/store.go:867-881`"
+    },
+    {
+      "ts": 1796112276.904236,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796112276.9156253,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:318-338` → `internal/factory/store.go:299-319`"
+    },
+    {
+      "ts": 1796112276.9236188,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:464-480` → `internal/factory/store.go:447-463`"
+    },
+    {
+      "ts": 1796112276.9346712,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:780-784` → `internal/factory/store.go:778-782`"
+    },
+    {
+      "ts": 1796112642.2658374,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796113143.031478,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796113155.5191882,
+      "task": 1,
+      "kind": "commit",
+      "msg": "63b5001b 3 files changed, 110 insertions(+), 24 deletions(-)"
+    },
+    {
+      "ts": 1796113455.2682054,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796113462.733338,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796113462.7474804,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:810-816` → `internal/factory/store.go:808-814`"
+    },
+    {
+      "ts": 1796113699.9375908,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796114439.4097388,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796114447.0157006,
+      "task": 2,
+      "kind": "commit",
+      "msg": "5364bcd8 3 files changed, 55 insertions(+), 11 deletions(-)"
+    },
+    {
+      "ts": 1796114700.9420211,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796114709.880027,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796114709.8957171,
+      "task": 3,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:340` → `internal/factory/store.go:321`"
+    },
+    {
+      "ts": 1796114709.9037151,
+      "task": 3,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:867-881` → `internal/factory/store.go:865-879`"
+    },
+    {
+      "ts": 1796116036.495417,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796116498.7184112,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796116509.8110723,
+      "task": 3,
+      "kind": "commit",
+      "msg": "c134cdc0 4 files changed, 120 insertions(+), 18 deletions(-)"
+    },
+    {
+      "ts": 1796117240.9294078,
+      "task": 3,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796117243.6933377,
+      "task": 3,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796117243.6963046,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796117417.1483705,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796117424.661235,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

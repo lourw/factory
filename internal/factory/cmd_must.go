@@ -99,3 +99,71 @@ func (s *Store) mergedSince(ts float64) []Item {
 	check(err)
 	return out
 }
+
+func (s *Store) setMeta(key, val string) {
+	check(s.setMetaErr(key, val))
+}
+
+func (s *Store) setCfg(key, val string) {
+	check(s.setCfgErr(key, val))
+}
+
+func (s *Store) putDoc(kind, body string, itemID, n int) {
+	check(s.putDocErr(kind, body, itemID, n))
+}
+
+func (s *Store) recordAgentRun(itemID int, label, agent, model string, secs float64, u agentUsage, tools string) {
+	check(s.recordAgentRunErr(itemID, label, agent, model, secs, u, tools))
+}
+
+func (s *Store) addAgentSession(id string, itemID int, label string) {
+	check(s.addAgentSessionErr(id, itemID, label))
+}
+
+func (s *Store) removeAgentSession(id string) {
+	check(s.removeAgentSessionErr(id))
+}
+
+func (s *Store) removeRunningJob(id int64) {
+	check(s.removeRunningJobErr(id))
+}
+
+func (s *Store) clearRunningJobs() {
+	check(s.clearRunningJobsErr())
+}
+
+func (s *Store) refreshItemStatus(itemID int) {
+	check(s.refreshItemStatusErr(itemID))
+}
+
+func (s *Store) markRerun(it Item, n int, why string) []int {
+	ns, err := s.markRerunErr(it, n, why)
+	check(err)
+	return ns
+}
+
+func normTaskList(s string) string {
+	out, err := normTaskListErr(s)
+	check(err)
+	return out
+}
+
+func (s *Store) needsYou(it Item, reason string) {
+	check(s.needsYouErr(it, reason))
+}
+
+func openStore(root string, create bool) *Store {
+	st, err := openStoreErr(root, create)
+	check(err)
+	return st
+}
+
+func cur() *Store { return openStore(findRoot(), false) }
+
+func writeRegistry(paths []string) {
+	check(writeRegistryErr(paths))
+}
+
+func register(root string) {
+	check(registerErr(root))
+}

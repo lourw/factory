@@ -137,18 +137,25 @@ func findRoot() string {
 
 func dbPath(root string) string { return filepath.Join(root, ".factory", "factory.db") }
 
-func openStore(root string, create bool) *Store {
+func openStoreErr(root string, create bool) (*Store, error) {
 	p := dbPath(root)
 	if _, err := os.Stat(p); err != nil && !create {
-		die("no factory db in %s (run `factory init`)", root)
+		return nil, fmt.Errorf("no factory db in %s (run `factory init`)", root)
 	}
-	check(os.MkdirAll(filepath.Dir(p), 0o755))
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		return nil, err
+	}
 	db, err := sql.Open("sqlite", p+"?_pragma=busy_timeout(15000)&_pragma=journal_mode(WAL)")
-	check(err)
+	if err != nil {
+		return nil, err
+	}
 	db.SetMaxOpenConns(1)
 	st := &Store{db, root}
-	st.migrate()
-	return st
+	if err := st.migrate(); err != nil {
+		db.Close()
+		return nil, err
+	}
+	return st, nil
 }
 
 // migration is one schema step. PRAGMA user_version counts the steps applied.
@@ -209,8 +216,8 @@ var migrations = []migration{
 }
 
 // migrate upgrades databases created by older versions of factory.
-func (s *Store) migrate() {
-	check(s.runMigrations(migrations))
+func (s *Store) migrate() error {
+	return s.runMigrations(migrations)
 }
 
 // runMigrations applies steps v..len(ms)-1, each in its own transaction,
@@ -296,16 +303,16 @@ func (s *Store) cfg(key, def string) string {
 	return def
 }
 
-func (s *Store) setCfg(key, val string) {
+func (s *Store) setCfgErr(key, val string) error {
 	k := "cfg." + key
 	if key == "main_branch" {
 		k = key
 	}
 	if val == "" || val == "-" {
-		s.exec("DELETE FROM meta WHERE key=?", k)
-		return
+		_, err := s.execErr("DELETE FROM meta WHERE key=?", k)
+		return err
 	}
-	s.setMeta(k, val)
+	return s.setMetaErr(k, val)
 }
 
 func (s *Store) meta(key string) string {
@@ -314,11 +321,10 @@ func (s *Store) meta(key string) string {
 	return v
 }
 
-func (s *Store) setMeta(key, val string) {
-	s.exec("INSERT INTO meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", key, val)
+func (s *Store) setMetaErr(key, val string) error {
+	_, err := s.execErr("INSERT INTO meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", key, val)
+	return err
 }
-
-func cur() *Store { return openStore(findRoot(), false) }
 
 func (s *Store) execErr(q string, args ...any) (sql.Result, error) {
 	return s.db.Exec(q, args...)
@@ -446,20 +452,23 @@ func (s *Store) lastEvent(itemID int, kind string) (msg string, n int) {
 
 // recordAgentRun stores the duration, cost and token usage of one agent job.
 // tools is a count summary like "Bash:9 Read:5".
-func (s *Store) recordAgentRun(itemID int, label, agent, model string, secs float64, u agentUsage, tools string) {
-	s.exec(`INSERT INTO agent_runs(ts,item_id,label,agent,model,secs,cost_usd,input_tokens,output_tokens,
+func (s *Store) recordAgentRunErr(itemID int, label, agent, model string, secs float64, u agentUsage, tools string) error {
+	_, err := s.execErr(`INSERT INTO agent_runs(ts,item_id,label,agent,model,secs,cost_usd,input_tokens,output_tokens,
   cache_read,cache_creation,turns,tools) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		now(), itemID, label, agent, model, secs, u.Cost, u.In, u.Out, u.CacheRead, u.CacheCreate, u.Turns, tools)
+	return err
 }
 
 // addAgentSession records a live agent session so an interrupted run's leftovers can be deleted later.
-func (s *Store) addAgentSession(id string, itemID int, label string) {
-	s.exec("INSERT OR REPLACE INTO agent_sessions(id,item_id,label,ts) VALUES(?,?,?,?)", id, itemID, label, now())
+func (s *Store) addAgentSessionErr(id string, itemID int, label string) error {
+	_, err := s.execErr("INSERT OR REPLACE INTO agent_sessions(id,item_id,label,ts) VALUES(?,?,?,?)", id, itemID, label, now())
+	return err
 }
 
 // removeAgentSession forgets a session once it has been deleted.
-func (s *Store) removeAgentSession(id string) {
-	s.exec("DELETE FROM agent_sessions WHERE id=?", id)
+func (s *Store) removeAgentSessionErr(id string) error {
+	_, err := s.execErr("DELETE FROM agent_sessions WHERE id=?", id)
+	return err
 }
 
 // agentSessions lists the recorded session ids, oldest first.
@@ -498,8 +507,9 @@ func (s *Store) addRunningJobErr(itemID int, label, agent string) (int64, error)
 }
 
 // removeRunningJob forgets a job once its process has ended.
-func (s *Store) removeRunningJob(id int64) {
-	s.exec("DELETE FROM running_jobs WHERE id=?", id)
+func (s *Store) removeRunningJobErr(id int64) error {
+	_, err := s.execErr("DELETE FROM running_jobs WHERE id=?", id)
+	return err
 }
 
 // runningJobs lists the running jobs ordered by item id, then start time.
@@ -521,8 +531,9 @@ func (s *Store) runningJobsErr() ([]runningJob, error) {
 }
 
 // clearRunningJobs removes every recorded job (leftovers from a dead run).
-func (s *Store) clearRunningJobs() {
-	s.exec("DELETE FROM running_jobs")
+func (s *Store) clearRunningJobsErr() error {
+	_, err := s.execErr("DELETE FROM running_jobs")
+	return err
 }
 
 func (s *Store) setStatusErr(it Item, status, why string) error {
@@ -667,24 +678,35 @@ func progress(ts []Task) string {
 	return out
 }
 
-// refreshItemStatus keeps the item status consistent with its tasks:
+// refreshItemStatusErr keeps the item status consistent with its tasks:
 // building with every task verified → judging; judging/merging with an unverified task → building.
-func (s *Store) refreshItemStatus(itemID int) {
-	it := s.item(strconv.Itoa(itemID))
-	all := allVerified(s.tasks(it))
+func (s *Store) refreshItemStatusErr(itemID int) error {
+	it, err := s.itemErr(strconv.Itoa(itemID))
+	if err != nil {
+		return err
+	}
+	ts, err := s.tasksErr(it)
+	if err != nil {
+		return err
+	}
+	all := allVerified(ts)
 	switch {
 	case it.Status == "building" && all:
-		s.setStatus(it, "judging", "all tasks verified")
+		return s.setStatusErr(it, "judging", "all tasks verified")
 	case (it.Status == "judging" || it.Status == "merging") && !all:
-		s.setStatus(it, "building", "tasks reopened")
+		return s.setStatusErr(it, "building", "tasks reopened")
 	}
+	return nil
 }
 
-// markRerun sends task n, and every built/verified task whose commit descends from
+// markRerunErr sends task n, and every built/verified task whose commit descends from
 // task n's commit, back to todo; judging items return to building. rerun_from
 // records the parent of task n's commit. Returns the affected task numbers.
-func (s *Store) markRerun(it Item, n int, why string) []int {
-	ts := s.tasks(it)
+func (s *Store) markRerunErr(it Item, n int, why string) ([]int, error) {
+	ts, err := s.tasksErr(it)
+	if err != nil {
+		return nil, err
+	}
 	var tn Task
 	for _, t := range ts {
 		if t.N == n {
@@ -707,18 +729,26 @@ func (s *Store) markRerun(it Item, n int, why string) []int {
 			continue
 		}
 		affected = append(affected, t.N)
-		s.exec("UPDATE tasks SET status='todo', sha='', fixes=0, updated=? WHERE item_id=? AND n=?", now(), it.ID, t.N)
+		if _, err := s.execErr("UPDATE tasks SET status='todo', sha='', fixes=0, updated=? WHERE item_id=? AND n=?", now(), it.ID, t.N); err != nil {
+			return nil, err
+		}
 	}
 	if hasGit {
 		if from, err := gitOut(dir, "rev-parse", tn.Sha+"^"); err == nil {
-			s.exec("UPDATE items SET rerun_from=? WHERE id=?", from, it.ID)
+			if _, err := s.execErr("UPDATE items SET rerun_from=? WHERE id=?", from, it.ID); err != nil {
+				return nil, err
+			}
 		}
 	}
-	s.event(it.ID, "task", "rerun: "+why+" ("+taskList(affected)+")", n)
-	if it.Status == "judging" {
-		s.setStatus(it, "building", "rerun: "+why)
+	if err := s.eventErr(it.ID, "task", "rerun: "+why+" ("+taskList(affected)+")", n); err != nil {
+		return nil, err
 	}
-	return affected
+	if it.Status == "judging" {
+		if err := s.setStatusErr(it, "building", "rerun: "+why); err != nil {
+			return nil, err
+		}
+	}
+	return affected, nil
 }
 
 func taskList(ns []int) string {
@@ -743,10 +773,12 @@ func isNeedsYou(it Item) bool {
 
 // needsYou frees an item's slot (worktree kept, see parkWorktree) and puts it back in
 // backlog with a "needs you:" note; backlog planning skips it until the note is cleared.
-func (s *Store) needsYou(it Item, reason string) {
+func (s *Store) needsYouErr(it Item, reason string) error {
 	parkWorktree(s, it)
-	s.exec("UPDATE items SET park_reason=?, slot=0 WHERE id=?", "needs you: "+reason, it.ID)
-	s.setStatus(it, "backlog", "needs you: "+reason)
+	if _, err := s.execErr("UPDATE items SET park_reason=?, slot=0 WHERE id=?", "needs you: "+reason, it.ID); err != nil {
+		return err
+	}
+	return s.setStatusErr(it, "backlog", "needs you: "+reason)
 }
 
 // ---------------------------------------------------------------- docs
@@ -775,10 +807,11 @@ func (s *Store) mergedSinceErr(ts float64) ([]Item, error) {
 	  WHERE e.item_id=items.id AND e.kind='status' AND e.msg LIKE 'merged%') > ? ORDER BY id`, ts)
 }
 
-func (s *Store) putDoc(kind, body string, itemID, n int) {
-	s.exec(`INSERT INTO docs(item_id,task_n,kind,body,updated) VALUES(?,?,?,?,?)
+func (s *Store) putDocErr(kind, body string, itemID, n int) error {
+	_, err := s.execErr(`INSERT INTO docs(item_id,task_n,kind,body,updated) VALUES(?,?,?,?,?)
 	        ON CONFLICT(item_id,task_n,kind) DO UPDATE SET body=excluded.body, updated=excluded.updated`,
 		itemID, n, kind, body, now())
+	return err
 }
 
 type AC struct{ ID, Text string }
@@ -805,12 +838,16 @@ func splitList(s string) []string {
 	return out
 }
 
-func normTaskList(s string) string {
+func normTaskListErr(s string) (string, error) {
 	var out []string
 	for _, d := range splitList(s) {
-		out = append(out, fmt.Sprintf("T%d", taskN(d)))
+		n, err := taskNErr(d)
+		if err != nil {
+			return "", err
+		}
+		out = append(out, fmt.Sprintf("T%d", n))
 	}
-	return strings.Join(out, ",")
+	return strings.Join(out, ","), nil
 }
 
 func ago(ts float64) string {
@@ -862,18 +899,21 @@ func registry() []string {
 	return out
 }
 
-func writeRegistry(paths []string) {
-	check(os.MkdirAll(dataDir(), 0o755))
+func writeRegistryErr(paths []string) error {
+	if err := os.MkdirAll(dataDir(), 0o755); err != nil {
+		return err
+	}
 	body := strings.Join(paths, "\n")
 	if body != "" {
 		body += "\n"
 	}
-	check(os.WriteFile(registryPath(), []byte(body), 0o644))
+	return os.WriteFile(registryPath(), []byte(body), 0o644)
 }
 
-func register(root string) {
+func registerErr(root string) error {
 	paths := registry()
 	if !contains(paths, root) {
-		writeRegistry(append(paths, root))
+		return writeRegistryErr(append(paths, root))
 	}
+	return nil
 }
