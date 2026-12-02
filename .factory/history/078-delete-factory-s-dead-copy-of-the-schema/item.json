@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "id": 78,
+  "slug": "delete-factory-s-dead-copy-of-the-schema",
+  "title": "Delete factory's dead copy of the schema and migrations",
+  "kind": "refactor",
+  "scope": "store",
+  "priority": 2,
+  "status": "merged",
+  "park_reason": "",
+  "base": "7b180261839fc267ee7358402cd185e904856cdc",
+  "created": 1796193218.2030451,
+  "updated": 1796195318.0517447,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Port the four migration tests into internal/store/migrate_test.go",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "898633181fdfd2a3824f346d697942f9dcebd2f5",
+      "note": "New internal/store/migrate_test.go ports all four migration tests against store's real migrations; focused test PASS, gate PASS (format/lint/test/build).",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Delete factory's schema, migrations and their old tests",
+      "covers": "AC2",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "4ede31f36e2f1a8fca252d4052bb1932dbea9c20",
+      "note": "Deleted schema/refsSchema/migration code + 4 ported tests from internal/factory (320 lines, pure deletion); rg check clean, gate PASS.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 5,
+    "cost_usd": 0,
+    "secs": 1770.530788695,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796193218.205747,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796193218.2427938,
+      "kind": "doc",
+      "msg": "imported plan (2 tasks)"
+    },
+    {
+      "ts": 1796193218.2454743,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796193546.9557226,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796193943.3246222,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796193953.5710566,
+      "task": 1,
+      "kind": "commit",
+      "msg": "89863318 1 file changed, 238 insertions(+)"
+    },
+    {
+      "ts": 1796194227.9084592,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796194232.6403913,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796194804.894862,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796194815.5784411,
+      "task": 2,
+      "kind": "commit",
+      "msg": "4ede31f3 3 files changed, 320 deletions(-)"
+    },
+    {
+      "ts": 1796195185.0700133,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796195201.6250446,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796195219.212491,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796195219.215494,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796195312.8639321,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796195318.053191,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

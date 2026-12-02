@@ -12,12 +12,6 @@ import (
 // Stale-packet detection: packets reference code ("Read first" refs). When other features
 // merge, those refs can shift (auto-remapped), change, disappear, or lose their symbol.
 
-const refsSchema = `
-CREATE TABLE IF NOT EXISTS packet_refs(
-  item_id INTEGER, task_n INTEGER, raw TEXT, path TEXT, start_line INTEGER DEFAULT 0, end_line INTEGER DEFAULT 0,
-  symbol TEXT DEFAULT '', blob TEXT DEFAULT '', base_commit TEXT DEFAULT '');
-`
-
 type packetRef = store.PacketRef
 
 type hunk struct{ OldStart, OldCount, NewStart, NewCount int }
