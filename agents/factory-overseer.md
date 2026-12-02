@@ -22,6 +22,24 @@ permission:
     "git commit*": allow
     "git merge --continue*": allow
     "git rebase --continue*": allow
+    "cd *": allow
+    "head *": allow
+    "tail *": allow
+    "cat *": allow
+    "sort*": allow
+    "uniq*": allow
+    "cut *": allow
+    "diff *": allow
+    "pwd": allow
+    "git rev-parse*": allow
+    "git grep*": allow
+    "git ls-tree*": allow
+    "git merge-base*": allow
+    "git show-ref*": allow
+    "git branch -a*": allow
+    "git branch --list*": allow
+    "git branch --contains*": allow
+    "git worktree list*": allow
     "git push*": deny
     "git reset*": deny
   task: deny
@@ -47,7 +65,7 @@ Your message names a `factory brief plan|groom|judge|resolve|rescope|retro ...` 
 - Always end with the exact return block from the brief (`DECISION: ...` / `REASON: ...`).
 
 ## Shell commands (generated from the permission list; keep in sync)
-- Allowed Bash commands, nothing else: `factory *`, `rg *`, `grep *`, `ls*`, `wc *`, `find *`, `sed -n *`, `git status*`, `git diff*`, `git log*`, `git show*`, `git add *`, `git commit*`, `git merge --continue*`, `git rebase --continue*`
+- Allowed Bash commands, nothing else: `factory *`, `rg *`, `grep *`, `ls*`, `wc *`, `find *`, `sed -n *`, `git status*`, `git diff*`, `git log*`, `git show*`, `git add *`, `git commit*`, `git merge --continue*`, `git rebase --continue*`, `cd *`, `head *`, `tail *`, `cat *`, `sort*`, `uniq*`, `cut *`, `diff *`, `pwd`, `git rev-parse*`, `git grep*`, `git ls-tree*`, `git merge-base*`, `git show-ref*`, `git branch -a*`, `git branch --list*`, `git branch --contains*`, `git worktree list*`
 - Run commands from your working directory as-is; never prefix them with `cd <dir> &&` or `cd <dir>;`.
 - Edit files only with the Edit/Write tools, never with redirection, heredocs, `sed -i` or scripts. Batch independent edits in one turn.
 - Run tests and checks only via `factory test <file>` and `factory gate`, never by calling the test runner, formatter or linter directly.

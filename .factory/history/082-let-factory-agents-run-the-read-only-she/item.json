@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "id": 82,
+  "slug": "let-factory-agents-run-the-read-only-she",
+  "title": "Let factory agents run the read-only shell commands they keep reaching for",
+  "kind": "feat",
+  "scope": "agents",
+  "priority": 1,
+  "status": "merged",
+  "park_reason": "",
+  "base": "7b180261839fc267ee7358402cd185e904856cdc",
+  "created": 1796193309.1992831,
+  "updated": 1796194766.5846875,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Widen the three agents' bash allowlists and pin them with a test",
+      "covers": "AC1,AC2",
+      "deps": "",
+      "status": "verified",
+      "sha": "5e2c524143e5061354102499d088b81df8717197",
+      "note": "AC1/AC2 allowlists added to all 3 agent frontmatters + generated lines synced; TestAgentReadOnlyCommands added; focused tests and gate PASS.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 3,
+    "cost_usd": 0,
+    "secs": 1219.294083964,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796193309.2006915,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796193309.23265,
+      "kind": "doc",
+      "msg": "imported plan (1 tasks)"
+    },
+    {
+      "ts": 1796193309.2368317,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796193546.9024289,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796194175.7369163,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796194183.0473044,
+      "task": 1,
+      "kind": "commit",
+      "msg": "5e2c5241 4 files changed, 112 insertions(+), 3 deletions(-)"
+    },
+    {
+      "ts": 1796194547.7614486,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796194555.4428542,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796194555.4453073,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796194758.135538,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796194766.5858257,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

@@ -442,6 +442,69 @@ func TestBuilderCanRemoveFiles(t *testing.T) {
 	}
 }
 
+func TestAgentReadOnlyCommands(t *testing.T) {
+	// Read-only commands every factory agent should be allowed to run.
+	common := []string{"cd *", "head *", "tail *", "cat *", "sort*", "uniq*", "cut *", "diff *", "pwd"}
+	repo := []string{
+		"find *", "git status*", "git rev-parse*", "git grep*", "git ls-tree*",
+		"git merge-base*", "git show-ref*", "git branch -a*", "git branch --list*",
+		"git branch --contains*", "git worktree list*",
+	}
+	allowed := map[string][]string{
+		"builder":  common,
+		"verifier": append(append([]string{}, common...), repo...),
+		"overseer": append(append([]string{}, common...), repo...),
+	}
+	for _, name := range []string{"builder", "verifier", "overseer"} {
+		b, err := opencodeFS.ReadFile("agents/factory-" + name + ".md")
+		if err != nil {
+			t.Fatal(err)
+		}
+		front, _ := splitFrontmatter(string(b))
+		got := claudeAllowedTools(front)
+		has := func(s string) bool {
+			for _, x := range got {
+				if x == s {
+					return true
+				}
+			}
+			return false
+		}
+		for _, p := range allowed[name] {
+			if !has("Bash(" + p + ")") {
+				t.Errorf("%s missing %q: %v", name, p, got)
+			}
+		}
+	}
+	// The verifier must stay read-only: no Edit, no git mutating commands.
+	vb, err := opencodeFS.ReadFile("agents/factory-verifier.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	vfront, _ := splitFrontmatter(string(vb))
+	for _, x := range claudeAllowedTools(vfront) {
+		if x == "Edit" || x == "Write" {
+			t.Errorf("verifier must not allow %q", x)
+		}
+		for _, bad := range []string{"Bash(git add", "Bash(git commit", "Bash(git reset", "Bash(git checkout"} {
+			if strings.HasPrefix(x, bad) {
+				t.Errorf("verifier must not allow %q", x)
+			}
+		}
+	}
+	// The overseer must still deny push and reset.
+	ob, err := opencodeFS.ReadFile("agents/factory-overseer.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ofront, _ := splitFrontmatter(string(ob))
+	for _, want := range []string{`"git push*": deny`, `"git reset*": deny`} {
+		if !strings.Contains(ofront, want) {
+			t.Errorf("overseer frontmatter missing %q", want)
+		}
+	}
+}
+
 func TestE2EScriptsCleanUp(t *testing.T) {
 	files, _ := filepath.Glob("../../test/e2e/*.sh")
 	if len(files) == 0 {

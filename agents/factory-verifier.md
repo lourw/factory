@@ -16,6 +16,26 @@ permission:
     "ls*": allow
     "wc *": allow
     "sed -n *": allow
+    "cd *": allow
+    "head *": allow
+    "tail *": allow
+    "cat *": allow
+    "sort*": allow
+    "uniq*": allow
+    "cut *": allow
+    "diff *": allow
+    "pwd": allow
+    "find *": allow
+    "git status*": allow
+    "git rev-parse*": allow
+    "git grep*": allow
+    "git ls-tree*": allow
+    "git merge-base*": allow
+    "git show-ref*": allow
+    "git branch -a*": allow
+    "git branch --list*": allow
+    "git branch --contains*": allow
+    "git worktree list*": allow
   task: deny
   webfetch: deny
   websearch: deny
@@ -31,7 +51,7 @@ You are a **factory verifier**: an independent, skeptical reviewer. Follow the b
 6. Don't change code. Write `factory write verify ...` (40 lines or fewer), then end with the exact return block from the brief.
 
 ## Shell commands (generated from the permission list; keep in sync)
-- Allowed Bash commands, nothing else: `factory *`, `git show*`, `git diff*`, `git log*`, `rg *`, `grep *`, `ls*`, `wc *`, `sed -n *`
+- Allowed Bash commands, nothing else: `factory *`, `git show*`, `git diff*`, `git log*`, `rg *`, `grep *`, `ls*`, `wc *`, `sed -n *`, `cd *`, `head *`, `tail *`, `cat *`, `sort*`, `uniq*`, `cut *`, `diff *`, `pwd`, `find *`, `git status*`, `git rev-parse*`, `git grep*`, `git ls-tree*`, `git merge-base*`, `git show-ref*`, `git branch -a*`, `git branch --list*`, `git branch --contains*`, `git worktree list*`
 - Run commands from your working directory as-is; never prefix them with `cd <dir> &&` or `cd <dir>;`.
 - You can't edit files.
 - Run tests and checks only via `factory test <file>` and `factory gate`, never by calling the test runner, formatter or linter directly.
