@@ -112,22 +112,15 @@ func (s *Store) setCfgErr(key, val string) error {
 		k = key
 	}
 	if val == "" || val == "-" {
-		_, err := s.execErr("DELETE FROM meta WHERE key=?", k)
+		_, err := s.Exec("DELETE FROM meta WHERE key=?", k)
 		return err
 	}
-	return s.setMetaErr(k, val)
+	return s.SetMeta(k, val)
 }
 
 func (s *Store) meta(key string) string {
-	var v string
-	s.db.QueryRow("SELECT value FROM meta WHERE key=?", key).Scan(&v)
+	v, _ := s.Store.Meta(key)
 	return v
-}
-
-func (s *Store) setMetaErr(key, val string) error { return s.Store.SetMeta(key, val) }
-
-func (s *Store) execErr(q string, args ...any) (sql.Result, error) {
-	return s.Store.Exec(q, args...)
 }
 
 // ---------------------------------------------------------------- items
@@ -141,10 +134,6 @@ func parseRequires(s *Store, selfID int, v string) (string, error) {
 // unmetRequires returns the ids in it.Requires whose item is not merged, ascending.
 func (s *Store) unmetRequires(it Item) []int {
 	return s.Store.UnmetRequires(it)
-}
-
-func (s *Store) eventErr(itemID int, kind, msg string, n int) error {
-	return s.Store.Event(itemID, kind, msg, n)
 }
 
 // lastEvent returns the newest message of kind for an item and how many such events exist.
@@ -164,10 +153,6 @@ func (s *Store) recordAgentRunErr(itemID int, label, agent, model string, secs f
 
 // runningJob is one agent job currently running under factory run.
 type runningJob = store.RunningJob
-
-func (s *Store) setStatusErr(it Item, status, why string) error {
-	return s.Store.SetStatus(it, status, why)
-}
 
 func branchName(it Item) string { return fmt.Sprintf("factory-wip/%s-%s", fid(it.ID), it.Slug) }
 
@@ -234,9 +219,9 @@ func (s *Store) refreshItemStatusErr(itemID int) error {
 	all := allVerified(ts)
 	switch {
 	case it.Status == "building" && all:
-		return s.setStatusErr(it, "judging", "all tasks verified")
+		return s.SetStatus(it, "judging", "all tasks verified")
 	case (it.Status == "judging" || it.Status == "merging") && !all:
-		return s.setStatusErr(it, "building", "tasks reopened")
+		return s.SetStatus(it, "building", "tasks reopened")
 	}
 	return nil
 }
@@ -246,20 +231,20 @@ func (s *Store) refreshItemStatusErr(itemID int) error {
 // base, logs the rerun event, and returns judging items to building.
 func (s *Store) resetTasksErr(it Item, n int, affected []int, from, why string) error {
 	for _, tn := range affected {
-		if _, err := s.execErr("UPDATE tasks SET status='todo', sha='', fixes=0, updated=? WHERE item_id=? AND n=?", now(), it.ID, tn); err != nil {
+		if _, err := s.Exec("UPDATE tasks SET status='todo', sha='', fixes=0, updated=? WHERE item_id=? AND n=?", now(), it.ID, tn); err != nil {
 			return err
 		}
 	}
 	if from != "" {
-		if _, err := s.execErr("UPDATE items SET rerun_from=? WHERE id=?", from, it.ID); err != nil {
+		if _, err := s.Exec("UPDATE items SET rerun_from=? WHERE id=?", from, it.ID); err != nil {
 			return err
 		}
 	}
-	if err := s.eventErr(it.ID, "task", "rerun: "+why+" ("+taskList(affected)+")", n); err != nil {
+	if err := s.Event(it.ID, "task", "rerun: "+why+" ("+taskList(affected)+")", n); err != nil {
 		return err
 	}
 	if it.Status == "judging" {
-		if err := s.setStatusErr(it, "building", "rerun: "+why); err != nil {
+		if err := s.SetStatus(it, "building", "rerun: "+why); err != nil {
 			return err
 		}
 	}
@@ -289,11 +274,7 @@ func isNeedsYou(it Item) bool {
 // ---------------------------------------------------------------- docs
 
 func (s *Store) getDoc(kind string, itemID, n int) string {
-	var body string
-	err := s.db.QueryRow("SELECT body FROM docs WHERE item_id=? AND task_n=? AND kind=?", itemID, n, kind).Scan(&body)
-	if err != nil {
-		return ""
-	}
+	body, _ := s.Store.GetDoc(kind, itemID, n)
 	return body
 }
 
@@ -310,10 +291,6 @@ func (s *Store) docUpdated(kind string, itemID, n int) float64 {
 func (s *Store) mergedSinceErr(ts float64) ([]Item, error) {
 	return s.Items(`WHERE status='merged' AND (SELECT max(ts) FROM events e
 	  WHERE e.item_id=items.id AND e.kind='status' AND e.msg LIKE 'merged%') > ? ORDER BY id`, ts)
-}
-
-func (s *Store) putDocErr(kind, body string, itemID, n int) error {
-	return s.Store.PutDoc(kind, body, itemID, n)
 }
 
 type AC struct{ ID, Text string }

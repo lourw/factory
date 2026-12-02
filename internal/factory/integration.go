@@ -45,23 +45,23 @@ func (r *runner) gateFailedAfterMerge(it Item, wt, base, summary string) {
 		stat, _ = gitRun(wt, "diff", "--stat=120", base+".."+integrationBranch)
 	}
 	body := integrationPacket(capLines(strings.TrimSpace(subjects), 15), capLines(strings.TrimSpace(stat), 15), summary)
-	_, err = r.s.execErr("INSERT INTO tasks(item_id,n,title,covers,deps,updated) VALUES(?,?,?,?,?,?)",
+	_, err = r.s.Exec("INSERT INTO tasks(item_id,n,title,covers,deps,updated) VALUES(?,?,?,?,?,?)",
 		it.ID, n, integrationTitle, "", "", now())
 	if err == nil {
-		err = r.s.putDocErr("task", body, it.ID, n)
+		err = r.s.PutDoc("task", body, it.ID, n)
 	}
 	if err == nil && len(parseRefs(body)) > 0 {
 		err = r.s.storeRefsErr(it.ID, n, body)
 	}
 	if err == nil {
-		err = r.s.eventErr(it.ID, "task", fmt.Sprintf("integration task T%d added", n), n)
+		err = r.s.Event(it.ID, "task", fmt.Sprintf("integration task T%d added", n), n)
 	}
 	var re Item
 	if err == nil {
 		re, err = r.reload(it)
 	}
 	if err == nil {
-		err = r.s.setStatusErr(re, "building", "integration task added")
+		err = r.s.SetStatus(re, "building", "integration task added")
 	}
 	if r.storeErr(it, "integration", err) {
 		return

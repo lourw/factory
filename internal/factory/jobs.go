@@ -86,7 +86,7 @@ func (r *runner) groomJob(it Item) {
 	}
 	pr := readyProblems(r.s, it)
 	if firstWord(out["DECISION"]) == "ready" && len(pr) == 0 {
-		if r.storeErr(it, "groom set-status", r.s.setStatusErr(it, "ready", "planned by overseer")) {
+		if r.storeErr(it, "groom set-status", r.s.SetStatus(it, "ready", "planned by overseer")) {
 			return
 		}
 		r.mu.Lock()
@@ -104,7 +104,7 @@ func (r *runner) groomJob(it Item) {
 	}
 	if firstWord(out["DECISION"]) == "ready" && len(pr) > 0 {
 		if _, n := r.s.lastEvent(it.ID, "groom-rejected"); n == 0 {
-			if r.storeErr(it, "groom event", r.s.eventErr(it.ID, "groom-rejected", strings.Join(pr, "; "), 0)) {
+			if r.storeErr(it, "groom event", r.s.Event(it.ID, "groom-rejected", strings.Join(pr, "; "), 0)) {
 				return
 			}
 			r.log("%s plan incomplete, retrying next run: %s", tag(it), strings.Join(pr, "; "))
@@ -115,7 +115,7 @@ func (r *runner) groomJob(it Item) {
 	if len(pr) > 0 {
 		note += "; " + strings.Join(pr, "; ")
 	}
-	if _, err := r.s.execErr("UPDATE items SET park_reason=? WHERE id=?", note, it.ID); r.storeErr(it, "groom park-reason", err) {
+	if _, err := r.s.Exec("UPDATE items SET park_reason=? WHERE id=?", note, it.ID); r.storeErr(it, "groom park-reason", err) {
 		return
 	}
 	r.log("%s needs you: %s", tag(it), note)
@@ -130,7 +130,7 @@ func (r *runner) retroJob() {
 	}
 	d := firstWord(out["DECISION"])
 	if d == "unchanged" {
-		if _, err := r.s.execErr("UPDATE docs SET updated=? WHERE item_id=0 AND task_n=0 AND kind='map'", now()); r.storeErr(retroItem, "retro map-touch", err) {
+		if _, err := r.s.Exec("UPDATE docs SET updated=? WHERE item_id=0 AND task_n=0 AND kind='map'", now()); r.storeErr(retroItem, "retro map-touch", err) {
 			return
 		}
 	}
@@ -142,7 +142,7 @@ func (r *runner) buildJob(it Item, t Task, fix bool) {
 	args := fmt.Sprintf("build %d T%d", it.ID, t.N)
 	label := fmt.Sprintf("build T%d", t.N)
 	if fix {
-		if _, err := r.s.execErr("UPDATE tasks SET fixes=fixes+1 WHERE item_id=? AND n=?", it.ID, t.N); r.storeErr(it, "build fix-count", err) {
+		if _, err := r.s.Exec("UPDATE tasks SET fixes=fixes+1 WHERE item_id=? AND n=?", it.ID, t.N); r.storeErr(it, "build fix-count", err) {
 			return
 		}
 		args += " --fix"
@@ -205,10 +205,10 @@ func (r *runner) buildJob(it Item, t Task, fix bool) {
 	}
 	sha, _ := gitRun(wt, "rev-parse", "HEAD")
 	stat, _ := gitRun(wt, "diff", "--shortstat", "HEAD~1", "HEAD")
-	if _, err := r.s.execErr("UPDATE tasks SET status='built', sha=?, note=?, updated=? WHERE item_id=? AND n=?", sha, out["NOTE"], now(), it.ID, t.N); r.storeErr(it, "build built-status", err) {
+	if _, err := r.s.Exec("UPDATE tasks SET status='built', sha=?, note=?, updated=? WHERE item_id=? AND n=?", sha, out["NOTE"], now(), it.ID, t.N); r.storeErr(it, "build built-status", err) {
 		return
 	}
-	if r.storeErr(it, "build commit-event", r.s.eventErr(it.ID, "commit", strings.TrimSpace(sha[:8]+" "+stat), t.N)) {
+	if r.storeErr(it, "build commit-event", r.s.Event(it.ID, "commit", strings.TrimSpace(sha[:8]+" "+stat), t.N)) {
 		return
 	}
 	r.log("%s %s → done, gate PASS, committed %s %s", tag(it), label, sha[:8], stat)
@@ -248,10 +248,10 @@ func (r *runner) verifyJob(it Item, t Task) {
 		return
 	}
 	if strings.ToUpper(firstWord(out["VERDICT"])) == "PASS" {
-		if _, err := r.s.execErr("UPDATE tasks SET status='verified', updated=? WHERE item_id=? AND n=?", now(), it.ID, t.N); r.storeErr(it, "verify verified-status", err) {
+		if _, err := r.s.Exec("UPDATE tasks SET status='verified', updated=? WHERE item_id=? AND n=?", now(), it.ID, t.N); r.storeErr(it, "verify verified-status", err) {
 			return
 		}
-		if r.storeErr(it, "verify event", r.s.eventErr(it.ID, "task", "verified", t.N)) {
+		if r.storeErr(it, "verify event", r.s.Event(it.ID, "task", "verified", t.N)) {
 			return
 		}
 		if err := r.s.refreshItemStatusErr(it.ID); r.storeErr(it, "verify item-status", err) {
@@ -271,7 +271,7 @@ func (r *runner) verifyJob(it Item, t Task) {
 // failRound records a failed attempt: back to the builder in fix mode, or blocked after 2 fix rounds.
 func (r *runner) failRound(it Item, t Task, findings string, writeDoc bool) {
 	if writeDoc {
-		if r.storeErr(it, "fail verify-doc", r.s.putDocErr("verify", "Verdict: FAIL\n\n## Findings\n- [blocking] "+findings, it.ID, t.N)) {
+		if r.storeErr(it, "fail verify-doc", r.s.PutDoc("verify", "Verdict: FAIL\n\n## Findings\n- [blocking] "+findings, it.ID, t.N)) {
 			return
 		}
 	}
@@ -279,20 +279,20 @@ func (r *runner) failRound(it Item, t Task, findings string, writeDoc bool) {
 		r.block(it, t, fmt.Sprintf("still failing after %d fix rounds: %s", t.Fixes, firstLine(findings)))
 		return
 	}
-	if _, err := r.s.execErr("UPDATE tasks SET status='failed', note=?, updated=? WHERE item_id=? AND n=?", firstLine(findings), now(), it.ID, t.N); r.storeErr(it, "fail task", err) {
+	if _, err := r.s.Exec("UPDATE tasks SET status='failed', note=?, updated=? WHERE item_id=? AND n=?", firstLine(findings), now(), it.ID, t.N); r.storeErr(it, "fail task", err) {
 		return
 	}
-	if r.storeErr(it, "fail event", r.s.eventErr(it.ID, "task", "failed: "+firstLine(findings), t.N)) {
+	if r.storeErr(it, "fail event", r.s.Event(it.ID, "task", "failed: "+firstLine(findings), t.N)) {
 		return
 	}
 }
 
 // block marks a task blocked; nextAction then schedules a rescope (or needs-you).
 func (r *runner) block(it Item, t Task, reason string) {
-	if _, err := r.s.execErr("UPDATE tasks SET status='blocked', note=?, updated=? WHERE item_id=? AND n=?", reason, now(), it.ID, t.N); r.storeErr(it, "block task", err) {
+	if _, err := r.s.Exec("UPDATE tasks SET status='blocked', note=?, updated=? WHERE item_id=? AND n=?", reason, now(), it.ID, t.N); r.storeErr(it, "block task", err) {
 		return
 	}
-	if r.storeErr(it, "block event", r.s.eventErr(it.ID, "task", "blocked: "+reason, t.N)) {
+	if r.storeErr(it, "block event", r.s.Event(it.ID, "task", "blocked: "+reason, t.N)) {
 		return
 	}
 	r.log("%s T%d blocked: %s", tag(it), t.N, reason)
@@ -317,7 +317,7 @@ func (r *runner) rescopeJob(it Item) {
 	} else {
 		r.agentAnswered(it, "rescope")
 	}
-	if _, err := r.s.execErr("UPDATE items SET rescopes=rescopes+1 WHERE id=?", it.ID); r.storeErr(it, "rescope count", err) {
+	if _, err := r.s.Exec("UPDATE items SET rescopes=rescopes+1 WHERE id=?", it.ID); r.storeErr(it, "rescope count", err) {
 		return
 	}
 	it, err := r.reload(it)
@@ -343,10 +343,10 @@ func (r *runner) rescopeJob(it Item) {
 		r.log("%s needs you: rescope: %s", tag(it), reason)
 		return
 	}
-	if _, err := r.s.execErr("UPDATE tasks SET fixes=0 WHERE item_id=? AND status='todo'", it.ID); r.storeErr(it, "rescope fixes", err) {
+	if _, err := r.s.Exec("UPDATE tasks SET fixes=0 WHERE item_id=? AND status='todo'", it.ID); r.storeErr(it, "rescope fixes", err) {
 		return
 	}
-	if r.storeErr(it, "rescope event", r.s.eventErr(it.ID, "item", "rescoped: "+reason, 0)) {
+	if r.storeErr(it, "rescope event", r.s.Event(it.ID, "item", "rescoped: "+reason, 0)) {
 		return
 	}
 	r.log("%s rescoped (%d/%d): %s", tag(it), it.Rescopes, maxRescopes, reason)
@@ -383,7 +383,7 @@ func (r *runner) judgeJob(it Item) {
 	why := "judge returned no DECISION block"
 	switch firstWord(out["DECISION"]) {
 	case "merge":
-		if r.storeErr(it, "judge set-status", r.s.setStatusErr(it, "merging", "")) {
+		if r.storeErr(it, "judge set-status", r.s.SetStatus(it, "merging", "")) {
 			return
 		}
 		r.log("%s judge → merge", tag(it))

@@ -224,13 +224,13 @@ func (s *Store) checkTaskErr(itemID, n int, fix bool) ([]refResult, error) {
 		if fix && res.State == "shifted" {
 			raw := newRaw(r, res.NewStart, res.NewEnd)
 			body := strings.ReplaceAll(s.getDoc("task", itemID, n), r.Raw, raw)
-			if err := s.putDocErr("task", body, itemID, n); err != nil {
+			if err := s.PutDoc("task", body, itemID, n); err != nil {
 				return nil, err
 			}
 			if err := s.UpdatePacketRef(itemID, n, r.Raw, raw, res.NewStart, res.NewEnd, res.NewBlob, head); err != nil {
 				return nil, err
 			}
-			if err := s.eventErr(itemID, "stale", fmt.Sprintf("auto-remapped %s → %s", r.Raw, raw), n); err != nil {
+			if err := s.Event(itemID, "stale", fmt.Sprintf("auto-remapped %s → %s", r.Raw, raw), n); err != nil {
 				return nil, err
 			}
 			res.Detail = "fixed → " + raw

@@ -96,7 +96,7 @@ func (r *runner) startFeature(it Item) bool {
 		return false
 	}
 	base, _ := gitRun(wt, "rev-parse", "HEAD")
-	_, err = r.s.execErr("UPDATE items SET base=?, slot=? WHERE id=?", base, slot, it.ID)
+	_, err = r.s.Exec("UPDATE items SET base=?, slot=? WHERE id=?", base, slot, it.ID)
 	if r.storeErr(it, "save slot", err) {
 		return false
 	}
@@ -115,7 +115,7 @@ func (r *runner) startFeature(it Item) bool {
 		r.log("%s needs you: setup failed\n%s", tag(it), summary)
 		return false
 	}
-	if r.storeErr(it, "mark building", r.s.setStatusErr(it, "building", "")) {
+	if r.storeErr(it, "mark building", r.s.SetStatus(it, "building", "")) {
 		return false
 	}
 	r.log("%s started in slot %d (%s)", tag(it), slot, wt)

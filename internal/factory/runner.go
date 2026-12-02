@@ -264,12 +264,12 @@ func (r *runner) readyWithoutPlanning(it Item, dry bool) bool {
 		}
 		req, err := parseRequires(r.s, it.ID, it.Requires+","+strings.Join(strs, ","))
 		if err == nil {
-			_, err = r.s.execErr("UPDATE items SET requires=?, updated=? WHERE id=?", req, now(), it.ID)
+			_, err = r.s.Exec("UPDATE items SET requires=?, updated=? WHERE id=?", req, now(), it.ID)
 			if err == nil {
-				err = r.s.putDocErr("spec", rest, it.ID, 0)
+				err = r.s.PutDoc("spec", rest, it.ID, 0)
 			}
 			if err == nil {
-				err = r.s.eventErr(it.ID, "doc", "requires from spec: "+req, 0)
+				err = r.s.Event(it.ID, "doc", "requires from spec: "+req, 0)
 			}
 			var re Item
 			if err == nil {
@@ -294,7 +294,7 @@ func (r *runner) readyWithoutPlanning(it Item, dry bool) bool {
 	if dry {
 		return true
 	}
-	if r.storeErr(it, "ready", r.s.setStatusErr(it, "ready", "readied without planning")) {
+	if r.storeErr(it, "ready", r.s.SetStatus(it, "ready", "readied without planning")) {
 		return false
 	}
 	r.mu.Lock()

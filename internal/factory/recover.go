@@ -36,7 +36,7 @@ func (r *runner) recover() {
 			if r.storeErr(it, "find free slot", err) {
 				continue
 			}
-			if _, err := r.s.execErr("UPDATE items SET slot=? WHERE id=?", slot, it.ID); r.storeErr(it, "recover", err) {
+			if _, err := r.s.Exec("UPDATE items SET slot=? WHERE id=?", slot, it.ID); r.storeErr(it, "recover", err) {
 				continue
 			}
 			reloaded, err := r.s.Item(strconv.Itoa(it.ID))
@@ -59,13 +59,13 @@ func (r *runner) recover() {
 				gitRun(r.root, "worktree", "add", "-q", wt, branchName(it))
 				r.log("recover: %s recreated worktree", tag(it))
 			} else {
-				if _, err := r.s.execErr("UPDATE tasks SET status='todo', sha='', fixes=0 WHERE item_id=?", it.ID); r.storeErr(it, "recover", err) {
+				if _, err := r.s.Exec("UPDATE tasks SET status='todo', sha='', fixes=0 WHERE item_id=?", it.ID); r.storeErr(it, "recover", err) {
 					continue
 				}
-				if _, err := r.s.execErr("UPDATE items SET slot=0 WHERE id=?", it.ID); r.storeErr(it, "recover", err) {
+				if _, err := r.s.Exec("UPDATE items SET slot=0 WHERE id=?", it.ID); r.storeErr(it, "recover", err) {
 					continue
 				}
-				if err := r.s.setStatusErr(it, "ready", "worktree and branch missing; restarting"); r.storeErr(it, "recover", err) {
+				if err := r.s.SetStatus(it, "ready", "worktree and branch missing; restarting"); r.storeErr(it, "recover", err) {
 					continue
 				}
 				r.log("recover: %s worktree and branch missing; back to ready", tag(it))

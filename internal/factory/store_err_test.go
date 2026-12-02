@@ -20,11 +20,11 @@ func TestStoreLookupsReturnErrors(t *testing.T) {
 	if _, err := s.Task(it, "T9"); err == nil || err.Error() != "no task T9 in 001" {
 		t.Fatalf("Task(T9) err = %v, want \"no task T9 in 001\"", err)
 	}
-	if err := s.setStatusErr(it, "bogus", ""); err == nil || !strings.HasPrefix(err.Error(), "bad status 'bogus'") {
-		t.Fatalf("setStatusErr(bogus) err = %v, want prefix \"bad status 'bogus'\"", err)
+	if err := s.SetStatus(it, "bogus", ""); err == nil || !strings.HasPrefix(err.Error(), "bad status 'bogus'") {
+		t.Fatalf("SetStatus(bogus) err = %v, want prefix \"bad status 'bogus'\"", err)
 	}
 	if got := s.item(strconv.Itoa(it.ID)).Status; got != it.Status {
-		t.Fatalf("status after bad setStatusErr = %q, want unchanged %q", got, it.Status)
+		t.Fatalf("status after bad SetStatus = %q, want unchanged %q", got, it.Status)
 	}
 }
 
@@ -51,8 +51,8 @@ func TestStoreListsReturnErrors(t *testing.T) {
 func TestStoreWritesReturnErrors(t *testing.T) {
 	s := newTestStore(t)
 	s.db.Close()
-	if err := s.setMetaErr("k", "v"); err == nil {
-		t.Fatal("setMetaErr on closed db: err = nil, want non-nil")
+	if err := s.SetMeta("k", "v"); err == nil {
+		t.Fatal("SetMeta on closed db: err = nil, want non-nil")
 	}
 	if err := s.setCfgErr("backend", "claude"); err == nil {
 		t.Fatal("setCfgErr on closed db: err = nil, want non-nil")
@@ -60,8 +60,8 @@ func TestStoreWritesReturnErrors(t *testing.T) {
 	if err := s.setCfgErr("backend", "-"); err == nil {
 		t.Fatal("setCfgErr clear on closed db: err = nil, want non-nil")
 	}
-	if err := s.putDocErr("spec", "body", 1, 0); err == nil {
-		t.Fatal("putDocErr on closed db: err = nil, want non-nil")
+	if err := s.PutDoc("spec", "body", 1, 0); err == nil {
+		t.Fatal("PutDoc on closed db: err = nil, want non-nil")
 	}
 	if err := s.recordAgentRunErr(1, "build T1", "factory-builder", "opus", 1.5, agentUsage{}, ""); err == nil {
 		t.Fatal("recordAgentRunErr on closed db: err = nil, want non-nil")
@@ -248,18 +248,18 @@ func TestItemRowMethods(t *testing.T) {
 	if got, err := s.ItemStatus(it.ID); err != nil || got != it.Status {
 		t.Fatalf("ItemStatus = (%q, %v), want (%q, nil)", got, err, it.Status)
 	}
-	if err := s.putDocErr("spec", "body", it.ID, 0); err != nil {
-		t.Fatalf("putDocErr: err = %v, want nil", err)
+	if err := s.PutDoc("spec", "body", it.ID, 0); err != nil {
+		t.Fatalf("PutDoc: err = %v, want nil", err)
 	}
 	docs, err := s.DocList(it.ID)
 	if err != nil || len(docs) != 1 || docs[0].Kind != "spec" || docs[0].N != 0 {
 		t.Fatalf("DocList = (%+v, %v), want [{spec 0}], nil", docs, err)
 	}
-	if err := s.eventErr(it.ID, "note", "first", 0); err != nil {
-		t.Fatalf("eventErr(first): err = %v, want nil", err)
+	if err := s.Event(it.ID, "note", "first", 0); err != nil {
+		t.Fatalf("Event(first): err = %v, want nil", err)
 	}
-	if err := s.eventErr(it.ID, "note", "second", 0); err != nil {
-		t.Fatalf("eventErr(second): err = %v, want nil", err)
+	if err := s.Event(it.ID, "note", "second", 0); err != nil {
+		t.Fatalf("Event(second): err = %v, want nil", err)
 	}
 	evs, err := s.RecentEvents(it.ID, 10)
 	if err != nil || len(evs) != 2 || evs[0].Msg != "second" || evs[1].Msg != "first" {

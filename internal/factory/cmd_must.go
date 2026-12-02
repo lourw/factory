@@ -27,7 +27,7 @@ func git(dir string, args ...string) string {
 }
 
 func (s *Store) exec(q string, args ...any) sql.Result {
-	r, err := s.execErr(q, args...)
+	r, err := s.Exec(q, args...)
 	check(err)
 	return r
 }
@@ -39,11 +39,11 @@ func (s *Store) item(ref string) Item {
 }
 
 func (s *Store) event(itemID int, kind, msg string, n int) {
-	check(s.eventErr(itemID, kind, msg, n))
+	check(s.Event(itemID, kind, msg, n))
 }
 
 func (s *Store) setStatus(it Item, status, why string) {
-	check(s.setStatusErr(it, status, why))
+	check(s.SetStatus(it, status, why))
 }
 
 func taskN(ref string) int {
@@ -101,7 +101,7 @@ func (s *Store) mergedSince(ts float64) []Item {
 }
 
 func (s *Store) setMeta(key, val string) {
-	check(s.setMetaErr(key, val))
+	check(s.SetMeta(key, val))
 }
 
 func (s *Store) setCfg(key, val string) {
@@ -109,7 +109,7 @@ func (s *Store) setCfg(key, val string) {
 }
 
 func (s *Store) putDoc(kind, body string, itemID, n int) {
-	check(s.putDocErr(kind, body, itemID, n))
+	check(s.PutDoc(kind, body, itemID, n))
 }
 
 func (s *Store) recordAgentRun(itemID int, label, agent, model string, secs float64, u agentUsage, tools string) {

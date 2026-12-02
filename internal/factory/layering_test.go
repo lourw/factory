@@ -58,8 +58,9 @@ func TestStoreGoHasNoGitOrUI(t *testing.T) {
 }
 
 // TestNoItemTaskForwarders guards the layering: internal/factory must not keep
-// forwarder methods for the embedded store's item/task lookups; callers use the
-// embedded Item/Items/ItemsWithStatus/Task/Tasks directly.
+// forwarder methods for the embedded store's item/task lookups and event and
+// status writes; callers use the embedded Item/Items/ItemsWithStatus/Task/Tasks/
+// Event/SetStatus directly.
 func TestNoItemTaskForwarders(t *testing.T) {
 	des, err := os.ReadDir(".")
 	if err != nil {
@@ -80,10 +81,30 @@ func TestNoItemTaskForwarders(t *testing.T) {
 			"func (s *Store) itemsWithStatusErr(",
 			"func (s *Store) taskErr(",
 			"func (s *Store) tasksErr(",
+			"func (s *Store) eventErr(",
+			"func (s *Store) setStatusErr(",
+			"func (s *Store) setMetaErr(",
+			"func (s *Store) putDocErr(",
+			"func (s *Store) execErr(",
 		} {
 			if strings.Contains(string(b), want) {
 				t.Errorf("%s defines forwarder %q; call the embedded store method directly", f, want)
 			}
+		}
+	}
+}
+
+// TestMetaGetDocDelegate guards the layering: store.go's meta and getDoc are thin
+// adapters over store.Meta/store.GetDoc; the raw queries must not appear in
+// internal/factory/store.go.
+func TestMetaGetDocDelegate(t *testing.T) {
+	b, err := os.ReadFile("store.go")
+	if err != nil {
+		t.Fatalf("read store.go: %v", err)
+	}
+	for _, want := range []string{"SELECT value FROM meta", "SELECT body FROM docs"} {
+		if strings.Contains(string(b), want) {
+			t.Errorf("store.go contains %q; meta/getDoc must delegate to store.Meta/store.GetDoc", want)
 		}
 	}
 }

@@ -66,10 +66,10 @@ func (s *Store) factoryConflict() string { return s.meta(factoryConflictKey) }
 
 func (s *Store) setFactoryConflictErr(note string) error {
 	if note == "" {
-		_, err := s.execErr("DELETE FROM meta WHERE key=?", factoryConflictKey)
+		_, err := s.Exec("DELETE FROM meta WHERE key=?", factoryConflictKey)
 		return err
 	}
-	return s.setMetaErr(factoryConflictKey, note)
+	return s.SetMeta(factoryConflictKey, note)
 }
 
 // giveUpRebase aborts an in-progress rebase, records a needs-you note in meta and
@@ -163,7 +163,7 @@ func (r *runner) mergeJob(it Item) {
 			}
 		}
 		sha, _ := gitRun(fw, "rev-parse", "HEAD")
-		_, err := r.s.execErr("UPDATE items SET merged_sha=? WHERE id=?", sha, it.ID)
+		_, err := r.s.Exec("UPDATE items SET merged_sha=? WHERE id=?", sha, it.ID)
 		if r.storeErr(it, "merge", err) {
 			return
 		}
@@ -171,14 +171,14 @@ func (r *runner) mergeJob(it Item) {
 	}
 	removeWorktree(r.root, wt)
 	gitRun(r.root, "branch", "-D", branchName(it))
-	if _, err := r.s.execErr("UPDATE items SET slot=0 WHERE id=?", it.ID); r.storeErr(it, "merge", err) {
+	if _, err := r.s.Exec("UPDATE items SET slot=0 WHERE id=?", it.ID); r.storeErr(it, "merge", err) {
 		return
 	}
 	merged, err := r.reload(it)
 	if r.storeErr(it, "merge", err) {
 		return
 	}
-	if r.storeErr(it, "merge", r.s.setStatusErr(merged, "merged", "")) {
+	if r.storeErr(it, "merge", r.s.SetStatus(merged, "merged", "")) {
 		return
 	}
 	r.mu.Lock()

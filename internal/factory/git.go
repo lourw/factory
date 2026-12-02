@@ -90,10 +90,10 @@ func parkWorktree(s *Store, it Item) {
 // backlog with a "needs you:" note; backlog planning skips it until the note is cleared.
 func (s *Store) needsYouErr(it Item, reason string) error {
 	parkWorktree(s, it)
-	if _, err := s.execErr("UPDATE items SET park_reason=?, slot=0 WHERE id=?", "needs you: "+reason, it.ID); err != nil {
+	if _, err := s.Exec("UPDATE items SET park_reason=?, slot=0 WHERE id=?", "needs you: "+reason, it.ID); err != nil {
 		return err
 	}
-	return s.setStatusErr(it, "backlog", "needs you: "+reason)
+	return s.SetStatus(it, "backlog", "needs you: "+reason)
 }
 
 // slotOf names the slot a worktree directory belongs to: "N" for slot-N, "int" for the
@@ -214,7 +214,7 @@ func mainBranchErr(s *Store) (string, error) {
 		}
 		b = cur
 	}
-	if err := s.setMetaErr("main_branch", b); err != nil {
+	if err := s.SetMeta("main_branch", b); err != nil {
 		return "", err
 	}
 	return b, nil

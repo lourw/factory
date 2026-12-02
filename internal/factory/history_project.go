@@ -83,7 +83,7 @@ func historyImportProject(s *Store, root string) (changed []string, err error) {
 		if err != nil || s.getDoc(kind, 0, 0) != "" {
 			continue
 		}
-		if err := s.putDocErr(kind, string(b), 0, 0); err != nil {
+		if err := s.PutDoc(kind, string(b), 0, 0); err != nil {
 			return changed, err
 		}
 		changed = append(changed, kind)
@@ -100,7 +100,7 @@ func historyImportProject(s *Store, root string) (changed []string, err error) {
 				if g.KnownFailing {
 					kf = 1
 				}
-				if _, err := s.execErr(`INSERT INTO gate(name,cmd,ord,known_failing) VALUES(?,?,?,?)
+				if _, err := s.Exec(`INSERT INTO gate(name,cmd,ord,known_failing) VALUES(?,?,?,?)
 				        ON CONFLICT(name) DO UPDATE SET cmd=excluded.cmd, known_failing=excluded.known_failing`, g.Name, g.Cmd, g.Ord, kf); err != nil {
 					return changed, err
 				}

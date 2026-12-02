@@ -28,13 +28,13 @@ func (r *runner) apply(it Item, d decision) (*action, error) {
 		wt := featureWorktree(r.s, it)
 		gitRun(wt, "reset", "-q", "--hard", d.reset)
 		gitRun(wt, "clean", "-fdq")
-		if _, err := r.s.execErr("UPDATE items SET rerun_from='' WHERE id=?", it.ID); err != nil {
+		if _, err := r.s.Exec("UPDATE items SET rerun_from='' WHERE id=?", it.ID); err != nil {
 			return nil, err
 		}
 		r.log("%s rerun: worktree reset to %s", tag(it), d.reset[:min(8, len(d.reset))])
 	}
 	if d.judging {
-		if err := r.s.setStatusErr(it, "judging", "all tasks verified"); err != nil {
+		if err := r.s.SetStatus(it, "judging", "all tasks verified"); err != nil {
 			return nil, err
 		}
 		var err error
@@ -65,7 +65,7 @@ func (r *runner) apply(it Item, d decision) (*action, error) {
 	}
 	if d.block != 0 {
 		if d.blockNote == "" {
-			if _, err := r.s.execErr("UPDATE tasks SET status='blocked' WHERE item_id=? AND n=?", it.ID, d.block); err != nil {
+			if _, err := r.s.Exec("UPDATE tasks SET status='blocked' WHERE item_id=? AND n=?", it.ID, d.block); err != nil {
 				return nil, err
 			}
 		} else {

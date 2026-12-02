@@ -21,10 +21,10 @@ var (
 // requestLand records a land request with a fresh nonce and clears any stale result.
 func requestLand(s *Store) (string, error) {
 	nonce := strconv.FormatInt(time.Now().UnixNano(), 10)
-	if _, err := s.execErr("DELETE FROM meta WHERE key=?", landResultKey); err != nil {
+	if _, err := s.Exec("DELETE FROM meta WHERE key=?", landResultKey); err != nil {
 		return "", err
 	}
-	if err := s.setMetaErr(landRequestKey, nonce); err != nil {
+	if err := s.SetMeta(landRequestKey, nonce); err != nil {
 		return "", err
 	}
 	return nonce, nil
@@ -47,10 +47,10 @@ func serveLandRequest(s *Store, land func(logf func(string, ...any)) error) (boo
 		status = "error"
 		lines = append(lines, err.Error())
 	}
-	if err := s.setMetaErr(landResultKey, nonce+"\n"+status+"\n"+strings.Join(lines, "\n")); err != nil {
+	if err := s.SetMeta(landResultKey, nonce+"\n"+status+"\n"+strings.Join(lines, "\n")); err != nil {
 		return true, err
 	}
-	_, err = s.execErr("DELETE FROM meta WHERE key=?", landRequestKey)
+	_, err = s.Exec("DELETE FROM meta WHERE key=?", landRequestKey)
 	return true, err
 }
 
@@ -62,7 +62,7 @@ func waitLand(s *Store, nonce string, timeout, every time.Duration, alive func()
 		v := s.meta(landResultKey)
 		parts := strings.SplitN(v, "\n", 3)
 		if len(parts) > 0 && parts[0] == nonce {
-			if _, err := s.execErr("DELETE FROM meta WHERE key=?", landResultKey); err != nil {
+			if _, err := s.Exec("DELETE FROM meta WHERE key=?", landResultKey); err != nil {
 				return "", err
 			}
 			msg := ""
@@ -76,7 +76,7 @@ func waitLand(s *Store, nonce string, timeout, every time.Duration, alive func()
 		} else if !alive() {
 			var cerr error
 			if s.meta(landRequestKey) == nonce {
-				_, cerr = s.execErr("DELETE FROM meta WHERE key=?", landRequestKey)
+				_, cerr = s.Exec("DELETE FROM meta WHERE key=?", landRequestKey)
 			}
 			return "", errors.Join(errRunEnded, cerr)
 		}
@@ -87,7 +87,7 @@ func waitLand(s *Store, nonce string, timeout, every time.Duration, alive func()
 	}
 	var terr error
 	if s.meta(landRequestKey) == nonce {
-		_, terr = s.execErr("DELETE FROM meta WHERE key=?", landRequestKey)
+		_, terr = s.Exec("DELETE FROM meta WHERE key=?", landRequestKey)
 	}
 	return "", errors.Join(errLandTimeout, terr)
 }

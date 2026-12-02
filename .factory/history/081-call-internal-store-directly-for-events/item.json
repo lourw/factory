@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "id": 81,
+  "slug": "call-internal-store-directly-for-events",
+  "title": "Call internal/store directly for events, status, meta, docs and raw exec",
+  "kind": "refactor",
+  "scope": "store",
+  "priority": 3,
+  "status": "merged",
+  "park_reason": "",
+  "base": "99ac5efd9caf5500e24cab4e8c09853bc5acd884",
+  "created": 1796193278.7366967,
+  "updated": 1796199241.656494,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Replace eventErr and setStatusErr with direct store calls",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "7b7675fd95709c58495f4884762b460089c8a700",
+      "note": "eventErr/setStatusErr deleted; callers use embedded Event/SetStatus; layering test extended; gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Replace setMetaErr, putDocErr and execErr, and route meta/getDoc through store",
+      "covers": "AC2",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "aaca30ce0bdf1357565c2dfea234795cce613df8",
+      "note": "Forwarders removed, all callers use embedded SetMeta/PutDoc/Exec, meta/getDoc delegate to store.Meta/store.GetDoc; layering test extended; gate PASS.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 5,
+    "cost_usd": 0,
+    "secs": 1238.0821065139999,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796193278.7379897,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796193278.7624557,
+      "kind": "doc",
+      "msg": "imported plan (2 tasks)"
+    },
+    {
+      "ts": 1796193278.7651823,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796198003.022498,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796198357.4322186,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796198365.0729697,
+      "task": 1,
+      "kind": "commit",
+      "msg": "7b7675fd 13 files changed, 36 insertions(+), 41 deletions(-)"
+    },
+    {
+      "ts": 1796198513.0822024,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796198519.2595015,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796198971.8455324,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796198981.306477,
+      "task": 2,
+      "kind": "commit",
+      "msg": "aaca30ce 15 files changed, 69 insertions(+), 66 deletions(-)"
+    },
+    {
+      "ts": 1796199139.6886668,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796199146.4784255,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796199146.4809039,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796199233.5498297,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796199241.6576395,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}
