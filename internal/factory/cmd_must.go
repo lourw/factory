@@ -33,7 +33,7 @@ func (s *Store) exec(q string, args ...any) sql.Result {
 }
 
 func (s *Store) item(ref string) Item {
-	it, err := s.itemErr(ref)
+	it, err := s.Item(ref)
 	check(err)
 	return it
 }
@@ -53,43 +53,43 @@ func taskN(ref string) int {
 }
 
 func (s *Store) task(it Item, ref string) Task {
-	t, err := s.taskErr(it, ref)
+	t, err := s.Task(it, ref)
 	check(err)
 	return t
 }
 
 func (s *Store) items(where string, args ...any) []Item {
-	out, err := s.itemsErr(where, args...)
+	out, err := s.Items(where, args...)
 	check(err)
 	return out
 }
 
 func (s *Store) itemsWithStatus(sts []string) []Item {
-	out, err := s.itemsWithStatusErr(sts)
+	out, err := s.ItemsWithStatus(sts)
 	check(err)
 	return out
 }
 
 func (s *Store) tasks(it Item) []Task {
-	ts, err := s.tasksErr(it)
+	ts, err := s.Tasks(it)
 	check(err)
 	return ts
 }
 
 func (s *Store) agentSessions() []string {
-	ids, err := s.agentSessionsErr()
+	ids, err := s.AgentSessions()
 	check(err)
 	return ids
 }
 
 func (s *Store) addRunningJob(itemID int, label, agent string) int64 {
-	id, err := s.addRunningJobErr(itemID, label, agent)
+	id, err := s.AddRunningJob(itemID, label, agent)
 	check(err)
 	return id
 }
 
 func (s *Store) runningJobs() []runningJob {
-	jobs, err := s.runningJobsErr()
+	jobs, err := s.RunningJobs()
 	check(err)
 	return jobs
 }
@@ -117,15 +117,15 @@ func (s *Store) recordAgentRun(itemID int, label, agent, model string, secs floa
 }
 
 func (s *Store) addAgentSession(id string, itemID int, label string) {
-	check(s.addAgentSessionErr(id, itemID, label))
+	check(s.AddAgentSession(id, itemID, label))
 }
 
 func (s *Store) removeRunningJob(id int64) {
-	check(s.removeRunningJobErr(id))
+	check(s.RemoveRunningJob(id))
 }
 
 func (s *Store) clearRunningJobs() {
-	check(s.clearRunningJobsErr())
+	check(s.ClearRunningJobs())
 }
 
 func (s *Store) refreshItemStatus(itemID int) {
@@ -133,7 +133,7 @@ func (s *Store) refreshItemStatus(itemID int) {
 }
 
 func (s *Store) markRerun(it Item, n int, why string) []int {
-	ts, err := s.tasksErr(it)
+	ts, err := s.Tasks(it)
 	check(err)
 	affected, from := rerunPlan(s, it, n, ts)
 	check(s.resetTasksErr(it, n, affected, from, why))

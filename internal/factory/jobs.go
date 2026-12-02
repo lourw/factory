@@ -42,7 +42,7 @@ func (r *runner) planJob(it Item) {
 		r.log("%s needs you: %s", tag(it), reason)
 		return
 	}
-	ts, err := r.s.tasksErr(it)
+	ts, err := r.s.Tasks(it)
 	if r.storeErr(it, "plan tasks", err) {
 		return
 	}
@@ -95,7 +95,7 @@ func (r *runner) groomJob(it Item) {
 			r.decided = append(r.decided, fid(it.ID)+": "+l)
 		}
 		r.mu.Unlock()
-		ts, err := r.s.tasksErr(it)
+		ts, err := r.s.Tasks(it)
 		if r.storeErr(it, "groom tasks", err) {
 			return
 		}
@@ -158,7 +158,7 @@ func (r *runner) buildJob(it Item, t Task, fix bool) {
 		gitRun(wt, "clean", "-fdq")
 		return
 	}
-	t, err := r.s.taskErr(it, strconv.Itoa(t.N))
+	t, err := r.s.Task(it, strconv.Itoa(t.N))
 	if r.storeErr(it, "build task", err) {
 		return
 	}
@@ -217,7 +217,7 @@ func (r *runner) buildJob(it Item, t Task, fix bool) {
 // changedDuring reports whether task n's job result must be discarded: the task was reset to
 // todo (packet rewritten) after the job started, or a re-run reset of the worktree is pending.
 func (r *runner) changedDuring(it Item, n int, start float64, label string) bool {
-	t, err := r.s.taskErr(it, strconv.Itoa(n))
+	t, err := r.s.Task(it, strconv.Itoa(n))
 	if r.storeErr(it, label+" task", err) {
 		return true // discard the result when the task cannot be read
 	}
@@ -243,7 +243,7 @@ func (r *runner) verifyJob(it Item, t Task) {
 	} else {
 		r.agentAnswered(it, label)
 	}
-	t, err := r.s.taskErr(it, strconv.Itoa(t.N))
+	t, err := r.s.Task(it, strconv.Itoa(t.N))
 	if r.storeErr(it, "verify task", err) {
 		return
 	}
@@ -326,7 +326,7 @@ func (r *runner) rescopeJob(it Item) {
 	}
 	reason := orDash(out["REASON"])
 	still := false
-	ts, err := r.s.tasksErr(it)
+	ts, err := r.s.Tasks(it)
 	if r.storeErr(it, "rescope tasks", err) {
 		return
 	}
@@ -361,7 +361,7 @@ func (r *runner) judgeJob(it Item) {
 	if r.storeErr(it, "judge reload", err) {
 		return
 	}
-	ts, err := r.s.tasksErr(it)
+	ts, err := r.s.Tasks(it)
 	if r.storeErr(it, "judge tasks", err) {
 		return
 	}

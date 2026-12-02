@@ -99,7 +99,7 @@ func (r *runner) agent(name string, it Item, label, briefArgs, dir string) (out 
 	start := time.Now()
 	hasSession := strings.Contains(tmpl, "{session}")
 	if hasSession {
-		if err := r.s.addAgentSessionErr(sid, it.ID, label); err != nil {
+		if err := r.s.AddAgentSession(sid, it.ID, label); err != nil {
 			r.log("%s %s: bookkeeping: %v", tag(it), label, err)
 		}
 	}
@@ -111,19 +111,19 @@ func (r *runner) agent(name string, it Item, label, briefArgs, dir string) (out 
 	r.mu.Unlock()
 	if err != nil {
 		if hasSession {
-			if derr := r.s.removeAgentSessionErr(sid); derr != nil {
+			if derr := r.s.RemoveAgentSession(sid); derr != nil {
 				r.log("%s %s: bookkeeping: %v", tag(it), label, derr)
 			}
 		}
 		r.log("%s %s: can't start agent: %v", tag(it), label, err)
 		return map[string]string{}, true
 	}
-	jid, err := r.s.addRunningJobErr(it.ID, label, name)
+	jid, err := r.s.AddRunningJob(it.ID, label, name)
 	if err != nil {
 		r.log("%s %s: bookkeeping: %v", tag(it), label, err)
 	} else {
 		defer func() {
-			if err := r.s.removeRunningJobErr(jid); err != nil {
+			if err := r.s.RemoveRunningJob(jid); err != nil {
 				r.log("%s %s: bookkeeping: %v", tag(it), label, err)
 			}
 		}()
@@ -198,13 +198,13 @@ func (r *runner) deleteSession(sid string) {
 	cmd.Env = append(os.Environ(), "PATH="+r.exeDir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	out, err := cmd.CombinedOutput()
 	if err == nil {
-		if rerr := r.s.removeAgentSessionErr(sid); rerr != nil {
+		if rerr := r.s.RemoveAgentSession(sid); rerr != nil {
 			r.log("session cleanup %s: %v", sid, rerr)
 		}
 		return
 	}
 	if ee, ok := err.(*exec.ExitError); ok && ee.ExitCode() == 1 && strings.Contains(strings.ToLower(string(out)), "not found") {
-		if rerr := r.s.removeAgentSessionErr(sid); rerr != nil {
+		if rerr := r.s.RemoveAgentSession(sid); rerr != nil {
 			r.log("session cleanup %s: %v", sid, rerr)
 		}
 		return

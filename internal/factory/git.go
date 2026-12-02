@@ -470,7 +470,7 @@ func gc(s *Store, needsYou bool, quiet bool) int {
 		if strings.HasPrefix(name, "slot-") {
 			// a slot belongs to whichever in-flight item holds that slot number
 			n, _ := strconv.Atoi(strings.TrimPrefix(name, "slot-"))
-			rows, err := s.itemsErr("WHERE slot=? AND status IN ('building','judging','merging')", n)
+			rows, err := s.Items("WHERE slot=? AND status IN ('building','judging','merging')", n)
 			if err != nil || len(rows) > 0 {
 				continue
 			}
@@ -479,7 +479,7 @@ func gc(s *Store, needsYou bool, quiet bool) int {
 			name = strings.TrimPrefix(name, "parked-")
 			if m := dirIDRe.FindStringSubmatch(name); m != nil {
 				id, _ := strconv.Atoi(m[1])
-				rows, err := s.itemsErr("WHERE id=?", id)
+				rows, err := s.Items("WHERE id=?", id)
 				if err != nil {
 					continue // keep the worktree when the item can't be read
 				}
@@ -523,7 +523,7 @@ func gc(s *Store, needsYou bool, quiet bool) int {
 		keep := false
 		if m != nil {
 			id, _ := strconv.Atoi(m[1])
-			rows, err := s.itemsErr("WHERE id=?", id)
+			rows, err := s.Items("WHERE id=?", id)
 			if err != nil {
 				continue // keep the branch when the item can't be read
 			}

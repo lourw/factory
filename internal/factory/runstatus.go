@@ -20,7 +20,7 @@ func runStatusLines(s *Store, pid int, now time.Time) []string {
 	if sec == 0 {
 		started = now
 	}
-	jobs, err := s.runningJobsErr()
+	jobs, err := s.RunningJobs()
 	if err != nil {
 		return []string{st(tui.Bold, "factory run") +
 			fmt.Sprintf(" · pid %d · ", pid) + st(tui.Yellow, "store error: "+err.Error())}
@@ -34,7 +34,7 @@ func runStatusLines(s *Store, pid int, now time.Time) []string {
 	for _, j := range jobs {
 		it := retroItem // the overseer's retro job has no item row (id 0)
 		if j.ItemID != 0 {
-			li, err := s.itemErr(strconv.Itoa(j.ItemID))
+			li, err := s.Item(strconv.Itoa(j.ItemID))
 			if err != nil {
 				lines = append(lines, "  "+st(tui.Yellow, j.Label+" · item lookup failed: "+err.Error()))
 				continue

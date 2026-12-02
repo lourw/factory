@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "id": 80,
+  "slug": "call-internal-store-directly-for-item-ta",
+  "title": "Call internal/store directly for item, task, agent-session and running-job rows",
+  "kind": "refactor",
+  "scope": "store",
+  "priority": 3,
+  "status": "merged",
+  "park_reason": "",
+  "base": "d899ba0938eb52f3253e195a3317784d84c91fdf",
+  "created": 1796193278.7006545,
+  "updated": 1796198002.8896112,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Replace the item/task lookup wrappers with direct store calls",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "acbe3dc60d892f8deb5b81a8ba4e9948663076c3",
+      "note": "Deleted 5 store forwarders, rewrote all call sites to embedded methods, added TestNoItemTaskForwarders guard; gate PASS (format, lint, test, build).",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Replace the agent-session and running-job wrappers with direct store calls",
+      "covers": "AC2",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "657cc562d1838a1dea1b2e583196f16092236f1f",
+      "note": "Deleted 7 session/job forwarders, rewrote all call sites to embedded store methods, added TestNoJobForwarders guard; gate PASS (format, lint, test, build).",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 5,
+    "cost_usd": 0,
+    "secs": 1570.282924101,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796193278.7020786,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796193278.7267385,
+      "kind": "doc",
+      "msg": "imported plan (2 tasks)"
+    },
+    {
+      "ts": 1796193278.7293468,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796196432.038392,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796196942.6221948,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796196950.2171233,
+      "task": 1,
+      "kind": "commit",
+      "msg": "acbe3dc6 14 files changed, 79 insertions(+), 62 deletions(-)"
+    },
+    {
+      "ts": 1796197166.9731393,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796197172.0262842,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796197669.9017878,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796197676.6165595,
+      "task": 2,
+      "kind": "commit",
+      "msg": "657cc562 7 files changed, 88 insertions(+), 89 deletions(-)"
+    },
+    {
+      "ts": 1796197862.3177583,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796197877.9930158,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796197877.9955604,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796197990.8284924,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796198002.8907378,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

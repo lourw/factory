@@ -15,7 +15,7 @@ import (
 // planning or retro job. Every agent job belongs to one of them, so keeping this under --slots
 // caps concurrent agents too.
 func (r *runner) inFlightCount() int {
-	its, err := r.s.itemsWithStatusErr(inFlight)
+	its, err := r.s.ItemsWithStatus(inFlight)
 	if r.storeErr(Item{}, "list in-flight", err) {
 		return r.slots // store down: treat the board as full so nothing gets launched
 	}
@@ -31,7 +31,7 @@ func (r *runner) inFlightCount() int {
 // activate moves ready features into building (worktree + setup) while under --slots.
 func (r *runner) activate() {
 	r.readyPlanned(false)
-	its, err := r.s.itemsWithStatusErr([]string{"ready"})
+	its, err := r.s.ItemsWithStatus([]string{"ready"})
 	if r.storeErr(Item{}, "list ready", err) {
 		return
 	}
@@ -48,7 +48,7 @@ func (r *runner) activate() {
 
 // freeSlot returns the lowest slot number 1..--slots not held by an in-flight item.
 func (r *runner) freeSlot() (int, error) {
-	its, err := r.s.itemsWithStatusErr(inFlight)
+	its, err := r.s.ItemsWithStatus(inFlight)
 	if err != nil {
 		return 0, err
 	}
@@ -209,7 +209,7 @@ func (r *runner) agentAnswered(it Item, label string) {
 
 func (r *runner) launch() {
 	var acts []action
-	its, err := r.s.itemsWithStatusErr(inFlight)
+	its, err := r.s.ItemsWithStatus(inFlight)
 	if r.storeErr(Item{}, "list in-flight", err) {
 		return
 	}

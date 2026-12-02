@@ -159,11 +159,11 @@ func fids(ids []int) string {
 // startable reports whether every item it requires has merged.
 func (r *runner) startable(it Item) bool { return len(r.s.unmetRequires(it)) == 0 }
 
-func (r *runner) reload(it Item) (Item, error) { return r.s.itemErr(strconv.Itoa(it.ID)) }
+func (r *runner) reload(it Item) (Item, error) { return r.s.Item(strconv.Itoa(it.ID)) }
 
 func (r *runner) dryRun() {
 	fmt.Printf("dry run: slots=%d\n", r.slots)
-	inflight, err := r.s.itemsWithStatusErr(inFlight)
+	inflight, err := r.s.ItemsWithStatus(inFlight)
 	if err != nil {
 		fmt.Printf("error: %v\n", err)
 	}
@@ -181,7 +181,7 @@ func (r *runner) dryRun() {
 	}
 	free := r.slots - len(inflight)
 	r.readyPlanned(true)
-	ready, err := r.s.itemsWithStatusErr([]string{"ready"})
+	ready, err := r.s.ItemsWithStatus([]string{"ready"})
 	if err != nil {
 		fmt.Printf("error: %v\n", err)
 	}
@@ -216,7 +216,7 @@ func (r *runner) groomCandidate() (Item, bool) {
 			return Item{}, false
 		}
 	}
-	its, err := r.s.itemsWithStatusErr([]string{"backlog"})
+	its, err := r.s.ItemsWithStatus([]string{"backlog"})
 	if r.storeErr(Item{}, "list backlog", err) {
 		return Item{}, false
 	}
@@ -284,7 +284,7 @@ func (r *runner) readyWithoutPlanning(it Item, dry bool) bool {
 	if len(readyProblems(r.s, it)) > 0 || r.s.staleCount(it) > 0 {
 		return false
 	}
-	ts, err := r.s.tasksErr(it)
+	ts, err := r.s.Tasks(it)
 	if r.storeErr(it, "ready", err) {
 		return false
 	}
@@ -310,7 +310,7 @@ func (r *runner) readyPlanned(dry bool) {
 	if r.s.cfg("plan_backlog", "on") == "off" {
 		return
 	}
-	its, err := r.s.itemsWithStatusErr([]string{"backlog"})
+	its, err := r.s.ItemsWithStatus([]string{"backlog"})
 	if r.storeErr(Item{}, "list backlog", err) {
 		return
 	}

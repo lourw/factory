@@ -11,14 +11,14 @@ func TestStoreLookupsReturnErrors(t *testing.T) {
 	s := newTestStore(t)
 	it := addItem(s, "Err forms")
 
-	if _, err := s.itemErr("999"); err == nil || err.Error() != "no item '999'" {
-		t.Fatalf("itemErr(999) err = %v, want \"no item '999'\"", err)
+	if _, err := s.Item("999"); err == nil || err.Error() != "no item '999'" {
+		t.Fatalf("Item(999) err = %v, want \"no item '999'\"", err)
 	}
 	if _, err := taskNErr("x"); err == nil || !strings.Contains(err.Error(), "bad task ref 'x'") {
 		t.Fatalf("taskNErr(x) err = %v, want it to contain \"bad task ref 'x'\"", err)
 	}
-	if _, err := s.taskErr(it, "T9"); err == nil || err.Error() != "no task T9 in 001" {
-		t.Fatalf("taskErr(T9) err = %v, want \"no task T9 in 001\"", err)
+	if _, err := s.Task(it, "T9"); err == nil || err.Error() != "no task T9 in 001" {
+		t.Fatalf("Task(T9) err = %v, want \"no task T9 in 001\"", err)
 	}
 	if err := s.setStatusErr(it, "bogus", ""); err == nil || !strings.HasPrefix(err.Error(), "bad status 'bogus'") {
 		t.Fatalf("setStatusErr(bogus) err = %v, want prefix \"bad status 'bogus'\"", err)
@@ -31,17 +31,17 @@ func TestStoreLookupsReturnErrors(t *testing.T) {
 func TestStoreListsReturnErrors(t *testing.T) {
 	s := newTestStore(t)
 	s.db.Close()
-	if _, err := s.itemsWithStatusErr(inFlight); err == nil {
-		t.Fatal("itemsWithStatusErr on closed db: err = nil, want non-nil")
+	if _, err := s.ItemsWithStatus(inFlight); err == nil {
+		t.Fatal("ItemsWithStatus on closed db: err = nil, want non-nil")
 	}
-	if _, err := s.tasksErr(Item{ID: 1}); err == nil {
-		t.Fatal("tasksErr on closed db: err = nil, want non-nil")
+	if _, err := s.Tasks(Item{ID: 1}); err == nil {
+		t.Fatal("Tasks on closed db: err = nil, want non-nil")
 	}
-	if _, err := s.agentSessionsErr(); err == nil {
-		t.Fatal("agentSessionsErr on closed db: err = nil, want non-nil")
+	if _, err := s.AgentSessions(); err == nil {
+		t.Fatal("AgentSessions on closed db: err = nil, want non-nil")
 	}
-	if _, err := s.runningJobsErr(); err == nil {
-		t.Fatal("runningJobsErr on closed db: err = nil, want non-nil")
+	if _, err := s.RunningJobs(); err == nil {
+		t.Fatal("RunningJobs on closed db: err = nil, want non-nil")
 	}
 	if _, err := s.mergedSinceErr(0); err == nil {
 		t.Fatal("mergedSinceErr on closed db: err = nil, want non-nil")
@@ -66,17 +66,17 @@ func TestStoreWritesReturnErrors(t *testing.T) {
 	if err := s.recordAgentRunErr(1, "build T1", "factory-builder", "opus", 1.5, agentUsage{}, ""); err == nil {
 		t.Fatal("recordAgentRunErr on closed db: err = nil, want non-nil")
 	}
-	if err := s.addAgentSessionErr("ses_x", 1, "build T1"); err == nil {
-		t.Fatal("addAgentSessionErr on closed db: err = nil, want non-nil")
+	if err := s.AddAgentSession("ses_x", 1, "build T1"); err == nil {
+		t.Fatal("AddAgentSession on closed db: err = nil, want non-nil")
 	}
-	if err := s.removeAgentSessionErr("ses_x"); err == nil {
-		t.Fatal("removeAgentSessionErr on closed db: err = nil, want non-nil")
+	if err := s.RemoveAgentSession("ses_x"); err == nil {
+		t.Fatal("RemoveAgentSession on closed db: err = nil, want non-nil")
 	}
-	if err := s.removeRunningJobErr(1); err == nil {
-		t.Fatal("removeRunningJobErr on closed db: err = nil, want non-nil")
+	if err := s.RemoveRunningJob(1); err == nil {
+		t.Fatal("RemoveRunningJob on closed db: err = nil, want non-nil")
 	}
-	if err := s.clearRunningJobsErr(); err == nil {
-		t.Fatal("clearRunningJobsErr on closed db: err = nil, want non-nil")
+	if err := s.ClearRunningJobs(); err == nil {
+		t.Fatal("ClearRunningJobs on closed db: err = nil, want non-nil")
 	}
 	if err := s.refreshItemStatusErr(1); err == nil {
 		t.Fatal("refreshItemStatusErr on closed db: err = nil, want non-nil")
@@ -120,53 +120,53 @@ func TestItemStateHelpersReturnErrors(t *testing.T) {
 
 func TestRunningJobsRoundTrip(t *testing.T) {
 	s := newTestStore(t)
-	id, err := s.addRunningJobErr(7, "build T1", "factory-builder")
+	id, err := s.AddRunningJob(7, "build T1", "factory-builder")
 	if err != nil || id <= 0 {
-		t.Fatalf("addRunningJobErr = (%d, %v), want id > 0 and nil error", id, err)
+		t.Fatalf("AddRunningJob = (%d, %v), want id > 0 and nil error", id, err)
 	}
-	jobs, err := s.runningJobsErr()
+	jobs, err := s.RunningJobs()
 	if err != nil {
-		t.Fatalf("runningJobsErr: err = %v, want nil", err)
+		t.Fatalf("RunningJobs: err = %v, want nil", err)
 	}
 	if len(jobs) != 1 || jobs[0].ItemID != 7 || jobs[0].Label != "build T1" || jobs[0].Agent != "factory-builder" {
-		t.Fatalf("runningJobsErr = %+v, want one job {7 build T1 factory-builder}", jobs)
+		t.Fatalf("RunningJobs = %+v, want one job {7 build T1 factory-builder}", jobs)
 	}
-	if err := s.removeRunningJobErr(id); err != nil {
-		t.Fatalf("removeRunningJobErr(%d): err = %v, want nil", id, err)
+	if err := s.RemoveRunningJob(id); err != nil {
+		t.Fatalf("RemoveRunningJob(%d): err = %v, want nil", id, err)
 	}
-	if jobs, err = s.runningJobsErr(); err != nil || len(jobs) != 0 {
-		t.Fatalf("runningJobsErr after remove = (%+v, %v), want empty, nil", jobs, err)
+	if jobs, err = s.RunningJobs(); err != nil || len(jobs) != 0 {
+		t.Fatalf("RunningJobs after remove = (%+v, %v), want empty, nil", jobs, err)
 	}
-	if _, err := s.addRunningJobErr(8, "judge T1", "factory-judge"); err != nil {
-		t.Fatalf("addRunningJobErr (re-add): err = %v, want nil", err)
+	if _, err := s.AddRunningJob(8, "judge T1", "factory-judge"); err != nil {
+		t.Fatalf("AddRunningJob (re-add): err = %v, want nil", err)
 	}
-	if err := s.clearRunningJobsErr(); err != nil {
-		t.Fatalf("clearRunningJobsErr: err = %v, want nil", err)
+	if err := s.ClearRunningJobs(); err != nil {
+		t.Fatalf("ClearRunningJobs: err = %v, want nil", err)
 	}
-	if jobs, err = s.runningJobsErr(); err != nil || len(jobs) != 0 {
-		t.Fatalf("runningJobsErr after clear = (%+v, %v), want empty, nil", jobs, err)
+	if jobs, err = s.RunningJobs(); err != nil || len(jobs) != 0 {
+		t.Fatalf("RunningJobs after clear = (%+v, %v), want empty, nil", jobs, err)
 	}
 	s.db.Close()
 	if err := s.recordAgentRunErr(1, "build T1", "factory-builder", "opus", 1.5, agentUsage{}, ""); err == nil {
 		t.Fatal("recordAgentRunErr on closed db: err = nil, want non-nil")
 	}
-	if err := s.addAgentSessionErr("ses_x", 1, "build T1"); err == nil {
-		t.Fatal("addAgentSessionErr on closed db: err = nil, want non-nil")
+	if err := s.AddAgentSession("ses_x", 1, "build T1"); err == nil {
+		t.Fatal("AddAgentSession on closed db: err = nil, want non-nil")
 	}
-	if err := s.removeAgentSessionErr("ses_x"); err == nil {
-		t.Fatal("removeAgentSessionErr on closed db: err = nil, want non-nil")
+	if err := s.RemoveAgentSession("ses_x"); err == nil {
+		t.Fatal("RemoveAgentSession on closed db: err = nil, want non-nil")
 	}
-	if _, err := s.agentSessionsErr(); err == nil {
-		t.Fatal("agentSessionsErr on closed db: err = nil, want non-nil")
+	if _, err := s.AgentSessions(); err == nil {
+		t.Fatal("AgentSessions on closed db: err = nil, want non-nil")
 	}
-	if _, err := s.addRunningJobErr(1, "build T1", "factory-builder"); err == nil {
-		t.Fatal("addRunningJobErr on closed db: err = nil, want non-nil")
+	if _, err := s.AddRunningJob(1, "build T1", "factory-builder"); err == nil {
+		t.Fatal("AddRunningJob on closed db: err = nil, want non-nil")
 	}
-	if _, err := s.runningJobsErr(); err == nil {
-		t.Fatal("runningJobsErr on closed db: err = nil, want non-nil")
+	if _, err := s.RunningJobs(); err == nil {
+		t.Fatal("RunningJobs on closed db: err = nil, want non-nil")
 	}
-	if err := s.clearRunningJobsErr(); err == nil {
-		t.Fatal("clearRunningJobsErr on closed db: err = nil, want non-nil")
+	if err := s.ClearRunningJobs(); err == nil {
+		t.Fatal("ClearRunningJobs on closed db: err = nil, want non-nil")
 	}
 }
 

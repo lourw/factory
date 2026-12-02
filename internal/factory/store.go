@@ -143,16 +143,6 @@ func (s *Store) unmetRequires(it Item) []int {
 	return s.Store.UnmetRequires(it)
 }
 
-func (s *Store) itemErr(ref string) (Item, error) { return s.Store.Item(ref) }
-
-func (s *Store) itemsErr(where string, args ...any) ([]Item, error) {
-	return s.Store.Items(where, args...)
-}
-
-func (s *Store) itemsWithStatusErr(sts []string) ([]Item, error) {
-	return s.Store.ItemsWithStatus(sts)
-}
-
 func (s *Store) eventErr(itemID int, kind, msg string, n int) error {
 	return s.Store.Event(itemID, kind, msg, n)
 }
@@ -172,43 +162,8 @@ func (s *Store) recordAgentRunErr(itemID int, label, agent, model string, secs f
 	}, tools)
 }
 
-// addAgentSession records a live agent session so an interrupted run's leftovers can be deleted later.
-func (s *Store) addAgentSessionErr(id string, itemID int, label string) error {
-	return s.Store.AddAgentSession(id, itemID, label)
-}
-
-// removeAgentSession forgets a session once it has been deleted.
-func (s *Store) removeAgentSessionErr(id string) error {
-	return s.Store.RemoveAgentSession(id)
-}
-
-// agentSessions lists the recorded session ids, oldest first.
-func (s *Store) agentSessionsErr() ([]string, error) {
-	return s.Store.AgentSessions()
-}
-
 // runningJob is one agent job currently running under factory run.
 type runningJob = store.RunningJob
-
-// addRunningJob records a started agent job and returns its row id.
-func (s *Store) addRunningJobErr(itemID int, label, agent string) (int64, error) {
-	return s.Store.AddRunningJob(itemID, label, agent)
-}
-
-// removeRunningJob forgets a job once its process has ended.
-func (s *Store) removeRunningJobErr(id int64) error {
-	return s.Store.RemoveRunningJob(id)
-}
-
-// runningJobs lists the running jobs ordered by item id, then start time.
-func (s *Store) runningJobsErr() ([]runningJob, error) {
-	return s.Store.RunningJobs()
-}
-
-// clearRunningJobs removes every recorded job (leftovers from a dead run).
-func (s *Store) clearRunningJobsErr() error {
-	return s.Store.ClearRunningJobs()
-}
 
 func (s *Store) setStatusErr(it Item, status, why string) error {
 	return s.Store.SetStatus(it, status, why)
@@ -245,10 +200,6 @@ func taskNErr(ref string) (int, error) {
 	return n, nil
 }
 
-func (s *Store) taskErr(it Item, ref string) (Task, error) { return s.Store.Task(it, ref) }
-
-func (s *Store) tasksErr(it Item) ([]Task, error) { return s.Store.Tasks(it) }
-
 func progress(ts []Task) string {
 	if len(ts) == 0 {
 		return "-"
@@ -272,11 +223,11 @@ func progress(ts []Task) string {
 // refreshItemStatusErr keeps the item status consistent with its tasks:
 // building with every task verified → judging; judging/merging with an unverified task → building.
 func (s *Store) refreshItemStatusErr(itemID int) error {
-	it, err := s.itemErr(strconv.Itoa(itemID))
+	it, err := s.Item(strconv.Itoa(itemID))
 	if err != nil {
 		return err
 	}
-	ts, err := s.tasksErr(it)
+	ts, err := s.Tasks(it)
 	if err != nil {
 		return err
 	}
@@ -357,7 +308,7 @@ func (s *Store) docUpdated(kind string, itemID, n int) float64 {
 
 // mergedSince lists merged items whose latest merge status event is after ts.
 func (s *Store) mergedSinceErr(ts float64) ([]Item, error) {
-	return s.itemsErr(`WHERE status='merged' AND (SELECT max(ts) FROM events e
+	return s.Items(`WHERE status='merged' AND (SELECT max(ts) FROM events e
 	  WHERE e.item_id=items.id AND e.kind='status' AND e.msg LIKE 'merged%') > ? ORDER BY id`, ts)
 }
 

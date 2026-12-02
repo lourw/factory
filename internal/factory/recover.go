@@ -12,10 +12,10 @@ import (
 
 // recover repairs state left by an interrupted run: aborted rebases/merges, stray squashes, missing worktrees.
 func (r *runner) recover() {
-	if err := r.s.clearRunningJobsErr(); r.storeErr(Item{}, "recover", err) {
+	if err := r.s.ClearRunningJobs(); r.storeErr(Item{}, "recover", err) {
 		return
 	}
-	ids, err := r.s.agentSessionsErr()
+	ids, err := r.s.AgentSessions()
 	if r.storeErr(Item{}, "recover", err) {
 		return
 	}
@@ -25,7 +25,7 @@ func (r *runner) recover() {
 		}
 		r.log("recover: deleted %d leftover agent session(s)", len(ids))
 	}
-	its, err := r.s.itemsWithStatusErr(inFlight)
+	its, err := r.s.ItemsWithStatus(inFlight)
 	if r.storeErr(Item{}, "recover", err) {
 		return
 	}
@@ -39,7 +39,7 @@ func (r *runner) recover() {
 			if _, err := r.s.execErr("UPDATE items SET slot=? WHERE id=?", slot, it.ID); r.storeErr(it, "recover", err) {
 				continue
 			}
-			reloaded, err := r.s.itemErr(strconv.Itoa(it.ID))
+			reloaded, err := r.s.Item(strconv.Itoa(it.ID))
 			if r.storeErr(it, "recover", err) {
 				continue
 			}
@@ -102,7 +102,7 @@ func (r *runner) summary() {
 		}
 	}
 	var needs []Item
-	backlog, err := r.s.itemsWithStatusErr([]string{"backlog"})
+	backlog, err := r.s.ItemsWithStatus([]string{"backlog"})
 	if err != nil {
 		r.log("summary: %v", err)
 	} else {
@@ -119,7 +119,7 @@ func (r *runner) summary() {
 		}
 	}
 	var you []Item
-	youBacklog, err := r.s.itemsWithStatusErr([]string{"backlog"})
+	youBacklog, err := r.s.ItemsWithStatus([]string{"backlog"})
 	if err != nil {
 		r.log("summary: %v", err)
 	} else {
@@ -136,7 +136,7 @@ func (r *runner) summary() {
 		}
 	}
 	var waiting []Item
-	ready, err := r.s.itemsWithStatusErr([]string{"ready"})
+	ready, err := r.s.ItemsWithStatus([]string{"ready"})
 	if err != nil {
 		r.log("summary: %v", err)
 	} else {
@@ -153,7 +153,7 @@ func (r *runner) summary() {
 		}
 	}
 	counts := map[string]int{}
-	all, err := r.s.itemsWithStatusErr([]string{"backlog", "ready", "building", "judging", "merging"})
+	all, err := r.s.ItemsWithStatus([]string{"backlog", "ready", "building", "judging", "merging"})
 	if err != nil {
 		r.log("summary: %v", err)
 	} else {

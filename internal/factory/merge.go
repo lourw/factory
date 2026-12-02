@@ -224,7 +224,7 @@ func (r *runner) mergeMessage(it Item) (string, string) {
 	body := strings.TrimSpace(r.s.getDoc("merge-msg", it.ID, 0))
 	if body == "" {
 		var lines []string
-		ts, err := r.s.tasksErr(it) // on error the empty task list still leaves a working subject
+		ts, err := r.s.Tasks(it) // on error the empty task list still leaves a working subject
 		if err != nil {
 			r.storeErr(it, "merge", err)
 		}

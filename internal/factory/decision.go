@@ -99,7 +99,7 @@ func missingPackets(s *Store, it Item, ts []Task) []string {
 // nextAction decides what an in-flight feature needs next. It is pure: it only computes
 // a decision; apply performs it (live loop) and dryRun prints label.
 func (r *runner) nextAction(it Item) (decision, error) {
-	ts, err := r.s.tasksErr(it)
+	ts, err := r.s.Tasks(it)
 	if err != nil {
 		return decision{}, err
 	}

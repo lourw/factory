@@ -175,7 +175,7 @@ func historyWriteItem(s *Store, it Item, dir string) error {
 	h := historyItem{Version: 1, ID: it.ID, Slug: it.Slug, Title: it.Title, Kind: it.Kind, Scope: it.Scope,
 		Priority: it.Priority, Status: it.Status, ParkReason: it.ParkReason, Base: it.Base,
 		Created: it.Created, Updated: it.Updated, Tasks: []historyTask{}, Events: []historyEvent{}}
-	ts, err := s.tasksErr(it)
+	ts, err := s.Tasks(it)
 	if err != nil {
 		return err
 	}

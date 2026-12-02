@@ -23,7 +23,7 @@ func integrationPacket(subjects, stat, summary string) string {
 // gateFailedAfterMerge turns a post-merge gate failure into one integration
 // task; if one already exists, the item needs you.
 func (r *runner) gateFailedAfterMerge(it Item, wt, base, summary string) {
-	ts, err := r.s.tasksErr(it)
+	ts, err := r.s.Tasks(it)
 	if r.storeErr(it, "integration", err) {
 		return
 	}

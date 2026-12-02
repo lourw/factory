@@ -56,3 +56,68 @@ func TestStoreGoHasNoGitOrUI(t *testing.T) {
 		}
 	}
 }
+
+// TestNoItemTaskForwarders guards the layering: internal/factory must not keep
+// forwarder methods for the embedded store's item/task lookups; callers use the
+// embedded Item/Items/ItemsWithStatus/Task/Tasks directly.
+func TestNoItemTaskForwarders(t *testing.T) {
+	des, err := os.ReadDir(".")
+	if err != nil {
+		t.Fatalf("read dir: %v", err)
+	}
+	for _, de := range des {
+		f := de.Name()
+		if !strings.HasSuffix(f, ".go") || strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatalf("read %s: %v", f, err)
+		}
+		for _, want := range []string{
+			"func (s *Store) itemErr(",
+			"func (s *Store) itemsErr(",
+			"func (s *Store) itemsWithStatusErr(",
+			"func (s *Store) taskErr(",
+			"func (s *Store) tasksErr(",
+		} {
+			if strings.Contains(string(b), want) {
+				t.Errorf("%s defines forwarder %q; call the embedded store method directly", f, want)
+			}
+		}
+	}
+}
+
+// TestNoJobForwarders guards the layering: internal/factory must not keep
+// forwarder methods for the embedded store's agent-session and running-job rows;
+// callers use the embedded AddAgentSession/RemoveAgentSession/AgentSessions/
+// AddRunningJob/RemoveRunningJob/RunningJobs/ClearRunningJobs directly.
+func TestNoJobForwarders(t *testing.T) {
+	des, err := os.ReadDir(".")
+	if err != nil {
+		t.Fatalf("read dir: %v", err)
+	}
+	for _, de := range des {
+		f := de.Name()
+		if !strings.HasSuffix(f, ".go") || strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatalf("read %s: %v", f, err)
+		}
+		for _, want := range []string{
+			"func (s *Store) addAgentSessionErr(",
+			"func (s *Store) removeAgentSessionErr(",
+			"func (s *Store) agentSessionsErr(",
+			"func (s *Store) addRunningJobErr(",
+			"func (s *Store) removeRunningJobErr(",
+			"func (s *Store) runningJobsErr(",
+			"func (s *Store) clearRunningJobsErr(",
+		} {
+			if strings.Contains(string(b), want) {
+				t.Errorf("%s defines forwarder %q; call the embedded store method directly", f, want)
+			}
+		}
+	}
+}
