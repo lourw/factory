@@ -273,6 +273,15 @@ func cmdTest(a Args) {
 	if err != nil {
 		die("no test_focused configured (factory gate config test_focused '<cmd> {}')")
 	}
+	run, hasRun := a.flag("run")
+	if hasRun && !strings.Contains(cmd, "{run}") {
+		die("test_focused has no {run} placeholder (factory gate config test_focused '... {run}')")
+	}
+	rq := "''"
+	if hasRun {
+		rq = shellQuote(run)
+	}
+	cmd = strings.ReplaceAll(cmd, "{run}", rq)
 	q := make([]string, len(a.Pos))
 	for i, p := range a.Pos {
 		q[i] = shellQuote(p)

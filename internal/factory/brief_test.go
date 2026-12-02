@@ -189,3 +189,19 @@ func TestVerifyBriefDropsReadFirst(t *testing.T) {
 		}
 	}
 }
+
+func TestVerificationBlockRunHint(t *testing.T) {
+	s := newTestStore(t)
+	it := addItem(s, "Run hint")
+	s.exec("INSERT INTO gate(name,cmd) VALUES('test_focused','go test ./$(dirname {}) -run {run}')")
+	block := verificationBlock(s, it, 1)
+	if !strings.Contains(block, "--run <test name>") {
+		t.Errorf("verification block missing --run hint with {run} placeholder:\n%s", block)
+	}
+	s.exec("DELETE FROM gate")
+	s.exec("INSERT INTO gate(name,cmd) VALUES('test_focused','go test ./$(dirname {})')")
+	block = verificationBlock(s, it, 1)
+	if strings.Contains(block, "--run") {
+		t.Errorf("verification block advertises --run without a {run} placeholder:\n%s", block)
+	}
+}

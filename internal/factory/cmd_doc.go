@@ -236,10 +236,11 @@ func (s *Store) gateRows() []gateRow {
 
 func verificationBlock(s *Store, it Item, n int) string {
 	var names []string
-	focused := false
+	focused, runHint := false, false
 	for _, g := range s.gateRows() {
 		if g.Name == "test_focused" {
 			focused = true
+			runHint = strings.Contains(g.Cmd, "{run}")
 		}
 		if !gateExcluded(g.Name) {
 			names = append(names, g.Name)
@@ -251,7 +252,11 @@ func verificationBlock(s *Store, it Item, n int) string {
 	}
 	lines := []string{"## Verification (run from the worktree)"}
 	if focused {
-		lines = append(lines, "- focused tests: `factory test <test file or pattern>`")
+		if runHint {
+			lines = append(lines, "- focused tests: `factory test <test file> [--run <test name>]`")
+		} else {
+			lines = append(lines, "- focused tests: `factory test <test file or pattern>`")
+		}
 	}
 	lines = append(lines,
 		fmt.Sprintf("- full gate: `factory gate --item %d --task %d`  (checks: %s)", it.ID, n, checks),

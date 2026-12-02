@@ -163,7 +163,7 @@ var commands = map[string]command{
 	// agent (brief also serves the skill: `brief refresh`)
 	"brief": {cmdBrief, []string{"fix", "tests"}, "agent", "brief build|verify <item> <task> [--fix|--tests] | plan|groom|judge <item> | refresh <item> <task> | resolve <item|-> --phase rebase|merge | retro"},
 	"gate":  {cmdGate, nil, "agent", "gate [name...] [--item i] [--task t]: run the gate in the current worktree (gate config: see internal)"},
-	"test":  {cmdTest, nil, "agent", "test <args...>: run test_focused in the current worktree"},
+	"test":  {cmdTest, nil, "agent", "test <file...> [--run name]: run test_focused in the current worktree ({run} gets the name)"},
 	"fmt":   {cmdFmt, nil, "agent", "fmt: run format_fix in the current worktree"},
 	// internal
 	"task-set": {cmdTaskSet, nil, "internal", "task-set <item> <task> [--status s] [--sha x] [--note n] [--title t] [--covers c] [--deps d]"},

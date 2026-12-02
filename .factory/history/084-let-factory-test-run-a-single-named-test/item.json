@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "id": 84,
+  "slug": "let-factory-test-run-a-single-named-test",
+  "title": "Let factory test run a single named test with --run",
+  "kind": "feat",
+  "scope": "gate",
+  "priority": 2,
+  "status": "merged",
+  "park_reason": "",
+  "base": "32de64d7179b41bba9783ef4bf2cdbd36b2fd40c",
+  "created": 1796193525.504857,
+  "updated": 1796198461.7944593,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Expand a {run} placeholder in factory test from a --run flag",
+      "covers": "AC1,AC2",
+      "deps": "",
+      "status": "verified",
+      "sha": "e57782d528891711a5d474090c9d708486a527c0",
+      "note": "cmdTest handles {run} substitution + die-on-missing-placeholder; 3 new tests in test_cmd_test.go pass, gate PASS.",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Advertise --run in the brief and the init template",
+      "covers": "AC3",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "630197213a6240505fe254a5ea95574ce2ce5706",
+      "note": "verificationBlock advertises `--run \u003ctest name\u003e` when test_focused has `{run}`; init.md documents the placeholder; new test covers both cases, gate PASS.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 6,
+    "cost_usd": 0,
+    "secs": 2244.498284899,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796193525.506339,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796193525.5380268,
+      "kind": "doc",
+      "msg": "imported plan (2 tasks)"
+    },
+    {
+      "ts": 1796193525.5407941,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796196216.6462123,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796196621.1051388,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796196627.7507036,
+      "task": 1,
+      "kind": "commit",
+      "msg": "e57782d5 3 files changed, 83 insertions(+), 1 deletion(-)"
+    },
+    {
+      "ts": 1796197048.824153,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796197056.6025677,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796197542.2938359,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote task"
+    },
+    {
+      "ts": 1796198069.0666785,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796198078.2839296,
+      "task": 2,
+      "kind": "commit",
+      "msg": "63019721 3 files changed, 24 insertions(+), 3 deletions(-)"
+    },
+    {
+      "ts": 1796198269.0104847,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796198276.335924,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796198276.3384135,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796198434.9507914,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796198461.7957883,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}
