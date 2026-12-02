@@ -2,3 +2,4 @@
 .factory/*
 !.factory/history/
 *.test
+.claude/settings.local.json
