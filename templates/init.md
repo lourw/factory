@@ -4,6 +4,7 @@ One-time factory setup for this repository. Work interactively with the user; as
 2. **Discover commands.** Read CI config (`.github/workflows`, etc.), package manifests, and the README. CI is the source of truth for "passing". Find:
    - `setup`: what makes a fresh checkout buildable (install deps). It runs once per feature worktree and isn't part of the gate.
    - `format` (check mode), `lint`, `typecheck`, `test`, `build`
+   - `format_fix`: the same formatter in write mode (e.g. `gofmt -w .`, `cargo fmt --all`); agents run it via `factory fmt`
    - `test_focused`: run a single test file, with `{}` as the placeholder for the path
    Prefer quiet/CI reporters. For monorepos, prefer "affected" variants.
 3. **Record them** with `factory gate config <name> '<command>'`. Run `factory gate` to validate. If a check fails on a clean tree for pre-existing reasons, confirm with the user, then re-set it with `factory gate config <name> '<command>' --known-failing`.

@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "id": 83,
+  "slug": "add-factory-fmt-so-agents-can-fix-format",
+  "title": "Add factory fmt so agents can fix formatting without calling the formatter",
+  "kind": "feat",
+  "scope": "gate",
+  "priority": 2,
+  "status": "merged",
+  "park_reason": "",
+  "base": "9842a6fa50b3e6942a9f6b5013d20580874293d1",
+  "created": 1796193327.767821,
+  "updated": 1796196211.9995058,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Add the fmt command and exclude _fix rows from the gate",
+      "covers": "AC1,AC2",
+      "deps": "",
+      "status": "verified",
+      "sha": "d913ae9b02eff977012d8fd2ad897b3be53dce0b",
+      "note": "Added cmdFmt + `fmt` registration and `_fix` exclusion in gateExcluded; fmt_test.go passes, gate PASS (format, lint, test, build).",
+      "fixes": 0
+    },
+    {
+      "n": 2,
+      "title": "Point the agent shell rule and init template at factory fmt",
+      "covers": "AC3",
+      "deps": "T1",
+      "status": "verified",
+      "sha": "6b7f9ef1a3db082a5318eb68da29ef4eb4568f6f",
+      "note": "shellRule + 3 agent files + init.md now point at factory fmt; TestShellRule/TestAgentPromptsListAllowedCommands pass, gate PASS (format, lint, test, build).",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 5,
+    "cost_usd": 0,
+    "secs": 1444.684410723,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796193327.7691803,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796193327.8144903,
+      "kind": "doc",
+      "msg": "imported plan (2 tasks)"
+    },
+    {
+      "ts": 1796193327.8171444,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796194766.7229257,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796194991.3543875,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796194997.6580188,
+      "task": 1,
+      "kind": "commit",
+      "msg": "d913ae9b 3 files changed, 58 insertions(+), 1 deletion(-)"
+    },
+    {
+      "ts": 1796195472.3500538,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796195495.0846207,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796195495.1090908,
+      "task": 2,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/factory_test.go:393-414` → `internal/factory/factory_test.go:390-411`"
+    },
+    {
+      "ts": 1796195820.409466,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796195832.2125337,
+      "task": 2,
+      "kind": "commit",
+      "msg": "6b7f9ef1 6 files changed, 7 insertions(+), 6 deletions(-)"
+    },
+    {
+      "ts": 1796196068.7402043,
+      "task": 2,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796196075.9066954,
+      "task": 2,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796196075.909158,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796196205.114369,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796196212.0006957,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}

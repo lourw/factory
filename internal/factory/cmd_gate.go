@@ -127,7 +127,7 @@ func rel(root, p string) string {
 
 // gateExcluded reports checks that are not part of the gate (run separately).
 func gateExcluded(name string) bool {
-	return name == "setup" || strings.HasSuffix(name, "_focused") || strings.HasPrefix(name, "env:")
+	return name == "setup" || strings.HasSuffix(name, "_focused") || strings.HasSuffix(name, "_fix") || strings.HasPrefix(name, "env:")
 }
 
 // runGate runs gate checks in dir, records them, and returns success plus a compact summary.
@@ -293,6 +293,25 @@ func cmdTest(a Args) {
 		return
 	}
 	fmt.Printf("FAIL test_focused (%.0fs) log: %s\n%s\n", secs, rel(s.root, log), excerpt(log))
+	os.Exit(1)
+}
+
+func cmdFmt(a Args) {
+	s := cur()
+	cmd, err := s.GateCmd("format_fix")
+	if err != nil {
+		die("no format_fix configured (factory gate config format_fix '<cmd>')")
+	}
+	ctx := s.ctxFor(worktreeTop())
+	ok, secs, log := runCheck(worktreeTop(), "format_fix", s.expand(cmd, ctx), newLogdir(s.root), s.envFor(ctx))
+	if err := s.RecordGateRun(0, 0, "format_fix", ok, secs, log, ""); err != nil {
+		die("%v", err)
+	}
+	if ok {
+		fmt.Printf("PASS format_fix (%.0fs)\n", secs)
+		return
+	}
+	fmt.Printf("FAIL format_fix (%.0fs) log: %s\n%s\n", secs, rel(s.root, log), excerpt(log))
 	os.Exit(1)
 }
 

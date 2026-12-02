@@ -164,6 +164,7 @@ var commands = map[string]command{
 	"brief": {cmdBrief, []string{"fix", "tests"}, "agent", "brief build|verify <item> <task> [--fix|--tests] | plan|groom|judge <item> | refresh <item> <task> | resolve <item|-> --phase rebase|merge | retro"},
 	"gate":  {cmdGate, nil, "agent", "gate [name...] [--item i] [--task t]: run the gate in the current worktree (gate config: see internal)"},
 	"test":  {cmdTest, nil, "agent", "test <args...>: run test_focused in the current worktree"},
+	"fmt":   {cmdFmt, nil, "agent", "fmt: run format_fix in the current worktree"},
 	// internal
 	"task-set": {cmdTaskSet, nil, "internal", "task-set <item> <task> [--status s] [--sha x] [--note n] [--title t] [--covers c] [--deps d]"},
 	"log":      {cmdLog, nil, "internal", "log <item> <msg...> [--task Tn] [--kind k]"},

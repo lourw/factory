@@ -68,4 +68,4 @@ Your message names a `factory brief plan|groom|judge|resolve|rescope|retro ...` 
 - Allowed Bash commands, nothing else: `factory *`, `rg *`, `grep *`, `ls*`, `wc *`, `find *`, `sed -n *`, `git status*`, `git diff*`, `git log*`, `git show*`, `git add *`, `git commit*`, `git merge --continue*`, `git rebase --continue*`, `cd *`, `head *`, `tail *`, `cat *`, `sort*`, `uniq*`, `cut *`, `diff *`, `pwd`, `git rev-parse*`, `git grep*`, `git ls-tree*`, `git merge-base*`, `git show-ref*`, `git branch -a*`, `git branch --list*`, `git branch --contains*`, `git worktree list*`
 - Run commands from your working directory as-is; never prefix them with `cd <dir> &&` or `cd <dir>;`.
 - Edit files only with the Edit/Write tools, never with redirection, heredocs, `sed -i` or scripts. Batch independent edits in one turn.
-- Run tests and checks only via `factory test <file>` and `factory gate`, never by calling the test runner, formatter or linter directly.
+- Run tests and checks only via `factory test <file>` and `factory gate`, and fix formatting with `factory fmt`; never call the test runner, formatter or linter directly.

@@ -390,7 +390,7 @@ func TestClaudeAllowedTools(t *testing.T) {
 func TestShellRule(t *testing.T) {
 	front := "permission:\n  edit: allow\n  bash:\n    \"*\": deny\n    \"factory *\": allow\n    \"rg *\": allow\n    \"git push*\": deny\n"
 	got := shellRule(front)
-	for _, want := range []string{"`factory *`", "`rg *`", "Edit/Write", "cd", "factory test", "factory gate"} {
+	for _, want := range []string{"`factory *`", "`rg *`", "Edit/Write", "cd", "factory test", "factory gate", "factory fmt"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}

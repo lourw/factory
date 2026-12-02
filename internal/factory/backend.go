@@ -367,7 +367,7 @@ func shellRule(front string) string {
 	} else {
 		b.WriteString("- You can't edit files.\n")
 	}
-	b.WriteString("- Run tests and checks only via `factory test <file>` and `factory gate`, never by calling the test runner, formatter or linter directly.\n")
+	b.WriteString("- Run tests and checks only via `factory test <file>` and `factory gate`, and fix formatting with `factory fmt`; never call the test runner, formatter or linter directly.\n")
 	return b.String()
 }
 
