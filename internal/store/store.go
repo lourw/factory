@@ -74,9 +74,6 @@ type Store struct {
 // pointing at the same conn.
 func (s *Store) DB() *sql.DB { return s.db }
 
-// Root returns the repository root the store was opened from.
-func (s *Store) Root() string { return s.root }
-
 func now() float64 { return float64(time.Now().UnixNano()) / 1e9 }
 
 func contains(xs []string, x string) bool {

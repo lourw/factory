@@ -120,10 +120,6 @@ func (s *Store) addAgentSession(id string, itemID int, label string) {
 	check(s.addAgentSessionErr(id, itemID, label))
 }
 
-func (s *Store) removeAgentSession(id string) {
-	check(s.removeAgentSessionErr(id))
-}
-
 func (s *Store) removeRunningJob(id int64) {
 	check(s.removeRunningJobErr(id))
 }
@@ -161,10 +157,6 @@ func openStore(root string, create bool) *Store {
 }
 
 func cur() *Store { return openStore(findRoot(), false) }
-
-func writeRegistry(paths []string) {
-	check(writeRegistryErr(paths))
-}
 
 func register(root string) {
 	check(registerErr(root))

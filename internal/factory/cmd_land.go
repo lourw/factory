@@ -43,9 +43,3 @@ func teardownLand(s *Store, tmp string) {
 	removeWorktree(s.root, tmp)
 	gitRun(s.root, "worktree", "prune")
 }
-
-func cmdGC(a Args) {
-	s := cur()
-	n := gc(s, a.Bools["needs-you"], false)
-	fmt.Printf("gc: %d worktree(s) removed\n", n)
-}

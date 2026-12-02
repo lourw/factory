@@ -132,18 +132,6 @@ func (s *Store) execErr(q string, args ...any) (sql.Result, error) {
 
 // ---------------------------------------------------------------- items
 
-const itemCols = "id,slug,title,kind,priority,status,COALESCE(base,''),COALESCE(created,0),COALESCE(updated,0)," +
-	"COALESCE(scope,''),COALESCE(park_reason,''),COALESCE(merged_sha,''),COALESCE(slot,0),COALESCE(requires,''),COALESCE(rescopes,0)"
-
-type scanner interface{ Scan(...any) error }
-
-func scanItem(r scanner) (Item, error) {
-	var it Item
-	err := r.Scan(&it.ID, &it.Slug, &it.Title, &it.Kind, &it.Priority, &it.Status, &it.Base, &it.Created, &it.Updated,
-		&it.Scope, &it.ParkReason, &it.MergedSha, &it.Slot, &it.Requires, &it.Rescopes)
-	return it, err
-}
-
 // parseRequires validates a list of required item ids ("4, 006" or "4 6"; "-" or "" clears)
 // and returns them sorted, deduped and comma-joined. Unknown ids and selfID are rejected.
 func parseRequires(s *Store, selfID int, v string) (string, error) {
@@ -159,14 +147,6 @@ func (s *Store) itemErr(ref string) (Item, error) { return s.Store.Item(ref) }
 
 func (s *Store) itemsErr(where string, args ...any) ([]Item, error) {
 	return s.Store.Items(where, args...)
-}
-
-func inClause(xs []string) (string, []any) {
-	args := make([]any, len(xs))
-	for i, x := range xs {
-		args[i] = x
-	}
-	return "(" + strings.TrimSuffix(strings.Repeat("?,", len(xs)), ",") + ")", args
 }
 
 func (s *Store) itemsWithStatusErr(sts []string) ([]Item, error) {

@@ -35,10 +35,6 @@ func kindScope(it Item) string {
 	return it.Kind
 }
 
-func itemLine(s *Store, it Item) string {
-	return fmt.Sprintf("%s  p%d  %-9s %-7s %4s  %s: %s", fid(it.ID), it.Priority, it.Status, progress(s.tasks(it)), ago(it.Updated), kindScope(it), it.Title)
-}
-
 // ensureExclude makes .git/info/exclude ignore .factory/ except .factory/history/,
 // replacing a legacy bare ".factory/" rule. It writes only when something changed.
 func ensureExclude(root string) {

@@ -136,11 +136,6 @@ func isClean(dir string) bool {
 	return gitx.IsClean(dir)
 }
 
-// gitPathExists: see gitx.PathExists.
-func gitPathExists(dir, name string) bool {
-	return gitx.PathExists(dir, name)
-}
-
 // rebaseInProgress: see gitx.RebaseInProgress.
 func rebaseInProgress(dir string) bool {
 	return gitx.RebaseInProgress(dir)

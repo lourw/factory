@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "id": 79,
+  "slug": "remove-functions-nothing-calls",
+  "title": "Remove functions nothing calls",
+  "kind": "refactor",
+  "scope": "cleanup",
+  "priority": 3,
+  "status": "merged",
+  "park_reason": "",
+  "base": "4612d29199d159381ff2e2a37670f7de31ccf011",
+  "created": 1796193236.6754537,
+  "updated": 1796196427.44803,
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Delete the unreachable functions listed in AC1",
+      "covers": "AC1",
+      "deps": "",
+      "status": "verified",
+      "sha": "ad260591f920495bc50ad39b4f2110f2f556f633",
+      "note": "Deleted all 10 unreachable functions listed in AC1 (46-line pure deletion, 6 files); pre-checked each name had no callers; gate PASS.",
+      "fixes": 0
+    }
+  ],
+  "usage": {
+    "runs": 3,
+    "cost_usd": 0,
+    "secs": 1104.472026343,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "events": [
+    {
+      "ts": 1796193236.6767561,
+      "kind": "status",
+      "msg": "backlog"
+    },
+    {
+      "ts": 1796193236.7069702,
+      "kind": "doc",
+      "msg": "imported plan (1 tasks)"
+    },
+    {
+      "ts": 1796193236.7097902,
+      "kind": "status",
+      "msg": "ready"
+    },
+    {
+      "ts": 1796195322.6212003,
+      "kind": "status",
+      "msg": "building"
+    },
+    {
+      "ts": 1796195322.655622,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:274-283` → `internal/factory/store.go:135-144`"
+    },
+    {
+      "ts": 1796195322.6636462,
+      "task": 1,
+      "kind": "stale",
+      "msg": "auto-remapped `internal/factory/store.go:303-309` → `internal/factory/store.go:164-170`"
+    },
+    {
+      "ts": 1796195777.6468112,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote report"
+    },
+    {
+      "ts": 1796195783.893208,
+      "task": 1,
+      "kind": "commit",
+      "msg": "ad260591 6 files changed, 46 deletions(-)"
+    },
+    {
+      "ts": 1796196116.7065299,
+      "task": 1,
+      "kind": "doc",
+      "msg": "wrote verify"
+    },
+    {
+      "ts": 1796196120.3162165,
+      "task": 1,
+      "kind": "task",
+      "msg": "verified"
+    },
+    {
+      "ts": 1796196120.3187468,
+      "kind": "status",
+      "msg": "judging (all tasks verified)"
+    },
+    {
+      "ts": 1796196418.2868063,
+      "kind": "doc",
+      "msg": "wrote merge-msg"
+    },
+    {
+      "ts": 1796196427.4491696,
+      "kind": "status",
+      "msg": "merging"
+    }
+  ]
+}
