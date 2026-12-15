@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"factory/internal/tui"
@@ -64,7 +65,28 @@ func (s *Store) envForErr(c execCtx) ([]string, error) {
 	return env, nil
 }
 
-func runCheck(root, name, cmd, logdir string, env []string) (bool, float64, string) {
+// defaultCheckTimeout is how long one setup, gate, test or format command may run.
+const defaultCheckTimeout = 15 * time.Minute
+
+// checkTimeout returns the check_timeout setting; 0 means no limit.
+func (s *Store) checkTimeout() (time.Duration, error) {
+	v := s.cfg("check_timeout", "")
+	switch v {
+	case "":
+		return defaultCheckTimeout, nil
+	case "off":
+		return 0, nil
+	}
+	d, err := time.ParseDuration(v)
+	if err != nil || d <= 0 {
+		return 0, fmt.Errorf("bad check_timeout %q: want a duration like 15m, or off", v)
+	}
+	return d, nil
+}
+
+// runCheck runs cmd in root with its output in logdir/<name>.log. A command still
+// running after timeout (0: no limit) is killed with everything it started, and fails.
+func runCheck(root, name, cmd, logdir string, env []string, timeout time.Duration) (bool, float64, string) {
 	log := filepath.Join(logdir, name+".log")
 	f, err := os.Create(log)
 	check(err)
@@ -73,8 +95,57 @@ func runCheck(root, name, cmd, logdir string, env []string) (bool, float64, stri
 	c := exec.Command("bash", "-c", cmd)
 	c.Dir, c.Stdout, c.Stderr = root, f, f
 	c.Env = append(os.Environ(), env...)
-	err = c.Run()
+	if err := c.Start(); err != nil {
+		fmt.Fprintf(f, "error: can't start: %v\n", err)
+		return false, time.Since(start).Seconds(), log
+	}
+	done := make(chan error, 1)
+	go func() { done <- c.Wait() }()
+	var expired <-chan time.Time
+	if timeout > 0 {
+		t := time.NewTimer(timeout)
+		defer t.Stop()
+		expired = t.C
+	}
+	select {
+	case err = <-done:
+	case <-expired:
+		kerr := killTree(c.Process.Pid)
+		<-done
+		b, _ := os.ReadFile(log)
+		msg := fmt.Sprintf("\nerror: timed out after %s and was killed (a hung test?)", timeout)
+		if last := strings.TrimSpace(lastLines(string(b), 1)); last != "" {
+			msg += "; last output: " + last
+		}
+		fmt.Fprintln(f, msg)
+		if kerr != nil {
+			fmt.Fprintf(f, "error: child processes may still be running: %v\n", kerr)
+		}
+		return false, time.Since(start).Seconds(), log
+	}
 	return err == nil, time.Since(start).Seconds(), log
+}
+
+// killTree kills pid and all its descendants. The check stays in factory's own
+// process group, so Ctrl-C and `factory stop --kill` still reach it; that rules
+// out killing it by group. pid is killed even when its descendants can't be listed.
+func killTree(pid int) error {
+	out, err := exec.Command("ps", "-A", "-o", "pid=,ppid=").Output()
+	kids := map[int][]int{}
+	for _, l := range strings.Split(string(out), "\n") {
+		var p, pp int
+		if n, _ := fmt.Sscan(l, &p, &pp); n == 2 {
+			kids[pp] = append(kids[pp], p)
+		}
+	}
+	tree := []int{pid}
+	for i := 0; i < len(tree); i++ {
+		tree = append(tree, kids[tree[i]]...)
+	}
+	for _, p := range tree {
+		syscall.Kill(p, syscall.SIGKILL)
+	}
+	return err
 }
 
 func excerpt(log string) string {
@@ -138,6 +209,10 @@ func runGate(s *Store, dir string, itemID, n int, names []string) (bool, string,
 	if err != nil {
 		return false, "", err
 	}
+	timeout, err := s.checkTimeout()
+	if err != nil {
+		return false, "", err
+	}
 	var rows []gateRow
 	for _, g := range s.gateRows() {
 		if !gateExcluded(g.Name) && (len(names) == 0 || contains(names, g.Name)) {
@@ -167,7 +242,7 @@ func runGate(s *Store, dir string, itemID, n int, names []string) (bool, string,
 				continue
 			}
 		}
-		ok, secs, log := runCheck(dir, g.Name, s.expand(g.Cmd, ctx), logdir, env)
+		ok, secs, log := runCheck(dir, g.Name, s.expand(g.Cmd, ctx), logdir, env, timeout)
 		if err := s.RecordGateRun(itemID, n, g.Name, ok, secs, log, key); err != nil {
 			return false, "", err
 		}
@@ -201,7 +276,11 @@ func runSetup(s *Store, dir string, itemID int) (bool, string, error) {
 	if err != nil {
 		return false, "", err
 	}
-	ok, secs, log := runCheck(dir, "setup", s.expand(cmd, ctx), newLogdir(s.root), env)
+	timeout, err := s.checkTimeout()
+	if err != nil {
+		return false, "", err
+	}
+	ok, secs, log := runCheck(dir, "setup", s.expand(cmd, ctx), newLogdir(s.root), env, timeout)
 	if err := s.RecordGateRun(itemID, 0, "setup", ok, secs, log, ""); err != nil {
 		return false, "", err
 	}
@@ -293,7 +372,11 @@ func cmdTest(a Args) {
 		cmd += " " + args
 	}
 	ctx := s.ctxFor(worktreeTop())
-	ok, secs, log := runCheck(worktreeTop(), "test_focused", s.expand(cmd, ctx), newLogdir(s.root), s.envFor(ctx))
+	timeout, err := s.checkTimeout()
+	if err != nil {
+		die("%v", err)
+	}
+	ok, secs, log := runCheck(worktreeTop(), "test_focused", s.expand(cmd, ctx), newLogdir(s.root), s.envFor(ctx), timeout)
 	if err := s.RecordGateRun(0, 0, "test_focused", ok, secs, log, ""); err != nil {
 		die("%v", err)
 	}
@@ -312,7 +395,11 @@ func cmdFmt(a Args) {
 		die("no format_fix configured (factory gate config format_fix '<cmd>')")
 	}
 	ctx := s.ctxFor(worktreeTop())
-	ok, secs, log := runCheck(worktreeTop(), "format_fix", s.expand(cmd, ctx), newLogdir(s.root), s.envFor(ctx))
+	timeout, err := s.checkTimeout()
+	if err != nil {
+		die("%v", err)
+	}
+	ok, secs, log := runCheck(worktreeTop(), "format_fix", s.expand(cmd, ctx), newLogdir(s.root), s.envFor(ctx), timeout)
 	if err := s.RecordGateRun(0, 0, "format_fix", ok, secs, log, ""); err != nil {
 		die("%v", err)
 	}

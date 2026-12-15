@@ -146,6 +146,7 @@ factory run
 Per-project settings (`factory internal config <key> <value>`) include:
 
 - `post_land`: shell command run in the main checkout after `factory land`, with `FACTORY_LANDED_RANGE=<old>..<new>`; failure only warns.
+- `check_timeout`: longest one setup, gate, test or format command may run (default `15m`, `off` for no limit). A command over the limit is killed with everything it started and fails, so a hung test can't hold a slot.
 - `remote`: remote that `factory land --push` pushes main to (default `origin`).
 
 The main branch is detected as `main`, then `master`, then the current branch, and stored. Override it with `factory run --main <branch>`.
